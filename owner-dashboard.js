@@ -1,11 +1,23 @@
 (() => {
   const KEY = 'palace-owner-dashboard';
   const main = document.querySelector('#ownerContent');
-  const summaryPanel = document.querySelector('#ownerSummary');
+  const dashboard = document.querySelector('.od-app');
+  const overviewUI = window.OwnerOverview;
+  const searchDialog = document.querySelector('#searchDialog');
+  const assistantDialog = document.querySelector('#assistantDialog');
+  const orderingDialog = document.querySelector('#orderingDialog');
+  const itemDialog = document.querySelector('#itemDialog');
+  const assistantBar = document.querySelector('#ownerAssistantBar');
+  const scopePicker = document.querySelector('#ownerBranch');
+  const sidebar = document.querySelector('#ownerSidebar');
+  const suite = window.OwnerSuite;
+  const nav = document.querySelector('#ownerNav');
+  const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+  for (const slot of document.querySelectorAll('[data-icon]')) slot.innerHTML = overviewUI.icon(slot.dataset.icon);
   const live = document.querySelector('#live');
-  const nav = document.querySelector('#nav');
-  const side = document.querySelector('#side');
-  const menuBtn = document.querySelector('#menuBtn');
+  const workspace = document.querySelector('#ownerWorkspace');
+  const workspaceTitle = document.querySelector('#workspaceTitle');
+  const workspaceContent = document.querySelector('#workspaceContent');
   const alertsBtn = document.querySelector('#alertsBtn');
   const alertsDialog = document.querySelector('#alertsDialog');
   const queueSection = document.querySelector('#owner-orders');
@@ -17,44 +29,66 @@
   const queueOrigin = localFile ? '*' : location.origin;
   let orderSession = window.RestaurantReview?.readOwnerSession()?.checkout;
   const data = window.RestaurantData || {};
-  const branch = (data.branches || [])[0] || { name: 'Richmond Hill', hours: [[['11:30', '23:00']]] };
-  const money = cents => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format((cents || 0) / 100);
+  const branch = (data.branches || [])[0] || { name: 'Richmond Hill' };
+  const money = cents => moneyFormatter.format((cents || 0) / 100);
+  const scopes = { richmond: 'Richmond Hill', astoria: 'Astoria' };
+  let branchId = 'richmond';
+  try {
+    const savedBranch = localStorage.getItem(KEY + '-location');
+    if (Object.hasOwn(scopes, savedBranch)) branchId = savedBranch;
+  } catch { /* Use the pilot location. */ }
+  const branchName = () => scopes[branchId];
+  scopePicker.innerHTML = Object.entries(scopes).map(([id, name]) => `<option value="${id}">${name}</option>`).join('');
+  scopePicker.value = branchId;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const pages = [
-    ['overview', 'Overview'],
-    ['orders', 'Orders'],
-    ['reservations', 'Reservations'],
-    ['events', 'Catering and events'],
-    ['offers', 'Offers'],
-    ['menu', 'Menu'],
-    ['website', 'Website'],
-    ['reviews', 'Reviews'],
-    ['marketing', 'Marketing'],
-    ['reports', 'Reports'],
-    ['setup', 'Restaurant setup'],
-    ['settings', 'Settings']
+    ['overview','Overview'], ['orders','Live orders'], ['kitchen','Kitchen display'], ['reservations','Reservations'],
+    ['events','Catering & events'], ['venues','Venue availability'], ['offers','Create offer'], ['menu','Menu catalog'],
+    ['website','Website Template Builder'], ['branding','Theme & Branding'], ['site-settings','Pages, languages & domains'], ['app','App readiness'],
+    ['customers','Customer Management'], ['loyalty','Loyalty & Rewards'], ['gifts','Gift Cards & Meal Plans'], ['reviews','Reviews & complaints'],
+    ['marketing','Marketing Campaigns'], ['social','Social Media Calendar'], ['reports','Reports'], ['finance','Payments & reconciliation'],
+    ['locations','Locations'], ['team','Team & permissions'], ['integrations','Integrations'],
+    ['setup','Restaurant setup'], ['settings','Business settings'], ['agents','Agents & automation'],
+    ['platform','Platform administration'], ['help','Help & support']
   ];
-  const sampleOrders = [
-    { id: 'RH-1842', guest: 'Jordan Lee', method: 'Curbside', status: 'Awaiting acceptance', tone: 'warn', amount: 4790, promise: '4:50 PM' },
-    { id: 'RH-1847', guest: 'Amina Shah', method: 'Pickup', status: 'Preparing', tone: '', amount: 3295, promise: '4:30 PM' },
-    { id: 'RH-1851', guest: 'Marcus Chen', method: 'Curbside', status: 'Checked in', tone: 'good', amount: 3190, promise: '4:21 PM' },
-    { id: 'RH-1856', guest: 'Priya Nair', method: 'Delivery', status: 'Ready for courier', tone: '', amount: 2790, promise: '4:25 PM' },
-    { id: 'RH-1860', guest: 'Elena Ruiz', method: 'Pickup', status: 'Collected', tone: 'good', amount: 1495, promise: '3:40 PM' },
-    { id: 'RH-1863', guest: 'Omar Khan', method: 'Delivery', status: 'Out for delivery', tone: 'warn', amount: 3190, promise: '4:19 PM' }
-  ];
-  const orderRows = session => session?.orders.length ? session.orders.map(order => {
-    const labels = { received: 'Awaiting acceptance', confirmed: 'Confirmed', preparing: 'Preparing', ready: 'Ready', arrived: 'Checked in', acknowledged: 'Acknowledged', bringing: 'On the way to the car', out: 'Out for delivery', delivered: 'Delivered', collected: 'Collected', cancelled: 'Cancelled' };
-    const time = new Date(Date.UTC(2000, 0, 1, 18, order.promise));
+  const clock = value => {
+    if (!Number.isFinite(value)) return '';
+    return new Date(Date.UTC(2000, 0, 1, 18, value)).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit', timeZone:'UTC' });
+  };
+  const orderRows = session => (session?.orders || []).filter(item => item.branchId === branchId).map(order => {
+    const labels = { received:'Awaiting acceptance', confirmed:'Confirmed', preparing:'Preparing', ready:'Ready', arrived:'Checked in', acknowledged:'Acknowledged', bringing:'Runner on the way', out:'Out for delivery', delivered:'Delivered', collected:'Collected', cancelled:'Cancelled' };
+    const waiting = order.status === 'received';
+    const elapsed = Math.max(0, (session.now || 0) - (order.prepAt ?? order.createdAt ?? 0));
     return {
-      id: order.id, guest: order.name, method: { pickup: 'Pickup', curbside: 'Curbside', delivery: 'Delivery' }[order.method],
-      status: labels[order.status], tone: order.status === 'received' || order.payment === 'Refund pending' ? 'warn' : '',
-      amount: order.cost.total, promise: time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+      id:order.id, guest:order.name, method:{ pickup:'Pickup', curbside:'Curbside', delivery:'Delivery' }[order.method],
+      status:labels[order.status] || order.status, tone:waiting || order.payment === 'Refund pending' ? 'warn' : '',
+      raw:order, amount:order.cost.total, created:clock(order.createdAt), promise:clock(order.promise),
+      timer:waiting || order.status === 'preparing' ? elapsed + ' min' : '',
+      scheduled:Number.isFinite(order.releaseAt) && order.releaseAt > session.now
     };
-  }) : sampleOrders;
+  }).reverse();
   let orders = orderRows(orderSession);
+  const activeOrders = () => orders.filter(order => !['Collected','Delivered','Cancelled'].includes(order.status));
+  const stations = () => {
+    const counts = {};
+    for (const { raw } of activeOrders()) {
+      if (raw.status === 'out') continue;
+      if (raw.readyAt != null || raw.kdsPacking) { counts.Packing = (counts.Packing || 0) + 1; continue; }
+      if (!raw.ticketReleased) continue;
+      for (const dish of window.RestaurantReview?.demoDishes || []) {
+        if (!raw.items[dish.id]) continue;
+        const station = {butter:'Curry',samosa:'Appetizers',tandoor:'Tandoor',naan:'Tandoor',noodles:'Wok',paneer:'Wok'}[dish.id] || 'Packing';
+        counts[station] = (counts[station] || 0) + raw.items[dish.id];
+      }
+    }
+    return counts;
+  };
   const reservations = [
-    { id: 'RS-204', name: 'Leela Kapoor', party: 4, time: '7:00 PM', note: 'Window table if available', status: 'Callback needed' },
-    { id: 'RS-205', name: 'Daniel Ortiz', party: 2, time: '7:30 PM', note: 'Anniversary dinner', status: 'Confirmed' },
+    { id: 'RS-204', name: 'Leela Kapoor', party: 4, time: '7:00 PM', note: 'Window table if available', status: 'Callback needed', phone:'718-555-0136', source:'Website' },
+    { id: 'RS-207', name: 'Jordan Lee', party: 4, time: '6:45 PM', note: 'High chair requested', status: 'Seated', table:'T12', phone:'718-555-0142', source:'Website' },
+    { id: 'RS-208', name: 'Priya Sharma', party: 6, time: '7:00 PM', note: 'Window seating preferred', status: 'Confirmed', table:'T08', phone:'718-555-0190', source:'Online' },
+    { id: 'RS-209', name: 'Sarah Mitchell', party: 4, time: '7:15 PM', note: 'Patio if available', status: 'Waitlist', source:'Walk-in' },
+    { id: 'RS-205', name: 'Daniel Ortiz', party: 2, time: '7:30 PM', note: 'Anniversary dinner', status: 'Confirmed', table:'T05', phone:'718-555-0148', source:'Phone' },
     { id: 'RS-206', name: 'Meera Shah', party: 6, time: '8:15 PM', note: 'High chair requested', status: 'Callback needed' }
   ];
   const inquiries = [
@@ -62,149 +96,96 @@
     { id: 'EV-12', kind: 'Banquet', name: 'Galaxy Hall 1 · Wedding reception', when: 'Jan 9', guests: '160 guests', status: 'Follow up' },
     { id: 'EV-13', kind: 'Event', name: 'Christmas at the Palace', when: 'Dec 25', guests: 'Dining room', status: 'Published' }
   ];
-  const reviews = [
-    { id: 'RV-1', name: 'Sample guest', rating: '5', text: 'Butter chicken and garlic naan arrived hot.', status: 'Needs reply' },
-    { id: 'RV-2', name: 'Sample guest', rating: '4', text: 'Curbside pickup was ready at the promised time.', status: 'Needs reply' },
-    { id: 'RV-3', name: 'Sample guest', rating: '3', text: 'The dining room was busy and the wait ran long.', status: 'Needs reply' }
-  ];
-  const menuItems = [
-    ['butter-chicken', 'Butter Chicken', 'Signature Curries'],
-    ['chicken-tikka-masala', 'Chicken Tikka Masala', 'Signature Curries'],
-    ['garlic-naan', 'Garlic Naan', 'Breads'],
-    ['vegetable-samosa-2', 'Vegetable Samosa (2)', 'Appetizers'],
-    ['mango-lassi', 'Mango Lassi', 'Drinks'],
-    ['gulab-jamun-2', 'Gulab Jamun (2)', 'Desserts'],
-    ['tandoori-chicken', 'Tandoori Chicken', 'Tandoori Specialties'],
-    ['lamb-chops-5', 'Lamb Chops (5)', 'Tandoori Specialties'],
-    ['veg-biryani', 'Veg Biryani', 'Rice and Biryani'],
-    ['chicken-biryani', 'Chicken Biryani', 'Rice and Biryani'],
-    ['lamb-biryani', 'Lamb Biryani', 'Rice and Biryani']
-  ];
-
   const blank = () => ({
-    unavailable: ['lamb-chops-5'],
-    hoursOpen: '11:30',
-    hoursClose: '23:00',
+    unavailable: branchId === 'richmond' ? ['lamb-chops-5'] : [],
+    hoursOpen: branchId === 'richmond' ? '11:30' : '12:00',
+    hoursClose: branchId === 'richmond' ? '23:00' : '21:30',
     pickupPaused: false,
     deliveryPaused: false,
-    replies: {}, prices: {}, drafts: [], reservationStatus: {}, tomorrowHours: null, setup: null, website: {}
+    replies: {}, prices: {}, drafts: [], reservationStatus: {}, tomorrowHours: null, setup: null, website: {}, catalog: {}, extraReservations: [], orderPause: false, websiteVersions: [], reservationTables:{}, reservationHistory:{}, blockedTables:{}, mergedTables:[]
   });
+  const locationKey = () => window.RestaurantReview.ownerLocationKey(branchId);
   const load = () => {
-    try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || 'null') }; }
+    try { return { ...blank(), ...JSON.parse(localStorage.getItem(locationKey()) || 'null') }; }
     catch { return blank(); }
   };
   let state = load();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* The current view still works. */ } };
+  const save = () => { try { localStorage.setItem(locationKey(), JSON.stringify(state)); } catch { /* The current view still works. */ } };
   const say = text => { live.textContent = text; };
+  const paramsNow = () => new URLSearchParams(location.search);
   const page = () => {
-    const id = new URLSearchParams(location.search).get('page') || 'overview';
-    return id !== 'orders' && pages.some(([key]) => key === id) ? id : 'overview';
+    const params = paramsNow();
+    const id = params.get('panel') === 'orders' ? 'orders' : params.get('page') || 'overview';
+    return pages.some(([key]) => key === id) ? id : 'overview';
   };
+  const pageUrl = id => id === 'orders' ? orderBoard : 'owner-dashboard.html?page=' + id;
+  const allReservations = () => [
+    ...(branchId === 'richmond' ? reservations.filter(record=>!state.extraReservations.some(edited=>edited.id===record.id)) : []),
+    ...state.extraReservations
+  ];
+  const currentReviews = () => branchId === 'richmond' ? reviews : [];
   const waiting = () => orders.filter(order => order.status === 'Awaiting acceptance');
   const statusFor = item => state.reservationStatus[item.id] || item.status;
-  const callbacks = () => reservations.filter(item => statusFor(item) === 'Callback needed');
-  const openInquiries = () => inquiries.filter(item => item.status !== 'Published');
-  const unreplied = () => reviews.filter(item => !state.replies[item.id]);
-  const orderAlerts = () => orderSession?.orders.length ? orderSession.feed
-    .filter(event => event.audience === 'Staff' && event.orderId)
-    .map(event => {
-      const order = orderSession.orders.find(item => item.id === event.orderId);
-      return {
-        href: queueUrl('&order=' + encodeURIComponent(event.orderId)),
-        label: event.title,
-        detail: [event.orderId, orderSession.branches[order?.branchId]?.name].filter(Boolean).join(' · ')
-      };
-    }) : [
-    waiting().length ? { href: queueUrl('&status=new'), label: `${waiting().length} order waiting for acceptance`, detail: 'Review incoming orders' } : null,
-    { href: queueUrl('&queue=curbside'), label: 'Curbside guest checked in', detail: 'Review the curbside queue' },
-    { href: attentionBoard, label: 'Delivery and refund exceptions', detail: 'Filter by Needs attention' }
-  ];
+  const callbacks = () => allReservations().filter(item => statusFor(item) === 'Callback needed');
+  const openInquiries = () => (state.suite?.events?.records || (branchId === 'richmond' ? inquiries : [])).filter(item=>['New Inquiry','New inquiry','Follow-up','Follow up'].includes(item.status));
+  const unreadPayments = () => orders.filter(({ raw }) => ['Refund pending', 'Verification pending'].includes(raw.payment));
+  const orderAlerts = () => (orderSession?.feed || []).filter(event => event.audience === 'Staff' && orders.some(order => order.id === event.orderId))
+    .slice(0, 12).map(event => ({href:queueUrl('&order='+encodeURIComponent(event.orderId)), label:event.title, detail:event.orderId, icon:'cart'}));
   const actionsNeeded = () => [
-    ...orderAlerts(),
-    callbacks().length ? { href: 'owner-dashboard.html?page=reservations', label: `${callbacks().length} reservation callbacks`, detail: 'Tonight’s sample requests' } : null,
-    openInquiries().length ? { href: 'owner-dashboard.html?page=events', label: `${openInquiries().length} catering or banquet inquiries`, detail: 'Sample requests for this layout' } : null,
-    unreplied().length ? { href: 'owner-dashboard.html?page=reviews', label: unreplied().length === 1 ? '1 sample review needs a reply' : `${unreplied().length} sample reviews need a reply`, detail: 'Preview review queue' } : null,
-    state.unavailable.length ? { href: 'owner-dashboard.html?page=menu', label: `${state.unavailable.length} ${state.unavailable.length === 1 ? 'dish' : 'dishes'} marked unavailable`, detail: 'Preview menu control' } : null
+    waiting().length && { href:queueUrl('&status=new'), label:`${waiting().length} awaiting acceptance`, detail:'Review orders', icon:'cart' },
+    callbacks().length && { href:pageUrl('reservations')+'&view=requests', label:`${callbacks().length} reservation requests`, detail:'Review requests', icon:'calendar' },
+    unreadPayments().length && { href:pageUrl('finance'), label:`${unreadPayments().length} payment to review`, detail:'Reconcile payment', icon:'card' },
+    openInquiries().length && { href:pageUrl('events'), label:`${openInquiries().length} event inquiries`, detail:'Follow up', icon:'people' },
+    state.unavailable.length && { href:pageUrl('menu')+'&availability=sold-out', label:`${state.unavailable.length} sold out`, detail:'Review availability', icon:'box' },
+    ...orderAlerts().slice(0, 3)
   ].filter(Boolean);
-  const notificationItems = items => items.map(item => `<li><a href="${esc(item.href)}"><span><strong>${esc(item.label)}</strong><br><small>${esc(item.detail)}</small></span><span aria-hidden="true">›</span></a></li>`).join('');
-
-  function renderNav() {
-    const current = page();
-    const counts = { orders: waiting().length, reservations: callbacks().length, events: openInquiries().length, reviews: unreplied().length };
-    nav.innerHTML = pages.map(([id, label]) => `<a href="${esc(pageUrl(id))}" ${id === current ? 'aria-current="page"' : ''}>${label}${counts[id] ? `<small>${counts[id]}</small>` : ''}</a>`).join('');
-  }
-
-  function head(kicker, title) {
-    document.querySelector('#kicker').textContent = kicker;
-    document.querySelector('#title').textContent = title;
+  const notificationItems = items => items.map(item => `<li><a href="${esc(item.href)}">${overviewUI.icon(item.icon || 'bell')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${overviewUI.icon('next')}</a></li>`).join('');
+  const isPaused = () => state.orderPause;
+  function head(title) {
+    workspaceTitle.textContent = title;
     document.title = `${title} · Royal India Palace`;
   }
 
-  const modules = [
-    ['menu', 'Update menu', 'M5 3v7a3 3 0 0 0 6 0V3M8 3v18M19 21V3c-3 1-4 6-4 10h4'],
-    ['orders', 'Manage orders', 'M4 8h16l-1 13H5L4 8Zm4 0V6a4 4 0 0 1 8 0v2'],
-    ['reservations', 'Reservations', 'M5 6h14v14H5zM5 10h14M8 4v4m8-4v4'],
-    ['events', 'Manage events', 'm4 20 4-12 8 8-12 4ZM15 4l1 3m4 3-3 1m2-7-3 3'],
-    ['offers', 'Create offer', 'M3 4h8l9 9-7 7-10-9zm4 4h.01'],
-    ['website', 'Edit website', 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2a16 16 0 0 1 0 20 16 16 0 0 1 0-20'],
-    ['reviews', 'Customer reviews', 'm12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'],
-    ['marketing', 'Marketing', 'M3 10v4h4l10 4V6L7 10zm4 4 2 5m11-9 2-2m-2 6 2 2'],
-    ['reports', 'View reports', 'M4 20v-6m5 6v-9m5 9v-6m5 6V9M4 10l5-4 5 3 6-5']
+  const navGroups = [
+    ['cart','Orders & Operations',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & Curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled Orders',queueUrl('&queue=scheduled')],['Exceptions & Refunds',attentionBoard]]],
+    ['food','Menu & Catalog',[['Menu Items',pageUrl('menu')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Modifiers & Add-ons',pageUrl('menu')+'&item=butter-chicken&section=modifiers'],['Dietary & Allergens',pageUrl('menu')+'&item=butter-chicken&section=dietary'],['Nutrition Information',pageUrl('menu')+'&item=butter-chicken&section=nutrition'],['Multilingual Content',pageUrl('menu')+'&item=butter-chicken&section=translations'],['Import / Export',pageUrl('setup')]]],
+    ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Table Management',pageUrl('reservations')+'&view=tables'],['Waitlist',pageUrl('reservations')+'&view=waitlist'],['Reservation Settings',pageUrl('reservations')+'&view=settings']]],
+    ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Packages & Menus',pageUrl('events')+'&view=packages'],['Event Calendar',pageUrl('events')+'&view=calendar'],['Venue availability',pageUrl('venues')]]],
+    ['people','Customers & Loyalty',[['Customer Management',pageUrl('customers')],['Loyalty Program',pageUrl('loyalty')],['Promotions & Offers',pageUrl('offers')],['Gift Cards & Meal Plans',pageUrl('gifts')],['Membership Tiers',pageUrl('loyalty')+'&view=tiers'],['Reviews & Complaints',pageUrl('reviews')]]],
+    ['megaphone','Marketing',[['Marketing Campaigns',pageUrl('marketing')],['Automations & Journeys',pageUrl('marketing')+'&view=automations'],['Audience & Segments',pageUrl('customers')],['Social Media Calendar',pageUrl('social')]]],
+    ['monitor','Website & App',[['Website Builder',pageUrl('website')],['Theme & Branding',pageUrl('branding')],['Pages & Content',pageUrl('site-settings')],['SEO & Meta',pageUrl('site-settings')+'&view=seo'],['Domain & Hosting',pageUrl('site-settings')+'&view=domains'],['Languages',pageUrl('site-settings')+'&view=languages'],['Mobile App',pageUrl('app')]]],
+    ['report','Reports & Finance',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders'],['Menu Performance',pageUrl('reports')+'&view=menu'],['Customer Reports',pageUrl('reports')+'&view=customers'],['Tax & Payouts',pageUrl('finance')+'&view=settlements'],['Payments & Reconciliation',pageUrl('finance')]]],
+    ['building','Locations & Team',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')]]],
+    ['link','Integrations',[['Connection health',pageUrl('integrations')],['Agents & automation',pageUrl('agents')]]],
+    ['gear','Settings',[['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Platform access',pageUrl('platform')]]]
   ];
-  const pageUrl = id => id === 'orders' ? orderBoard : 'owner-dashboard.html?page=' + id;
-  const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
-  const sampleSales = () => orders.filter(order => ['Collected', 'Delivered'].includes(order.status)).reduce((sum, order) => sum + order.amount, 0);
+  const navLink = (label, href, glyph = '') => `<a href="${esc(href)}">${glyph ? overviewUI.icon(glyph) : ''}<span>${esc(label)}</span></a>`;
+  nav.innerHTML = navLink('Overview',pageUrl('overview'),'home') + navGroups.map(([glyph,label,links],i)=>
+    `<details${i===0?' open':''}><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`).join('');
+
   let proposal = null;
   let promptText = '';
+  let filter = 'All';
+  let range = 'Last 7 days';
+  let locations = 'All branches';
 
   function overview() {
-    head('Restaurant management dashboard', data.name || 'Royal India Palace');
-    const alerts = actionsNeeded();
-    const metrics = [
-      ['Today’s sales', money(sampleSales()), 'reports'], ['Orders', orders.length, 'orders'],
-      ['Reservations', reservations.length, 'reservations'], ['Event inquiries', openInquiries().length, 'events']
-    ];
-    summaryPanel.innerHTML = `<div class="home-metrics">${metrics.map(([label, value, id]) => `<a href="${pageUrl(id)}"><span>${label}</span><strong data-owner-metric="${id}">${value}</strong></a>`).join('')}</div>
-      <p class="sample-note">Sample activity · Richmond Hill</p>`;
-    return `<section class="owner-home">
-      <section class="owner-actions" aria-labelledby="owner-actions">
-        <h2 id="owner-actions">Quick actions</h2>
-        <div class="module-grid">${modules.map(([id, label, path]) => `<a class="module-tile" href="${pageUrl(id)}">${icon(path)}<strong>${label}</strong></a>`).join('')}</div>
-      </section>
-      <section class="home-notifications" aria-labelledby="homeNotifications">
-        <div class="notification-heading"><h2 id="homeNotifications">Notifications</h2><button class="notification-link" type="button" data-open-alerts>View all (${alerts.length})</button></div>
-        ${alerts.length ? `<ul class="notification-list">${notificationItems(alerts.slice(0, 3))}</ul>` : '<p class="muted">You’re all caught up.</p>'}
-      </section>
-      ${assistantPanel()}
-      <div class="home-links"><a href="${pageUrl('setup')}">Restaurant setup and menu import</a><a href="work/restaurant-ordering-mockups.html?view=flow">Review order flow</a></div>
-    </section>`;
+    const fmt = value => clock((Number(value?.slice(0,2)) - 18)*60 + Number(value?.slice(3)));
+    return overviewUI.render({
+      branchId, branchName:branchName(), orders:activeOrders(), alerts:actionsNeeded(),
+      sampleMode:!orderSession?.orders.some(order=>!order.id.startsWith('SHIFT-')),
+      stages:stations(), locations, filter, range, pending:callbacks().length, eventCount:openInquiries().length,
+      openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
+      money, pageUrl, queueUrl
+    });
   }
 
-  const draftFields = {
-    events: [['title', 'Event or inquiry title'], ['type', 'Type', ['Private dining', 'Banquet', 'Catering', 'Public event', 'Venue tour']], ['date', 'Requested date', 'date'], ['guests', 'Guest count', 'number'], ['venue', 'Hall, package, or service'], ['contact', 'Guest contact'], ['budget', 'Budget or quote'], ['notes', 'Menu and notes', 'textarea']],
-    offers: [['title', 'Offer name'], ['type', 'Offer type', ['Meal deal', 'Limited-time special', 'Discount', 'Loyalty reward']], ['start', 'Starts', 'date'], ['end', 'Ends', 'date'], ['terms', 'Price, eligibility, and terms', 'textarea']],
-    marketing: [['title', 'Campaign name'], ['channel', 'Channel', ['Email', 'SMS', 'Social', 'Website']], ['audience', 'Audience'], ['date', 'Planned date', 'date'], ['copy', 'Message draft', 'textarea']]
-  };
   const field = (name, label, type = 'text', value = '', required = false) => {
     const attrs = ` name="${name}"${required ? ' required' : ''}`;
     if (Array.isArray(type)) return `<label class="field">${label}<select${attrs}>${type.map(option => `<option${option === value ? ' selected' : ''}>${esc(option)}</option>`).join('')}</select></label>`;
     if (type === 'textarea') return `<label class="field">${label}<textarea${attrs} rows="3" maxlength="800">${esc(value)}</textarea></label>`;
     return `<label class="field">${label}<input${attrs} type="${type}" value="${esc(value)}"${type === 'number' ? ' min="1" max="10000"' : ' maxlength="200"'}></label>`;
   };
-
-  function draftEditor(kind, title) {
-    const fields = draftFields[kind];
-    const drafts = state.drafts.filter(item => item.kind === kind);
-    return `<section class="panel stack">
-      <h2>${title}</h2><form class="owner-form" data-draft-kind="${kind}">
-        ${fields.map(([name, label, type], index) => field(name, label, type, '', index === 0)).join('')}
-        <div><button class="btn brass" type="submit">Save draft</button></div>
-      </form>
-      ${drafts.length ? `<ul class="list">${drafts.map(draft => `<li><div><strong>${esc(draft.title)}</strong>
-        ${fields.slice(1).filter(([key]) => draft[key]).map(([key, label]) => `<br><small>${esc(label)} · ${esc(draft[key])}</small>`).join('')}
-        </div><span class="chip">Draft</span></li>`).join('')}</ul>` : ''}
-    </section>`;
-  }
 
   const priceOf = id => state.prices[id] ?? data.dishes?.find(dish => dish.id === id)?.price;
 
@@ -228,7 +209,7 @@
         .filter(dish => Number.isSafeInteger(priceOf(dish.id)))
         .map(dish => ({ id: dish.id, name: dish.name, before: priceOf(dish.id), after: priceOf(dish.id) + cents }));
       if (!prices.length || cents === 0) return { message: 'Choose an increase above $0 for menu items with a price.', page: 'menu' };
-      return { kind: 'prices', page: 'menu', message: 'Review these price changes for Richmond Hill.', rows: prices.map(dish => `${dish.name} · ${money(dish.before)} → ${money(dish.after)}`), prices };
+      return { kind: 'prices', page: 'menu', message: 'Review these price changes for ' + branchName() + '.', rows: prices.map(dish => `${dish.name} · ${money(dish.before)} → ${money(dish.after)}`), prices };
     }
     if (/\b(hours|opening|closing)\b/.test(text)) {
       const values = prompt.match(/(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:to|–|-)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
@@ -240,7 +221,7 @@
         const next = new Date(date + 'T12:00:00Z');
         next.setUTCDate(next.getUTCDate() + 1);
         const day = next.toISOString().slice(0, 10);
-        return { kind: 'tomorrow', page: 'website', date: day, opens, closes, message: 'Review a one-day hours exception for Richmond Hill.', rows: [`${day} · ${opens}–${closes}`] };
+        return { kind: 'tomorrow', page: 'website', date: day, opens, closes, message: 'Review a one-day hours exception for ' + branchName() + '.', rows: [`${day} · ${opens}–${closes}`] };
       }
       return { page: 'website', message: 'Open Website to edit regular hours, or include “tomorrow” to prepare a one-day change.' };
     }
@@ -253,6 +234,20 @@
     if (/\b(campaign|marketing|newsletter|social)\b/.test(text)) {
       return { kind: 'draft', page: 'marketing', draft: { kind: 'marketing', title: 'Restaurant update', channel: /sms|text/.test(text) ? 'SMS' : 'Email', audience: 'Guests who opted in', copy: 'Make plans at Royal India Palace. Explore the menu and upcoming events.' }, message: 'Review a sample campaign draft.' };
     }
+    if (/kitchen|preparation times/.test(text)) {
+      const work = stations();
+      return {page:'kitchen',message:'Current demo station workload for '+branchName()+'.',rows:Object.entries(work).map(([station,count])=>station+' · '+count)};
+    }
+    if (/curbside|arrived guests/.test(text)) return {page:'orders',href:queueUrl('&queue=curbside'),message:'Review pickups, arrivals and handoff in this branch.'};
+    if (/\bdelivery|courier\b/.test(text)) return {page:'orders',href:queueUrl('&queue=delivery'),message:'Review the delivery queue and demo driver assignments.'};
+    if (/payment status|refund/.test(text)) return {page:'finance',message:'Review the payment state and demo refund trace in this branch.'};
+    const suiteRoute=[
+      [/theme|branding|website colors/,'branding'],[/seo|website pages/,'site-settings'],
+      [/gift cards|meal plans|subscriptions/,'gifts'],[/loyalty|membership tiers/,'loyalty'],
+      [/customer management|customer segments/,'customers'],[/social media calendar/,'social'],[/complaint|reviews inbox/,'reviews'],
+      [/reconciliation|settlement/,'finance'],[/event availability/,'events']
+    ].find(([match])=>match.test(text));
+    if(suiteRoute) return {page:suiteRoute[1],message:'Open this workspace for '+branchName()+'.'};
     const route = [
       [/\b(reservations?|tables?)\b/, 'reservations'], [/\b(orders?|curbside|delivery|tracking)\b/, 'orders'],
       [/\b(reviews?|feedback)\b/, 'reviews'], [/\b(reports?|sales|metrics)\b/, 'reports'],
@@ -267,7 +262,7 @@
     const prompts = ['Change tomorrow’s opening hours to 12 PM to 9 PM', 'Increase all biryani prices by $1', 'Create a weekend family meal offer', 'Show orders needing attention'];
     const draft = proposal?.draft;
     return `<section class="assistant-panel" aria-labelledby="assistantTitle">
-      <h2 id="assistantTitle">${icon('M12 3c0 6-3 9-9 9 6 0 9 3 9 9 0-6 3-9 9-9-6 0-9-3-9-9z')} AI Restaurant Assistant</h2>
+      <h2 id="assistantTitle">${overviewUI.icon('spark')} AI Restaurant Assistant</h2>
       <form id="assistantForm">
         <label class="sr-only" for="assistantPrompt">Ask the restaurant assistant</label>
         <textarea id="assistantPrompt" name="prompt" maxlength="400" rows="2" required placeholder="What would you like to change in your restaurant today?">${esc(promptText)}</textarea>
@@ -288,7 +283,7 @@
   }
 
   function setupPage() {
-    head('Restaurant setup', 'Start with what you have');
+    head('Start with what you have');
     const setup = state.setup || {};
     return `<section class="panel stack">
       <p class="lead">Collect the current website, menu, logo, and photos for review.</p>
@@ -306,182 +301,770 @@
     </section>`;
   }
 
+  const reservationToday = () => new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const areas = ['Main Hall','Window','Private','Patio'];
+  const resStatuses = ['Callback needed','Confirmed','Arriving Soon','Seated','Waitlist','Completed','Cancelled','No Show'];
+  const numberOf = id => Number(id.slice(1));
+  const floorTables = Array.from({length:16},(_,i)=>{
+    const n=i+1;
+    return { id:'T'+String(n).padStart(2,'0'),area:[4,8].includes(n)?'Window':n>=15?'Private':n===9?'Patio':'Main Hall',type:n%3===0?'Booth':'Standard',capacity:n>=15?8:n%3===0?6:4 };
+  });
+  const resDefaults = () => ({query:'',status:'',area:'',type:'',party:''});
+  let reservationDate = reservationToday();
+  let reservationView = 'today';
+  let reservationSelection = '';
+  let reservationTab = 'Details';
+  let reservationsFilter = resDefaults();
+  let floorArea = 'All Areas';
+  let floorSelection = [];
+  let reservationPage = 1;
+  const resTable = record => state.reservationTables?.[record.id] ?? record.table ?? '';
+  const resDate = record => record.date || reservationToday();
+  const resTime = record => {
+    if (!record.time) return '—';
+    if (!/^\d{2}:\d{2}$/.test(record.time)) return record.time;
+    const [hour,minute]=record.time.split(':').map(Number);
+    return (hour%12||12)+':'+String(minute).padStart(2,'0')+(hour<12?' AM':' PM');
+  };
+  const resTone = status => ({Seated:'green',Confirmed:'blue','Arriving Soon':'gold','Callback needed':'orange',Waitlist:'purple','No Show':'red',Cancelled:'red',Completed:'green'})[status]||'slate';
+  const occupancy = id => allReservations().find(record=>resDate(record)===reservationDate&&resTable(record)===id&&['Confirmed','Seated','Arriving Soon'].includes(statusFor(record)));
   function reservationsPage() {
-    head('Reservations', 'Tonight’s sample requests');
-    return `<p class="lead">Reservations on the public site currently go to the restaurant by phone. This page is the owner layout for those requests.</p>
-      <section class="panel"><ul class="list">${reservations.map(item => `<li><span><strong>${esc(item.name)} · ${esc(item.id)}</strong><br><small>${item.party} guests · ${esc(item.time)} · ${esc(item.note)}</small></span>
-        <label class="field">Status<select data-reservation="${item.id}">${['Callback needed', 'Confirmed', 'Cancelled'].map(status => `<option${status === statusFor(item) ? ' selected' : ''}>${status}</option>`).join('')}</select></label></li>`).join('')}</ul>
-      <p class="muted">Status changes are local to the demo.</p></section>`;
+    head('Reservations Management');
+    const requested = paramsNow().get('view');
+    const view = ['requests','waitlist','tables','settings'].includes(requested) ? requested : reservationView;
+    const records = allReservations();
+    const day = records.filter(record=>resDate(record)===reservationDate);
+    const future = records.filter(record=>resDate(record)>reservationDate&&!['Cancelled','No Show','Completed'].includes(statusFor(record)));
+    const waitingList = records.filter(record=>statusFor(record)==='Waitlist');
+    const completed = day.filter(record=>['Completed','No Show','Cancelled'].includes(statusFor(record)));
+    const requests = records.filter(record=>statusFor(record)==='Callback needed');
+    const tabs = [['today',"Today's Reservations",day.length],['upcoming','Upcoming',future.length],['waitlist','Waitlist',waitingList.length],['completed','Completed',completed.length],['requests','Requests',requests.length]];
+    const visible = ({today:day,upcoming:future,waitlist:waitingList,completed,requests,settings:day,tables:day})[view]
+      .filter(record=>{
+        const table = floorTables.find(table=>table.id===resTable(record));
+        return (!reservationsFilter.query || [record.name,record.id,record.phone].join(' ').toLowerCase().includes(reservationsFilter.query.toLowerCase())) &&
+          (!reservationsFilter.status||statusFor(record)===reservationsFilter.status) && (!reservationsFilter.area||table?.area===reservationsFilter.area) &&
+          (!reservationsFilter.type||table?.type===reservationsFilter.type) && (!reservationsFilter.party||Number(record.party)>=Number(reservationsFilter.party));
+      });
+    const pages = Math.max(1,Math.ceil(visible.length/5));
+    reservationPage = Math.min(reservationPage,pages);
+    const index = (reservationPage-1)*5;
+    const pageRecords = visible.slice(index,index+5);
+    const current = reservationSelection==='closed' ? null : visible.find(record=>record.id===reservationSelection)||pageRecords[0];
+    reservationSelection = current?.id || reservationSelection;
+    const sections = ['Details','Guest Info','Notes','History'];
+    const seat = current && floorTables.find(table=>table.id===resTable(current));
+    const filters = `<div class="os-toolbar" id="resFilters">
+      <label class="os-search">${osIcon('search')}<span class="os-sr">Search reservations</span><input type="search" name="query" placeholder="Search by name, phone or reservation #" value="${esc(reservationsFilter.query)}"></label>
+      ${[['status','All Status',resStatuses],['area','All Areas',areas],['type','All Table Types',['Standard','Booth']],['party','All Party Sizes',['2','4','6','8']]].map(([id,label,choices])=>`<label class="field"><span class="os-sr">${label}</span><select name="${id}">${selectOptions([['',label],...choices.map(item=>[item,id==='party'?item+'+ guests':item])],reservationsFilter[id])}</select></label>`).join('')}
+      <label class="field os-res-date"><span class="os-sr">Reservation date</span><input type="date" id="reservationDate" value="${reservationDate}"></label>
+    </div>`;
+    const table = `<section class="os-sheet"><table class="os-table os-res-table"><thead><tr><th>Select</th><th>Reservation #</th><th>Customer</th><th>Party Size</th><th>Table / Area</th><th>Time</th><th>Status</th><th>Source</th><th>Actions</th></tr></thead>
+      <tbody>${pageRecords.map(record=>{
+        const seat = floorTables.find(table=>table.id===resTable(record));
+        return `<tr${record===current?' class="selected"':''}><td data-label="Select"><input type="checkbox" name="booking" value="${esc(record.id)}" aria-label="Select reservation ${esc(record.id)}"></td>
+          <td data-label="Reservation"><button type="button" class="btn os-inline-action" data-select-res="${esc(record.id)}">#${esc(record.id)}</button></td><td data-label="Customer"><strong>${esc(record.name)}</strong><small>${esc(record.phone||'')}</small></td><td data-label="Party size">${esc(record.party)}</td>
+          <td data-label="Table">${seat?esc(seat.id+' · '+seat.area):'Unassigned'}</td><td data-label="Time">${esc(resTime(record))}</td><td data-label="Status">${osBadge(statusFor(record),resTone(statusFor(record)))}</td><td data-label="Source">${esc(record.source||'Phone')}</td>
+          <td data-label="Actions"><button type="button" class="btn" data-edit-res="${esc(record.id)}">Modify</button></td></tr>`;
+      }).join('')}</tbody></table><footer class="os-pager"><span>${visible.length?`Showing ${index+1}–${index+pageRecords.length} of ${visible.length} reservations`:'No reservations in this view.'}</span>
+       <button type="button" class="btn" data-res-page="${reservationPage-1}" ${reservationPage===1?'disabled':''} aria-label="Previous page">‹</button><strong>${reservationPage} / ${pages}</strong><button type="button" class="btn" data-res-page="${reservationPage+1}" ${reservationPage===pages?'disabled':''} aria-label="Next page">›</button></footer></section>`;
+    const blocked = state.blockedTables[reservationDate] || [];
+    const floor = `<section class="panel os-floor"><header><h2>Table & Floor Status</h2><label class="field"><span class="os-sr">Floor area</span><select id="floorArea">${selectOptions([['All Areas','All Areas'],...areas.map(area=>[area,area])],floorArea)}</select></label></header>
+      <div class="os-floor-layout"><ul class="os-legend">${[['Available','green'],['Reserved','purple'],['Seated','gold'],['Blocked','red']].map(([text,tone])=>`<li>${osBadge(text,tone)}</li>`).join('')}</ul>
+        <div class="os-floor-grid">${floorTables.filter(table=>floorArea==='All Areas'||table.area===floorArea).map(table=>{
+          const record = occupancy(table.id), occupied = record&&statusFor(record)==='Seated';
+          const tone = blocked.includes(table.id)?'red':occupied?'gold':record?'purple':'green';
+          const status = blocked.includes(table.id)?'Blocked':occupied?'Seated':record?'Reserved':'Available';
+          const group = state.mergedTables.find(ids=>ids.includes(table.id));
+          return `<button class="tone-${tone}" type="button" data-floor-table="${table.id}" aria-pressed="${floorSelection.includes(table.id)}" aria-label="${table.id} ${status}, ${table.capacity} seats">${osIcon(record?'people':'table')}<strong>${table.id}</strong><small>${group?'Merged':status}</small></button>`;
+        }).join('')}</div>
+        <div class="os-quick-stack"><h3>Quick Actions</h3><button class="btn" type="button" data-floor-action="block">Block / Unblock Table</button><button class="btn" type="button" data-floor-action="merge">Merge Tables</button><button class="btn" type="button" data-floor-action="split">Split Table</button><button class="btn" type="button" data-floor-action="print">Print Bookings</button></div>
+      </div></section>`;
+    const details = !current ? '<aside class="panel"><h2>Reservation Details</h2><p class="muted">Select a reservation to see its details.</p></aside>' : `<aside class="panel os-res-record"><header class="section-head"><h2>Reservation #${esc(current.id)}</h2>${osBadge(statusFor(current),resTone(statusFor(current)))}<button type="button" class="btn" data-close-res aria-label="Close reservation details">×</button></header>
+      ${osTableTabs(sections.map(name=>[name,name]),reservationTab,'data-res-detail')}
+      ${reservationTab==='History'?`<ul class="list">${(state.reservationHistory[current.id]||[]).map(entry=>`<li><span>${esc(entry.label)}</span><small>${esc(entry.at)}</small></li>`).join('')||'<li>No local changes recorded.</li>'}</ul>`
+        :reservationTab==='Notes'?`<p class="notice">${esc(current.note||'No special requests.')}</p>`
+        :`<div class="os-res-contact"><strong>${esc(current.name)}</strong><span>${esc(current.phone||'Phone unavailable')}</span>${current.email?`<span>${esc(current.email)}</span>`:''}</div>
+          ${reservationTab==='Guest Info'?'':`<dl class="os-detail-data"><div><dt>Date</dt><dd>${esc(resDate(current))}</dd></div><div><dt>Time</dt><dd>${esc(resTime(current))}</dd></div>
+          <div><dt>Party size</dt><dd>${esc(current.party)} guests</dd></div><div><dt>Table</dt><dd>${seat?esc(seat.id+' · '+seat.area):'Unassigned'}</dd></div></dl><p class="notice"><strong>Special Requests</strong><br>${esc(current.note||'None recorded')}</p>`}`}
+      <div class="os-res-actions"><button class="btn" type="button" data-edit-res="${esc(current.id)}">Modify</button>
+        <button class="btn" type="button" data-move-res="${esc(current.id)}">Move Table</button><label class="field">Status<select data-reservation="${esc(current.id)}">${selectOptions(resStatuses.map(status=>[status,status]),statusFor(current))}</select></label>
+        <button class="btn" type="button" data-res-status="Cancelled">Cancel</button><button class="btn" type="button" data-res-status="No Show">No Show</button></div></aside>`;
+    return `<div class="os-workspace">${osHead('Reservations Management','Manage dine-in reservations, table availability, waitlist and special requests.','calendar',
+      `<button class="btn os-primary" type="button" data-new-res="request">+ New Reservation</button><button class="btn" type="button" data-new-res="walk-in">Walk-in</button><button class="btn" type="button" data-res-view="waitlist">Waitlist</button><details class="os-action-menu"><summary class="btn">Bulk Actions</summary><div><button class="btn" type="button" data-res-bulk>Confirm selected requests</button></div></details>`)}
+      ${osKpis([["Today's Reservations",day.length,'calendar','purple'],['Total Guests',day.reduce((sum,record)=>sum+Number(record.party),0),'people','blue'],['Seated',day.filter(record=>statusFor(record)==='Seated').length,'plus','green'],['On Waitlist',waitingList.length,'clock','gold'],['No Show',day.filter(record=>statusFor(record)==='No Show').length,'warning','red'],['Upcoming Reservations',future.length,'calendar','purple']])}
+      ${osTableTabs(tabs.map(([id,label,count])=>[id,`${label} (${count})`]),view,'data-res-view')}
+      ${filters}<div class="os-layout os-res-layout"><div class="stack">${table}${floor}
+        ${view==='settings'?'<section class="panel"><h2>Reservation Settings</h2><p>Customer requests are confirmed by staff. Live deposits and capacity services are disconnected.</p></section>':''}</div>${details}</div></div>`;
   }
+  function openReservation(kind, id='') {
+    const current = allReservations().find(record=>record.id===id) || {};
+    const moving = kind==='move';
+    const choices = [['','Unassigned'],...floorTables.map(table=>[table.id,table.id+' · '+table.area+' · '+table.capacity+' seats'])];
+    itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">${moving?'Move Table':id?'Modify Reservation':kind==='walk-in'?'Add Walk-in':'New Reservation'}</h2>${close('Cancel')}</div>
+      <form class="owner-form" id="reservationEditor"><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="kind" value="${esc(kind)}">
+        ${moving?'':`${field('guest','Guest name','text',current.name,true)}${field('party','Party size','number',current.party,true)}${field('date','Date','date',current.date||reservationDate,true)}${field('time','Time','time',/^\d{2}:\d{2}$/.test(current.time||'')?current.time:'',true)}
+        ${field('phone','Contact number','tel',current.phone)}${field('email','Email','email',current.email)}${field('note','Special requests','textarea',current.note)}`}
+        <label class="field">Table<select name="table">${selectOptions(choices,resTable(current))}</select></label>
+        ${moving?'':`<label class="field">Status<select name="status">${selectOptions(resStatuses.map(status=>[status,status]),id?statusFor(current):kind==='walk-in'?'Seated':'Callback needed')}</select></label>`}
+        <p class="notice" id="reservationError" role="alert" hidden></p><div><button class="btn brass" type="submit">${moving?'Move Table':'Save Reservation'}</button></div>
+      </form>`;
+    showModal(itemDialog);
+  }
+  function logReservation(id,label) {
+    state.reservationHistory[id] ||= [];
+    state.reservationHistory[id].unshift({label,at:new Date().toLocaleString()});
+  }
+  function updateReservationStatus(record,status) {
+    const error=validateSeats({id:record.id,table:resTable(record),date:resDate(record),party:record.party,status,time:record.time});
+    if (error) { say(error); return false; }
+    state.reservationStatus[record.id]=status;
+    logReservation(record.id,'Status updated to '+status);
+    save();
+    say('Reservation status updated.');
+    return true;
+  }
+  function validateSeats(changes) {
+    const {id,table,date,party,status,time} = changes;
+    if (!table || !['Confirmed','Seated','Arriving Soon'].includes(status)) return '';
+    if ((state.blockedTables[date]||[]).includes(table)) return 'This table is blocked for the selected date.';
+    const config = floorTables.find(entry=>entry.id===table);
+    const group = state.mergedTables.find(ids=>ids.includes(table)) || [table];
+    const capacity = group.reduce((sum,id)=>sum+(floorTables.find(item=>item.id===id)?.capacity||0),0);
+    if (!config || Number(party)>capacity) return 'Choose a table with enough seats for this party.';
+    const minutes = value => {
+      const match=String(value).match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/);
+      if (!match) return NaN;
+      const hour=Number(match[1]);
+      return (match[3]?hour%12+(match[3]==='PM'?12:0):hour)*60+Number(match[2]);
+    };
+    const start = minutes(time);
+    if (allReservations().some(record=>record.id!==id && resDate(record)===date && group.includes(resTable(record)) &&
+        ['Confirmed','Seated','Arriving Soon'].includes(statusFor(record)) && Math.abs(minutes(record.time)-start)<120)) return 'This table already has an overlapping reservation.';
+    return '';
+  }
+  itemDialog.addEventListener('submit',event=>{
+    const form = event.target;
+    if (form.getAttribute('id')!=='reservationEditor') return;
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    const existing = allReservations().find(item=>item.id===values.id);
+    const moving = values.kind==='move';
+    const id = values.id || 'RS-'+Date.now();
+    const effectiveStatus = moving?statusFor(existing):values.status;
+    const error = validateSeats({id,table:values.table,date:moving?resDate(existing):values.date,party:moving?existing.party:values.party,status:effectiveStatus,time:moving?existing.time:values.time});
+    if (error) {
+      const target = form.querySelector('#reservationError');
+      target.hidden = false;
+      target.textContent = error;
+      return;
+    }
+    state.reservationTables[id] = values.table;
+    if (!moving) {
+      state.extraReservations = state.extraReservations.filter(record=>record.id!==id);
+      state.extraReservations.push({id,name:values.guest,party:values.party,date:values.date,time:values.time,phone:values.phone,email:values.email,
+        note:values.note,status:effectiveStatus,source:existing?.source||(values.kind==='walk-in'?'Walk-in':'Staff')});
+      state.reservationStatus[id] = effectiveStatus;
+      reservationDate = values.date;
+    }
+    logReservation(id,moving?'Table changed to '+(values.table||'unassigned'):existing?'Reservation updated':'Reservation created');
+    reservationSelection = id;
+    reservationTab = 'Details';
+    save();
+    itemDialog.close();
+    render();
+    say(moving?'Table assignment saved.':'Reservation saved.');
+  });
 
-  function eventsPage() {
-    head('Catering and events', 'Inquiries and Palace dates');
-    return `<p class="lead">Sample inquiries sit beside the published Richmond Hill dates and hall names already used on the site.</p>
-      <div class="event-grid" style="margin-top:16px">${inquiries.map(item => `<article class="event"><span class="chip ${item.status === 'Published' ? 'good' : 'warn'}">${esc(item.status)}</span><h2>${esc(item.name)}</h2><p class="muted">${esc(item.kind)} · ${esc(item.when)} · ${esc(item.guests)}</p></article>`).join('')}</div>
-      <div class="stack" style="margin-top:16px">${draftEditor('events', 'Prepare an event or catering draft')}
-        <section class="panel"><h2>Published dates</h2><ul class="list">${(data.events || []).map(event => `<li><span><strong>${esc(event.title)}</strong><br><small>${esc(event.date)}</small></span><span>Richmond Hill</span></li>`).join('')}</ul></section>
-      </div>`;
-  }
+  const categoryLabel = id => data.categories?.[id]?.[0] || id || 'Uncategorized';
+  const cuisineLabel = id => data.cuisines?.[id]?.name || 'Unassigned';
+  const selectOptions = (entries,selected) => entries.map(([id,label]) => `<option value="${esc(id)}"${id===selected?' selected':''}>${esc(label)}</option>`).join('');
+  const catalogItems = () => {
+    const master = (data.dishes || []).filter(item=>!item.sample);
+    return [...master.map(item=>({...item,...state.catalog[item.id],price:state.prices[item.id] ?? state.catalog[item.id]?.price ?? item.price})),
+      ...Object.values(state.catalog).filter(item=>!master.some(source=>source.id===item.id))];
+  };
+  const osIcon = overviewUI.icon;
+  const osBadge = (label,tone='slate') => `<span class="os-badge tone-${tone}">${esc(label)}</span>`;
+  const osLink = (href,label,style='') => `<a class="btn ${style}" href="${esc(href)}">${label}</a>`;
+  const osKpis = (rows) => `<div class="os-metrics" style="--os-cols:${rows.length}">${rows.map(([label,value,icon,tone])=>`<div class="os-kpi tone-${tone}"><i>${osIcon(icon)}</i><span><strong>${esc(value)}</strong><small>${esc(label)}</small></span></div>`).join('')}</div>`;
+  const osHead = (title,description,icon,actions='') => `<header class="os-page-head"><div>${osIcon(icon)}<div><h1>${title}</h1><p>${description}</p></div></div><div class="os-page-actions">${actions}</div></header>`;
+  const osTableTabs = (items,active,attr) => `<div class="os-tabs">${items.map(([id,label])=>`<button type="button" ${attr}="${esc(id)}" aria-pressed="${id===active}">${esc(label)}</button>`).join('')}</div>`;
+  const dayparts = [['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner']];
+  const sampleFeatured = ['butter-chicken','chicken-biryani','garlic-naan','vegetable-samosa-2','veg-hakka-noodles','tandoori-chicken','mango-lassi','lamb-chops-5'];
+  const catalogDiet = item => item.itemType || item.dietary?.[0] || '';
+  const imageOf = item => {
+    const path = item.image || (item.dishPhoto ? item.image : item.samplePhoto);
+    const effective = item.dishPhoto || !item.samplePhoto ? path : item.samplePhoto;
+    return /^[a-z0-9/_-]+$/i.test(effective || '') ? 'resimages/'+effective+'.webp' : '';
+  };
+  const menusOf = item => Array.isArray(item.menus) ? item.menus : (data.dayPlan?.stops || []).filter(stop=>stop.groups.some(group=>group.dishIds.includes(item.id))).map(stop=>stop.id);
+  let catalogScope = 'all';
+  let catalogPage = 1;
+  let catalogSize = 8;
+  let catalogSort = 'featured';
+  let itemPreviewUrls = [];
+  const chartPhoto = item => imageOf(item) ? `<img src="${esc(imageOf(item))}" alt="" loading="lazy">` : '';
+  const itemHref = id => pageUrl('menu') + (id ? '&item=' + encodeURIComponent(id) : '&new=1');
+  const openMenuItem = id => {
+    const url = new URL(itemHref(id),location.href);
+    history.pushState(null,'',url.href);
+    render();
+    window.scrollTo(0,0);
+    workspaceTitle.focus({preventScroll:true});
+  };
+  const itemEditorOpen = () => paramsNow().has('item') || paramsNow().has('new');
 
   function menuPage() {
-    head('Menu', 'Update menu');
-    return `<div class="row"><p class="lead">Review prices and availability for Richmond Hill.</p><a href="${pageUrl('setup')}">Import menu draft</a></div>
-      <div class="menu-grid" style="margin-top:16px">${menuItems.map(([id, name, category]) => {
-        const off = state.unavailable.includes(id);
-        const dish = data.dishes?.find(item => item.id === id);
-        const price = priceOf(id);
-        return `<article class="dish ${off ? 'off' : ''}"><div><strong>${esc(name)}</strong><br><small>${esc(category)}${price == null ? '' : ' · ' + money(price)}</small></div>
-          ${dish ? `<details><summary>Ingredients and dietary details</summary>
-            <p class="muted">${esc(dish.ingredients?.join(', ') || 'Ingredient details pending review.')}</p>
-            <p class="muted">${esc(dish.dietary?.join(', ') || 'Dietary classification pending review.')}</p>
-            <p class="muted">Confirm allergens and nutrition with the kitchen before publishing.</p></details>` : ''}
-          <button type="button" class="btn ${off ? '' : 'brass'}" data-dish="${id}">${off ? 'Mark available' : 'Mark unavailable'}</button></article>`;
-      }).join('')}</div>`;
+    if (itemEditorOpen()) return itemEditor(paramsNow().get('item')||'');
+    head('Menu & Catalog');
+    const items = catalogItems();
+    const cuisines = Object.entries(data.cuisines||{});
+    const settings = paramsNow().get('setting');
+    const grouping = settings === 'categories' ? ['Categories',Object.entries(data.categories||{}).map(([id,value])=>[id,value[0]]),'category']
+      : settings === 'menus' ? ['Menus',dayparts,'menu'] : null;
+    const tabs = [['all','All Items',items.length],['signature','Signature',items.filter(item=>item.featured>=0||item.signature).length],
+      ['popular','Popular',items.filter(item=>sampleFeatured.includes(item.id)).length],['new','New Drafts',items.filter(item=>item.id.startsWith('draft-')).length],
+      ['sold-out','Out of Stock',items.filter(item=>state.unavailable.includes(item.id)).length]];
+    return `<div class="os-workspace">${osHead('Menu & Catalog','Manage cuisines, items, pricing, availability and menu settings.','food',
+      `<details class="os-action-menu"><summary class="btn os-primary">Bulk Actions</summary><div><button class="btn" form="catalogBulk" type="submit" value="sold-out">Review sold out</button><button class="btn" form="catalogBulk" type="submit" value="available">Review availability</button></div></details>`+
+      osLink(pageUrl('setup'),'Import menu')+`<button class="btn" type="button" data-export-menu>Export CSV</button>`+osLink(itemHref(''),'+ Add Menu Item','os-gold'))}
+      ${osKpis([['Menu Items',items.length,'cloche','green'],['Categories',Object.keys(data.categories||{}).length,'box','purple'],['Cuisines',cuisines.length,'food','red'],['Menus',dayparts.length,'calendar','purple'],['Languages',1+new Set(items.map(item=>item.translationLanguage).filter(Boolean)).size,'link','purple'],['Vegetarian labels',items.filter(item=>catalogDiet(item)==='Vegetarian').length,'plus','green'],['Out of Stock',tabs.at(-1)[2],'warning','gold']])}
+      ${grouping?`<section class="panel os-grouping"><h2>${grouping[0]}</h2><div class="os-tabs">${grouping[1].map(([id,label])=>`<button type="button" data-catalog-group="${grouping[2]}" data-group-id="${esc(id)}">${esc(label)} (${items.filter(item=>grouping[2]==='category'?item.category===id:menusOf(item).includes(id)).length})</button>`).join('')}</div></section>`:''}
+      <div class="os-layout os-catalog-layout">
+        <div class="stack">
+          ${osTableTabs(tabs.map(([id,label,count])=>[id,`${label} (${count})`]),catalogScope,'data-catalog-tab')}
+          <div class="os-toolbar" id="catalogFilters">
+            <label class="os-search">${osIcon('search')}<span class="os-sr">Search items</span><input name="catalogSearch" type="search" placeholder="Search by item name, SKU or keyword…" value="${esc(paramsNow().get('q')||'')}"></label>
+            <label class="field"><span class="os-sr">Cuisine</span><select name="catalogCuisine">${selectOptions([['','All cuisines'],...cuisines.map(([id,item])=>[id,item.name])],'')}</select></label>
+            <label class="field"><span class="os-sr">Category</span><select name="catalogCategory">${selectOptions([['','All categories'],...Object.entries(data.categories||{}).map(([id,item])=>[id,item[0]])],'')}</select></label>
+            <label class="field"><span class="os-sr">Menu</span><select name="catalogMenu">${selectOptions([['','All menus'],...dayparts],'')}</select></label>
+            <details class="os-action-menu"><summary class="btn">More Filters</summary><div>
+              <label class="field">Availability<select name="catalogStatus">${selectOptions([['','All items'],['available','Available'],['sold-out','Sold out'],['draft','Has draft']],paramsNow().get('availability')||'')}</select></label>
+              <label class="field">Dietary label<select name="catalogDiet">${selectOptions([['','Any diet'],['Vegetarian','Vegetarian'],['Non-vegetarian','Non-vegetarian'],['Vegan','Vegan'],['Jain','Jain']],'')}</select></label>
+              <label class="field">Sort<select name="catalogSort">${selectOptions([['featured','Featured first'],['name','Item name'],['price','Price'],['cuisine','Cuisine']],catalogSort)}</select></label></div></details>
+          </div>
+          <form id="catalogBulk" class="os-sheet"><div id="catalogResults"></div>
+            <footer class="os-pager"><span id="catalogCount" role="status"></span><label>Rows per page <select id="catalogSize">${selectOptions([[8,'8'],[16,'16'],[24,'24']],catalogSize)}</select></label><span id="catalogPager"></span></footer>
+          </form>
+        </div>
+        <aside class="stack">
+          <section class="panel os-cuisine-panel"><div class="section-head"><h2>Cuisines (${cuisines.length})</h2><button class="btn" type="button" data-cuisine-pick="">All cuisines</button></div>
+            <div class="os-cuisine-grid">${cuisines.map(([id,item],index)=>`<button type="button" data-cuisine-pick="${esc(id)}" aria-pressed="false">${osIcon(index===0?'bowl':index===1?'heat':'food')}<strong>${esc(item.name)}</strong></button>`).join('')}</div></section>
+          <section class="panel os-settings-list"><h2>Menu Settings</h2>
+            <a href="${pageUrl('menu')}&setting=menus">${osIcon('calendar')} Manage Menus ${osIcon('next')}</a>
+            ${[['Modifiers & Add-ons','modifiers'],['Dietary, Allergens & Nutrition','dietary'],['Pricing','pricing'],['Item Availability & Scheduling','availability'],['Multilingual Content','translations']].map(([label,id])=>`<a href="${itemHref('butter-chicken')}&section=${id}">${osIcon('gear')} ${label} ${osIcon('next')}</a>`).join('')}
+            ${branch.menuPdf?`<a href="${esc(branch.menuPdf)}" target="_blank" rel="noopener">${osIcon('link')} Menu Print / QR ${osIcon('next')}</a>`:''}
+          </section>
+        </aside>
+      </div></div>`;
   }
-
-  function websitePage() {
-    head('Website', 'Hours and public details');
-    return `<p class="lead">Preview the hours shown for Richmond Hill. Saving here stays on this device and does not change the public website.</p>
-      <form class="panel owner-form" id="hoursForm" style="margin-top:16px">
-        ${field('hoursOpen', 'Opens', 'time', state.hoursOpen, true)}
-        ${field('hoursClose', 'Closes', 'time', state.hoursClose, true)}
-        ${field('headline', 'Homepage headline', 'text', state.website.headline || data.name)}
-        ${field('description', 'Search description', 'textarea', state.website.description || data.description)}
-        ${state.tomorrowHours ? `<p class="notice">Draft hours exception · ${esc(state.tomorrowHours.date)} · ${esc(state.tomorrowHours.opens)}–${esc(state.tomorrowHours.closes)}</p>` : ''}
-        <div><button class="btn brass" type="submit">Save website draft</button></div>
-      </form>`;
+  function filterCatalog() {
+    const filters = workspaceContent.querySelector('#catalogFilters');
+    if (!filters) return;
+    const input = name => filters.querySelector(`[name="${name}"]`).value;
+    const search = input('catalogSearch').trim().toLowerCase(), cuisine = input('catalogCuisine'), category = input('catalogCategory'),
+      status = input('catalogStatus'), menu = input('catalogMenu'), diet = input('catalogDiet');
+    catalogSort = input('catalogSort');
+    const items = catalogItems().filter(item => {
+      const off = state.unavailable.includes(item.id);
+      const tab = {signature:item.featured>=0||item.signature,popular:sampleFeatured.includes(item.id),new:item.id.startsWith('draft-'),'sold-out':off}[catalogScope];
+      return tab!==false && (!search || [item.id,item.name,item.description,categoryLabel(item.category),cuisineLabel(item.cuisine)].join(' ').toLowerCase().includes(search)) &&
+        (!cuisine || item.cuisine===cuisine) && (!category || item.category===category) && (!menu || menusOf(item).includes(menu)) && (!diet||catalogDiet(item)===diet) &&
+        (!status || (status==='sold-out'&&off) || (status==='available'&&!off) || (status==='draft'&&state.catalog[item.id]&&item.revisionStatus!=='published'));
+    });
+    const rank = id => sampleFeatured.includes(id) ? sampleFeatured.indexOf(id) : sampleFeatured.length;
+    const sorter = {featured:(a,b)=>rank(a.id)-rank(b.id),name:(a,b)=>a.name.localeCompare(b.name),price:(a,b)=>(a.price??Infinity)-(b.price??Infinity),cuisine:(a,b)=>cuisineLabel(a.cuisine).localeCompare(cuisineLabel(b.cuisine))};
+    items.sort(sorter[catalogSort] || sorter.featured);
+    const last = Math.max(1,Math.ceil(items.length/catalogSize));
+    catalogPage = Math.min(catalogPage,last);
+    const offset = (catalogPage-1)*catalogSize;
+    const visible = items.slice(offset,offset+catalogSize);
+    workspaceContent.querySelector('#catalogCount').textContent = items.length ? `Showing ${offset+1}–${offset+visible.length} of ${items.length} items` : '0 items';
+    workspaceContent.querySelector('#catalogPager').innerHTML = `<button class="btn" type="button" data-catalog-page="${catalogPage-1}" ${catalogPage===1?'disabled':''} aria-label="Previous page">‹</button>
+      <strong>Page ${catalogPage} of ${last}</strong><button class="btn" type="button" data-catalog-page="${catalogPage+1}" ${catalogPage===last?'disabled':''} aria-label="Next page">›</button>`;
+    workspaceContent.querySelectorAll('[data-cuisine-pick]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cuisinePick===cuisine)));
+    workspaceContent.querySelector('#catalogResults').innerHTML = visible.length ? `<table class="os-table os-catalog-table"><thead><tr><th><input type="checkbox" id="catalogSelectPage" aria-label="Select visible items"></th><th>Menu Item</th><th>Cuisine</th><th>Category</th><th>Price</th><th>Dietary</th><th>Availability</th><th>Actions</th></tr></thead><tbody>${visible.map(item=>{
+      const off = state.unavailable.includes(item.id), diet = catalogDiet(item);
+      return `<tr><td data-label="Select"><input type="checkbox" name="item" value="${esc(item.id)}" aria-label="Select ${esc(item.name)}"></td><td data-label="Menu item"><div class="od-table-dish">${chartPhoto(item)}<div><strong>${esc(item.name)}</strong>${item.featured>=0||item.signature?osBadge('Signature','gold'):''}${state.catalog[item.id]?osBadge(item.revisionStatus==='published'?'Demo published':'Draft','purple'):''}</div></div></td>
+        <td data-label="Cuisine">${esc(cuisineLabel(item.cuisine))}</td><td data-label="Category">${esc(categoryLabel(item.category))}</td><td data-label="Price">${item.price==null?'Ask for price':money(item.price)}</td>
+        <td data-label="Dietary">${diet?osBadge(diet,diet==='Non-vegetarian'?'red':'green'):'—'}</td>
+        <td data-label="Availability"><button type="button" role="switch" class="os-switch" aria-checked="${!off}" aria-label="${esc(item.name)} available" data-dish="${esc(item.id)}"><i></i></button>${off?osBadge('Out of stock','red'):''}</td>
+        <td data-label="Actions"><div class="row">${osLink(itemHref(item.id),'Edit')}<button type="button" class="btn" data-copy-item="${esc(item.id)}" aria-label="Duplicate ${esc(item.name)}">Copy</button></div></td></tr>`;
+    }).join('')}</tbody></table>` : '<p class="os-empty">No items match your filters.</p>';
   }
-
-  function reviewsPage() {
-    head('Reviews', 'Sample review queue');
-    return `<p class="lead">These notes are sample copy for the layout. They are not live Google reviews.</p>
-      <div class="stack" style="margin-top:16px">${reviews.map(item => `<article class="panel stack"><div class="section-head"><h2>${esc(item.name)} · ${esc(item.rating)} / 5</h2><span class="chip ${state.replies[item.id] ? 'good' : 'warn'}">${state.replies[item.id] ? 'Reply saved' : 'Needs reply'}</span></div><p>${esc(item.text)}</p>
-        <form class="stack" data-review="${item.id}"><label class="field">Preview reply<textarea name="reply" maxlength="240">${esc(state.replies[item.id] || '')}</textarea></label><button class="btn brass" type="submit">Save preview reply</button></form></article>`).join('')}</div>`;
+  const itemSections = [['basic','Basic Details'],['pricing','Pricing & Variants'],['modifiers','Modifiers & Add-ons'],['dietary','Dietary & Allergens'],['nutrition','Nutrition'],['availability','Availability'],['translations','Translations']];
+  const variantRow = (name='',price='') => `<div class="os-variant-row"><label class="os-sr">Variant name</label><input name="variantName" aria-label="Variant name" value="${esc(name)}" placeholder="Portion"><input name="variantPrice" type="number" aria-label="Variant price" min="0" max="10000" step=".01" value="${esc(price)}" placeholder="USD"><button type="button" class="btn" data-remove-variant aria-label="Remove variant">×</button></div>`;
+  const checkbox = (name,label,checked,value='1') => `<label class="os-check"><input type="checkbox" name="${name}" value="${esc(value)}"${checked?' checked':''}> ${label}</label>`;
+  function itemEditor(id) {
+    const item = catalogItems().find(entry=>entry.id===id) || {};
+    const photo = imageOf(item);
+    const ingredients = Array.isArray(item.ingredients) ? item.ingredients.join(', ') : item.ingredients;
+    const panel = (key,title,html) => `<section class="panel os-edit-panel" id="item-${key}"><h2>${title}</h2>${html}</section>`;
+    head('Menu Item – Add / Edit');
+    return `<div class="os-workspace">${osHead('Menu Item – Add / Edit','Create or update pricing, modifiers, dietary, nutrition and availability.','food',
+      osLink(pageUrl('menu'),'‹ Back to Catalog')+
+      '<button class="btn" form="catalogItem" type="submit" value="draft">Save Draft</button><button class="btn" type="button" data-item-preview>Preview</button><button class="btn os-gold" form="catalogItem" type="submit" value="publish">Publish Demo</button>')}
+      ${osTableTabs(itemSections,paramsNow().get('section')||'basic','data-item-section')}
+      <form class="os-layout os-editor-layout" id="catalogItem"><input type="hidden" name="id" value="${esc(id)}">
+        <div class="stack">
+          ${panel('basic','Basic Details',`<div class="os-basic-fields"><div class="owner-form">
+            ${field('name','Item name','text',item.name,true)}
+            <label class="field">Cuisine<select name="cuisine">${selectOptions([['','Unassigned'],...Object.entries(data.cuisines||{}).map(([key,cuisine])=>[key,cuisine.name])],item.cuisine)}</select></label>
+            <label class="field">Category<select name="category" required>${selectOptions([['','Choose category'],...Object.entries(data.categories||{}).map(([key,value])=>[key,value[0]])],item.category)}</select></label>
+            ${field('description','Short description','textarea',item.description,true)}
+          </div><div class="os-photo-editor">
+            <div id="editorThumbnails">${photo?`<img src="${esc(photo)}" alt="${esc(item.imageAlt||'')}" width="340" height="180">`:'<div class="os-no-photo">No item photo yet</div>'}</div>
+            <label class="field">Add Images <small>Up to five JPG, PNG or WebP files · 5 MB each</small><input id="itemImages" type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+            ${field('imageAlt','Image alt text','text',item.imageAlt)}
+          </div></div><div class="owner-form">${field('itemType','Item Type',['Unspecified','Vegetarian','Non-vegetarian','Vegan','Jain'],item.itemType||catalogDiet(item)||'Unspecified')}${field('spice','Spice Level',['Unspecified','Mild','Medium','Hot','Extra Hot'],item.spice||'Unspecified')}${field('portion','Portion / Serving','text',item.portion)}</div>`)}
+          ${panel('modifiers','Modifiers & Add-ons',`<div class="owner-form">
+            ${field('modifiersNote','Modifier groups, options and selection rules','textarea',item.modifiersNote)}
+            ${field('modifierMin','Minimum selections','text',item.modifierMin)}${field('modifierMax','Maximum selections','text',item.modifierMax)}</div>`)}
+          ${panel('dietary','Dietary & Allergens',`<div class="owner-form">${field('ingredients','Ingredients','textarea',ingredients)}
+            ${field('allergenSource','Allergen evidence/source','text',item.allergenSource)}${field('allergenDate','Verification date','date',item.allergenDate)}</div>
+            <div class="os-checkbox-row">${['Milk / Dairy','Tree nuts','Peanuts','Soy','Egg','Wheat / Gluten','Shellfish'].map(label=>checkbox('contains',label,item.contains?.includes(label),label)).join('')}</div>
+            <p class="muted">An unchecked allergen means unverified unless the kitchen has documented the assessment.</p>`)}
+          ${panel('nutrition','Nutrition Information · Per serving',`<div class="os-nutrition-fields">${['Calories','Protein','Carbs','Fat','Fiber','Sugar','Sodium'].map(name=>field('nutrition'+name,name,'text',item['nutrition'+name])).join('')}</div>`)}
+          ${panel('availability','Availability & Fulfilment',`<div class="os-availability-fields">
+            <div><h3>Item Availability</h3>${checkbox('online','Available for online ordering',item.online!==false)}${checkbox('showOnSite','Show on website & app',item.showOnSite!==false)}${checkbox('signature','Mark as signature dish',item.signature||item.featured>=0)}</div>
+            <div><h3>Available At</h3>${checkbox('location',esc(branchName()),true,branchId)}<small>Current branch draft</small></div>
+            <div><h3>Menu Assignment</h3>${dayparts.map(([key,label])=>checkbox('menus',label,menusOf(item).includes(key),key)).join('')}</div>
+            <div><h3>Preparation & Fulfilment</h3>${field('prepTime','Prep time (minutes)','text',item.prepTime)}${[['pickup','Pickup'],['curbside','Curbside'],['delivery','Delivery']].map(([key,label])=>checkbox('fulfillment',label,!item.fulfillment||item.fulfillment.includes(key),key)).join('')}</div></div>`)}
+          ${panel('translations','Translations',`<div class="owner-form">${field('translationLanguage','Language',['','Hindi','French','Spanish','Punjabi'],item.translationLanguage)}${field('translationName','Translated item name','text',item.translationName)}${field('translationDescription','Translated description','textarea',item.translationDescription)}</div>`)}
+        </div>
+        <aside class="stack os-item-aside">
+          ${panel('preview','Menu Preview',`<div id="itemLivePreview">${photo?`<img src="${esc(photo)}" alt="${esc(item.imageAlt||'')}">`:''}<h3>${esc(item.name||'New menu item')}</h3><p>${esc(item.description||'Add a description to preview it.')}</p><b>${item.price==null?'Price pending':money(item.price)}</b></div>`)}
+          ${panel('pricing','Pricing',`<label class="field">Base price (USD)<input type="number" name="price" min="0" max="10000" step=".01" value="${item.price==null?'':item.price/100}" required></label>
+            <h3>Variants / Portions</h3><div id="itemVariants">${(item.variants||[]).map(variant=>variantRow(variant.name,variant.price/100)).join('')}</div><button type="button" class="btn" data-add-variant>+ Add Variant</button>`)}
+          ${panel('quick','Quick Actions',`<div class="os-quick-stack">${id?`<button type="button" class="btn" data-copy-item="${esc(id)}">Duplicate Item</button><button type="button" class="btn" data-copy-location="${esc(id)}">Copy to Other Location</button><button type="button" class="btn" data-item-stock="${esc(id)}">${state.unavailable.includes(id)?'Restore Availability':'Set as Out of Stock'}</button><button type="button" class="btn" data-item-history="${esc(id)}">View Item History</button>`:'<p class="muted">Save a draft to enable item actions.</p>'}</div>`)}
+        </aside>
+      </form></div>`;
   }
-
-  function reportsPage() {
-    head('Reports', 'Operational counts');
-    const late = orders.filter(order => order.tone === 'warn').length;
-    return `<p class="lead">Sales and orders below come from the sample shift.</p>
-      <div class="stats">
-        <div class="stat"><strong>${money(sampleSales())}</strong><span>Sample sales</span></div>
-        <div class="stat"><strong>${orders.length}</strong><span>Sample orders today</span><em>Layout only</em></div>
-        <div class="stat"><strong>${waiting().length}</strong><span>Still awaiting acceptance</span><em>Layout only</em></div>
-        <div class="stat"><strong>${late}</strong><span>Orders needing attention</span><em>Layout only</em></div>
-      </div>
-      <section class="panel"><h2>Sample orders by method</h2><ul class="list">
-        ${['Pickup', 'Curbside', 'Delivery'].map(method => `<li><span>${method}</span><strong>${orders.filter(order => order.method === method).length}</strong></li>`).join('')}
-      </ul></section>`;
+  function updateItemPreview() {
+    const form = workspaceContent.querySelector('#catalogItem');
+    if (!form) return;
+    const item = catalogItems().find(item=>item.id===form.elements.id.value) || {};
+    const photo = itemPreviewUrls[0] || imageOf(item), preview = form.querySelector('#itemLivePreview');
+    preview.innerHTML = `${photo?`<img src="${esc(photo)}" alt="${esc(form.elements.imageAlt.value)}">`:''}<h3>${esc(form.elements.name.value||'New menu item')}</h3><p>${esc(form.elements.description.value||'Add a description to preview it.')}</p><b>${form.elements.price.value?money(Number(form.elements.price.value)*100):'Price pending'}</b>`;
   }
+  function itemValues(form) {
+    const fields = new FormData(form);
+    const values = Object.fromEntries([...fields].filter(([name])=>!['photos','variantName','variantPrice'].includes(name)));
+    const prices = fields.getAll('variantPrice');
+    return {...values,id:values.id||'draft-'+Date.now(),price:Math.round(Number(values.price)*100),
+      menus:fields.getAll('menus'),contains:fields.getAll('contains'),fulfillment:fields.getAll('fulfillment'),
+      online:fields.has('online'),showOnSite:fields.has('showOnSite'),signature:fields.has('signature'),
+      imageNames:fields.getAll('photos').map(file=>file.name).filter(Boolean),
+      variants:fields.getAll('variantName').flatMap((name,i)=>name.trim()&&prices[i]!==''?[{name:name.trim(),price:Math.round(Number(prices[i])*100)}]:[])};
+  }
+  function saveMenuItem(item,publish=false) {
+    const prior = state.catalog[item.id];
+    const previous = prior?.revisions || [];
+    state.catalog[item.id] = {...item,revisionStatus:publish?'published':'draft',revisions:[{action:publish?'Published to demo catalog':'Draft saved',when:new Date().toISOString()},...previous].slice(0,10)};
+    delete state.prices[item.id];
+    const url = new URL(itemHref(item.id),location.href);
+    history.replaceState(null,'',url.href);
+    save();
+    render();
+    workspaceTitle.focus({preventScroll:true});
+    say(publish?'Published to the demo catalog.':'Menu item draft saved.');
+  }
+  itemDialog.addEventListener('submit',event=>{
+    const form = event.target;
+    if (form.method === 'dialog' || form.getAttribute('id') === 'reservationEditor') return;
+    event.preventDefault();
+    if (form.getAttribute('id') === 'confirmBulk') {
+      const {action} = form.dataset;
+      for (const id of new FormData(form).getAll('item')) {
+        state.unavailable = state.unavailable.filter(item=>item!==id);
+        if (action==='sold-out') state.unavailable.push(id);
+      }
+      say('Availability updated for ' + branchName() + '.');
+      save();
+      filterCatalog();
+      renderOverview();
+    }
+    itemDialog.close();
+  });
 
   function settingsPage() {
-    head('Settings', 'Richmond Hill preview');
+    head('Business settings');
     return `<p class="lead">Pause controls here are for the dashboard layout.</p>
       <section class="panel stack" style="margin-top:16px">
-        <p><strong>${esc(branch.name)}</strong><br>${esc(branch.street || '118-06 Atlantic Ave')}, South Richmond Hill, NY 11419<br>(718) 846-1800</p>
+        <p><strong>${esc(branchName())}</strong><br>${branchId === 'richmond' ? '118-06 Atlantic Ave, South Richmond Hill, NY 11419' : 'Sample location · Queens'}</p>
         <label class="row"><input type="checkbox" data-pause="pickupPaused" ${state.pickupPaused ? 'checked' : ''}> Pause pickup in this preview</label>
         <label class="row"><input type="checkbox" data-pause="deliveryPaused" ${state.deliveryPaused ? 'checked' : ''}> Pause delivery in this preview</label>
         <p class="notice">${state.pickupPaused || state.deliveryPaused ? 'A preview pause is on.' : 'Pickup and delivery are open in this preview.'}</p>
       </section>`;
   }
 
-  const views = {
-    overview, reservations: reservationsPage, events: eventsPage, menu: menuPage, website: websitePage,
-    reviews: reviewsPage, reports: reportsPage, settings: settingsPage, setup: setupPage,
-    offers: () => { head('Offers', 'Create an offer'); return draftEditor('offers', 'Offer details'); },
-    marketing: () => { head('Marketing', 'Plan a campaign'); return draftEditor('marketing', 'Campaign details'); }
+  function kitchenPage() {
+    head('Kitchen display');
+    const work = stations();
+    return `<p class="lead">Released tickets for ${esc(branchName())}. Review packing and readiness in the linked order.</p>
+      <div class="stats">${['Tandoor','Curry','Wok','Appetizers','Packing'].map(station=>`<div class="stat"><strong>${work[station]||0}</strong><span>${station}</span></div>`).join('')}</div>
+      <section class="panel"><h2>Released orders</h2><ul class="list">${activeOrders().filter(order=>order.raw.ticketReleased).map(order=>`<li><div><strong>${esc(order.id)}</strong> · ${esc(order.method)}<br><small>${esc(order.status)} · Promised ${esc(order.promise)}${order.timer?' · '+esc(order.timer):''}</small></div><a class="btn" href="${queueUrl('&order='+encodeURIComponent(order.id))}">Open ticket</a></li>`).join('')||'<li>No released tickets for this branch.</li>'}</ul></section>`;
+  }
+  function locationsPage() {
+    head('Locations & service configuration');
+    return `<div class="stack"><p class="lead">Royal India Palace is the brand. Choose a location to review its operational settings and local drafts.</p>
+      <div class="event-grid">${Object.entries(scopes).map(([id,name])=>`<article class="panel stack"><h2>${name}</h2><span class="chip">${id==='richmond'?'Commerce pilot':'Sample location'}</span><p>${id==='richmond'?esc(branch.street):'Queens · review fixture'}</p><div><button class="btn ${id===branchId?'brass':''}" type="button" data-branch-select="${id}">${id===branchId?'Current location':'Switch to '+name}</button></div></article>`).join('')}</div>
+      <section class="panel stack"><h2>${esc(branchName())} settings</h2><p>Brand defaults apply unless overridden locally in the review workspace.</p><div class="row"><a class="btn" href="${pageUrl('settings')}">Service modes</a><a class="btn" href="${pageUrl('website')}">Hours and branding</a></div></section></div>`;
+  }
+  function venuesPage() {
+    head('Venue availability');
+    return `<div class="stack"><p class="lead">Review event dates and prepare an inquiry for a venue. Live capacity and holds require venue scheduling.</p>
+      ${branchId==='richmond'?`<div class="event-grid">${[['Galaxy Hall','galaxy1'],['Skylark Room','skylark1']].map(([name,photo])=>`<article class="panel stack"><img src="resimages/rip/${photo}.webp" alt="${name}" width="500" height="220"><h2>${name}</h2><a class="btn" href="${pageUrl('events')}">Prepare an inquiry</a></article>`).join('')}</div>`:'<p class="notice">No venues are listed for Astoria.</p>'}</div>`;
+  }
+  function availabilityPage(title, summary, records, action = '') {
+    head(title);
+    return `<div class="stack"><p class="lead">${esc(summary)}</p><section class="panel"><ul class="list">${records.map(([name,status,detail])=>`<li><span><strong>${esc(name)}</strong><br><small>${esc(detail)}</small></span><span class="chip">${esc(status)}</span></li>`).join('')}</ul></section>${action}</div>`;
+  }
+  const readinessViews = {
+    'site-settings': () => availabilityPage('Pages, languages & domains','Review the customer website’s current configuration and supported publish surfaces.',[
+      ['Storefront pages','Available','Homepage, dining menu, reservations, catering and events'],
+      ['Primary language','English','Other languages require approved translations'],
+      ['Domain configuration','Review only','Domain verification, TLS and rollout require deployment access']
+    ], `<div><a class="btn" href="${pageUrl('website')}">Open website editor</a></div>`),
+    app: () => availabilityPage('App readiness','Review the website and checkout surfaces that an app release would use.',[
+      ['Public site','Available for review','Open the responsive restaurant website'],
+      ['App store release','Pending','Signing, store ownership and deployment approval required'],
+      ['Catalog and checkout','Demo only','App and website must share canonical order and ticket IDs']
+    ], '<div><a class="btn" href="index.html">Preview customer site</a></div>'),
+    loyalty: () => availabilityPage('Loyalty & gift cards','Review the customer entry points and planned ledger controls.',[
+      ['Rewards','Public information','Open the rewards page to review guest copy'],
+      ['Gift cards','Public information','Purchase and redemption depend on provider setup'],
+      ['Balance ledger and QR redemption','Pending','Requires verified balances and atomic redemption']
+    ], '<div class="row"><a class="btn" href="restaurant.html?view=rewards">View rewards</a><a class="btn" href="restaurant.html?view=gift-cards">View gift cards</a></div>'),
+    team: () => availabilityPage('Team & permissions','Review role responsibilities before using this workspace with staff.',[
+      ['Owner / branch manager','Design role','Scope changes, acceptance, availability and approvals'],
+      ['Kitchen / packer','Design role','Station tickets, item checks and readiness'],
+      ['Runner / dispatcher','Design role','Check-in, courier assignment and verified handoff'],
+      ['Host / event staff','Design role','Requests, venue holds and quotes'],
+      ['Staff invitations','Requires account service','Invitations and role grants require authentication']
+    ]),
+    integrations: () => availabilityPage('Integrations & health','Connection status for this review environment.',[
+      ['Payment','Simulated','The demo provides approved, pending and declined outcomes'],
+      ['Kitchen and ticket delivery','Demo session','Acceptance and readiness are reviewed in the order queue'],
+      ['Notifications','Preview','Customer and staff events are available inside an order'],
+      ['Courier and reservations','Disconnected','Live providers require approved credentials and sandbox evidence']
+    ], `<div><a class="btn" href="${pageUrl('finance')}">Review demo transactions</a></div>`),
+    agents: () => availabilityPage('Agents & automation','Review the available assistant capability and the boundary for external tasks.',[
+      ['Restaurant Assistant','Guided demo','Suggests changes and requires confirmation before saving a local draft'],
+      ['External agents','Disabled','Verified identity, task permissions and approval are required'],
+      ['Scheduled tasks','Disabled','No external execution is connected to this workspace']
+    ]),
+    platform: () => availabilityPage('Platform administration','Platform access is a separate administrative scope.',[
+      ['Tenant access','Restricted','Owner preview is scoped to the restaurant group'],
+      ['Entitlements and support elevation','Requires platform account','Production access requires authenticated roles and an audited support grant']
+    ]),
+    help: () => availabilityPage('Help & support','Find the demo walkthrough and restaurant setup.',[
+      ['Order controls','Demo walkthrough','Test a guest payment, kitchen update, curbside arrival or order exception'],
+      ['Catalog & website','Owner workspace','Save drafts and preview changes for the selected location']
+    ], `<div class="row"><a class="btn" href="work/restaurant-ordering-mockups.html?view=flow">Review order flow</a><a class="btn" href="${pageUrl('setup')}">Open setup</a></div>`)
   };
 
-  function render() {
-    const overview = page() === 'overview';
-    document.body.classList.toggle('owner-overview', overview);
-    summaryPanel.hidden = !overview;
-    queueSection.hidden = !overview;
-    renderNav();
-    main.innerHTML = views[page()]();
-    document.querySelector('#alertsCount').textContent = actionsNeeded().length;
-    side.classList.remove('open');
-    menuBtn.setAttribute('aria-expanded', 'false');
+  const views = {
+    reservations:reservationsPage, menu:menuPage, settings:settingsPage, setup:setupPage, kitchen:kitchenPage,
+    locations:locationsPage, venues:venuesPage, ...readinessViews
+  };
+
+  const trayButtons = [document.querySelector('#openNav'), document.querySelector('#mobileMore')];
+  const mobile = matchMedia('(max-width:920px)');
+  const alertsCount = document.querySelector('#alertsCount');
+  const acceptButton = document.querySelector('#acceptingBtn');
+  const setTray = open => {
+    sidebar.classList.toggle('open', open);
+    trayButtons.forEach(button => button.setAttribute('aria-expanded', String(open)));
+    if (mobile.matches) {
+      document.querySelector('.od-main').inert = open;
+      assistantBar.inert = open;
+    } else {
+      document.querySelector('.od-main').inert = false;
+      assistantBar.inert = false;
+    }
+    if (open) sidebar.querySelector('a').focus();
+  };
+  trayButtons.forEach(button => button.addEventListener('click', () => setTray(!sidebar.classList.contains('open'))));
+  document.querySelector('#closeNav').addEventListener('click', () => {
+    setTray(false);
+    trayButtons[0].focus();
+  });
+  mobile.addEventListener('change', () => setTray(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && sidebar.classList.contains('open')) {
+      setTray(false);
+      trayButtons[0].focus();
+    }
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (mobile.matches) openSearch('');
+      else document.querySelector('#ownerSearchInput').focus();
+    }
+  });
+  function highlightModule() {
+    const params = paramsNow();
+    const id = page();
+    const links = [...nav.querySelectorAll('a'), ...document.querySelectorAll('.od-mobile-nav a')];
+    for (const link of links) {
+      const target = new URL(link.href);
+      const orders = target.searchParams.get('panel') === 'orders';
+      const itemSection = params.get('section');
+      const sectionLink = target.searchParams.get('section');
+      const sectionMatch = ['view','setting'].every(key => (params.get(key)||'') === (target.searchParams.get(key)||''));
+      const selected = orders ? id === 'orders' &&
+        (link.closest('.od-mobile-nav') || ['status','queue'].every(key => (params.get(key) || '') === (target.searchParams.get(key) || '')))
+        : target.searchParams.get('page') === id && sectionMatch && (sectionLink||'') === (itemSection||'');
+      if (selected) {
+        link.setAttribute('aria-current','page');
+        const parent = link.closest('details');
+        if (parent) parent.open = true;
+      } else link.removeAttribute('aria-current');
+    }
+    const groups = [...nav.querySelectorAll('details')];
+    for (const group of groups) group.open = Boolean(group.querySelector('[aria-current]')) || (id==='overview'&&group===groups[0]);
   }
 
-  menuBtn.addEventListener('click', () => {
-    const open = !side.classList.contains('open');
-    side.classList.toggle('open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-  });
+  function renderOverview() {
+    const show = page() === 'overview';
+    main.hidden = !show;
+    if (show) main.innerHTML = overview();
+    const count = actionsNeeded().length;
+    alertsCount.textContent = count;
+    alertsCount.hidden = !count;
+    alertsBtn.setAttribute('aria-label', `Notifications (${count})`);
+    const paused = isPaused();
+    acceptButton.firstElementChild.toggleAttribute('data-paused', paused);
+    acceptButton.querySelector('strong').textContent = paused ? 'Ordering paused' : 'Accepting Orders';
+    acceptButton.setAttribute('aria-label', paused ? 'Ordering paused' : 'Accepting orders');
+  }
 
+  function renderWorkspace() {
+    for (const url of itemPreviewUrls) URL.revokeObjectURL(url);
+    itemPreviewUrls = [];
+    const id = page();
+    queueSection.hidden = !['orders','kitchen'].includes(id);
+    workspace.hidden = ['overview','orders','kitchen'].includes(id);
+    workspace.classList.toggle('os-clean',['menu','reservations'].includes(id)||suite.has(id));
+    if (!suite.has(id)) suite.leave();
+    if (id === 'overview') document.title = 'Owner dashboard · Royal India Palace';
+    if (id === 'orders' || id === 'kitchen') {
+      const params = paramsNow();
+      document.querySelector('#orderWorkspaceTitle').textContent = id === 'kitchen' ? 'Kitchen Display (KDS)' : params.get('status') === 'attention' ? 'Exceptions & Refunds'
+        : {curbside:'Pickup & Curbside Management',delivery:'Delivery Management',scheduled:'Scheduled Orders',pickup:'Pickup & Curbside Management'}[params.get('queue')] || 'Live Orders & Operations';
+    }
+    if (!workspace.hidden) {
+      document.querySelector('#workspaceScope').textContent = branchName() + ' · Demo';
+      workspaceContent.innerHTML = suite.has(id) ? suite.render(id) : views[id]();
+      if (id === 'menu') filterCatalog();
+    }
+    highlightModule();
+    updateAssistantBar();
+  }
+
+  function render() {
+    renderOverview();
+    renderWorkspace();
+  }
+
+  const close = label => `<form method="dialog"><button class="btn" type="submit">${label || 'Close'}</button></form>`;
+  function showModal(dialog) { if (!dialog.open) dialog.showModal(); }
   function openAlerts() {
-    alertsDialog.innerHTML = `<div class="section-head"><h2 id="alertsTitle">Notifications</h2>
-      <form method="dialog"><button class="btn" type="submit">Close</button></form></div>
-      <ul class="notification-list">${notificationItems(actionsNeeded())}</ul>`;
-    alertsDialog.showModal();
+    alertsDialog.innerHTML = `<div class="section-head"><h2 id="alertsTitle">Notifications</h2>${close()}</div>
+      <ul class="notification-list">${notificationItems(actionsNeeded())}</ul>${!actionsNeeded().length?'<p class="muted">You’re all caught up.</p>':''}`;
+    showModal(alertsDialog);
   }
   alertsBtn.addEventListener('click', openAlerts);
 
-  const ownerQuery = new URLSearchParams(location.search);
-  let pendingQueue = ownerQuery.get('panel') === 'orders' || ownerQuery.get('page') === 'orders' ? ownerQuery : null;
+  let pendingQueue = ['orders','kitchen'].includes(page()) ? paramsNow() : null;
   let queueReady = false;
-
-  function revealQueue(params) {
-    if (!queueReady) {
-      pendingQueue = params;
-      return;
-    }
+  function revealQueue(params, focus = true) {
+    if (!queueReady) { pendingQueue = params; return; }
     queueFrame.contentWindow.postMessage({
-      type: 'palace-open-queue', status: params.get('status'), queue: params.get('queue'), order: params.get('order')
+      type:'palace-open-queue', status:params.get('status'), queue:params.get('page') === 'kitchen' ? 'kds' : params.get('queue'), order:params.get('order'), branch:branchId
     }, queueOrigin);
-    queueSection.scrollIntoView({ block: 'start' });
-    queueFrame.focus({ preventScroll: true });
+    if (focus) document.querySelector('#orderWorkspaceTitle').focus();
   }
+
+  function changeBranch(id) {
+    if (!Object.hasOwn(scopes,id) || id === branchId) return;
+    save();
+    branchId = id;
+    scopePicker.value = id;
+    try { localStorage.setItem(KEY + '-location', id); } catch { /* Scope applies until reload. */ }
+    state = load();
+    orders = orderRows(orderSession);
+    proposal = null;
+    promptText = '';
+    filter = 'All';
+    catalogScope = 'all';
+    catalogPage = 1;
+    reservationSelection = '';
+    reservationsFilter = resDefaults();
+    floorSelection = [];
+    const url = new URL(location.href);
+    url.searchParams.delete('order');
+    history.replaceState(null,'',url.href);
+    render();
+    if (['orders','kitchen'].includes(page())) revealQueue(paramsNow(),false);
+    say('Location changed to ' + branchName() + '.');
+  }
+  scopePicker.addEventListener('change', () => changeBranch(scopePicker.value));
 
   document.addEventListener('click', event => {
     const link = event.target.closest('a[href]');
-    if (!link || page() !== 'overview' || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!link || link.target || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const url = new URL(link.href);
-    if (url.pathname !== location.pathname || url.searchParams.get('panel') !== 'orders') return;
+    if (url.origin !== location.origin || url.pathname !== location.pathname) return;
+    const ordersLink = url.searchParams.get('panel') === 'orders' || url.searchParams.get('page') === 'orders';
+    const module = url.searchParams.get('page');
+    if (!ordersLink && module !== 'overview' && !Object.hasOwn(views,module) && !suite.has(module)) return;
     event.preventDefault();
-    if (alertsDialog.open) alertsDialog.close();
-    revealQueue(url.searchParams);
+    [alertsDialog, searchDialog, assistantDialog, itemDialog,document.querySelector('#suiteDialog')].forEach(dialog=>{ if(dialog.open) dialog.close(); });
+    setTray(false);
+    document.querySelector('.od-account').open = false;
+    if (url.href !== location.href) history.pushState(null,'',url.href);
+    pendingQueue = null;
+    render();
+    window.scrollTo(0,0);
+    if (ordersLink || module === 'kitchen') revealQueue(url.searchParams);
+    else if (module === 'overview') document.querySelector('#main').focus({preventScroll:true});
+    else if (module === 'menu' && url.searchParams.has('section')) {
+      const section = url.searchParams.get('section');
+      if (itemSections.some(([key])=>key===section)) document.getElementById('item-'+section)?.scrollIntoView();
+      workspaceTitle.focus({preventScroll:true});
+    }
+    else {
+      workspaceTitle.focus({preventScroll:true});
+      if (module === 'reservations' && url.searchParams.has('new')) openReservation('request');
+    }
   });
 
+  window.addEventListener('popstate', () => {
+    pendingQueue = null;
+    render();
+    if (['orders','kitchen'].includes(page())) revealQueue(paramsNow(),false);
+  });
   window.addEventListener('message', event => {
     if (event.source !== queueFrame.contentWindow || (!localFile && event.origin !== location.origin)) return;
     const message = event.data;
     if (message?.type === 'palace-queue-height' && Number.isFinite(message.height) && message.height > 0) {
-      queueFrame.height = Math.min(30000, message.height);
-    } else if (message?.type === 'palace-queue-focus') {
-      queueSection.scrollIntoView({ block: 'start' });
+      queueFrame.height = Math.min(30000,message.height);
+    } else if (message?.type === 'palace-queue-focus' && !queueSection.hidden) {
+      queueSection.scrollIntoView({block:'start'});
+    } else if (message?.type === 'palace-owner-route' && message.page === 'kitchen') {
+      const url = new URL(pageUrl('kitchen'),location.href);
+      if (typeof message.order === 'string' && orders.some(item=>item.id===message.order)) url.searchParams.set('order',message.order);
+      if (url.href!==location.href) history.pushState(null,'',url.href);
+      render();
+      window.scrollTo(0,0);
+      revealQueue(url.searchParams);
     } else if (message?.type === 'palace-queue-updated') {
+      const firstLoad = !orderSession?.orders.length;
       orderSession = window.RestaurantReview?.readOwnerSession()?.checkout;
       orders = orderRows(orderSession);
-      const ordersMetric = summaryPanel.querySelector('[data-owner-metric="orders"]');
-      const salesMetric = summaryPanel.querySelector('[data-owner-metric="reports"]');
-      if (ordersMetric) ordersMetric.textContent = orders.length;
-      if (salesMetric) salesMetric.textContent = money(sampleSales());
-      const alerts = actionsNeeded();
-      document.querySelector('#alertsCount').textContent = alerts.length;
-      const list = main.querySelector('.home-notifications .notification-list');
-      if (list) list.innerHTML = notificationItems(alerts.slice(0, 3));
-      const all = main.querySelector('[data-open-alerts]');
-      if (all) all.textContent = `View all (${alerts.length})`;
+      renderOverview();
+      if (firstLoad && orders.length && ['finance','customers'].includes(page())) renderWorkspace();
     }
   });
 
   queueFrame.addEventListener('load', () => {
     queueReady = true;
-    if (!pendingQueue) return;
-    revealQueue(pendingQueue);
-    pendingQueue = null;
+    try {
+      const firstLoad = !orderSession?.orders.length;
+      orderSession = window.RestaurantReview?.readOwnerSession()?.checkout;
+      orders = orderRows(orderSession);
+      renderOverview();
+      if (firstLoad && orders.length && ['finance','customers'].includes(page())) renderWorkspace();
+    } catch { /* The queue still opens independently. */ }
+    if (pendingQueue) {
+      revealQueue(pendingQueue,false);
+      pendingQueue = null;
+    }
   });
 
-  main.addEventListener('click', event => {
-    if (event.target.closest('[data-open-alerts]')) {
-      openAlerts();
-      return;
+  const promptExamples = [
+    ['Change tomorrow’s hours','Change tomorrow’s opening hours to 12 PM to 9 PM','calendar'],
+    ['Create a weekend offer','Create a weekend family meal offer','tag'],
+    ['Increase all biryani prices by $1','Increase all biryani prices by $1','report'],
+    ['Show orders needing attention','Show orders needing attention','menu']
+  ];
+  assistantBar.innerHTML = `<button class="od-assistant-open" type="button" data-ask>${overviewUI.icon('spark')} AI Assistant</button>
+    <form id="assistantBarForm" class="od-assistant-prompt"><label class="sr-only" for="assistantBarInput">Ask the assistant</label><input type="text" id="assistantBarInput" name="prompt" maxlength="400" placeholder="Ask me to help with your restaurant…"></form>
+    ${promptExamples.map(([label,prompt,glyph])=>`<button class="od-assistant-example" type="button" data-start-prompt="${esc(prompt)}">${overviewUI.icon(glyph)}${label}</button>`).join('')}
+    <button class="od-assistant-send" type="submit" form="assistantBarForm" aria-label="Send assistant request">${overviewUI.icon('send')}</button>`;
+  function updateAssistantBar() {
+    const id = page();
+    const queue = paramsNow().get('queue');
+    const type = paramsNow().get('status')==='attention'?'exceptions':id==='orders'&&queue?queue:id;
+    const prompts = {
+      orders:['Ask, update or get order insights…','Show orders needing attention','Check order status'],
+      kitchen:['Ask about kitchen status, prep time, or workload…','Show kitchen workload','Check preparation times'],
+      menu:[itemEditorOpen()?'Ask about menu items, modifiers or pricing…':'Ask anything about your menu…','Suggest new menu items','Increase all biryani prices by $1'],
+      reservations:['Ask about reservations, seating, or tables…','Show today’s reservations','Check table availability'],
+      curbside:['Ask about pickup, curbside, or handoff…','Show curbside orders','Check arrived guests'],
+      delivery:['Ask about a delivery, driver, or ETA…','Show delivery orders','Check courier status'],
+      exceptions:['Ask about refunds or exceptions…','Show orders needing attention','Check payment status'],
+      website:['Ask about website design or publishing…','Open website builder','Draft website content'],
+      branding:['Ask about branding, colors or theme setup…','Open Theme & Branding','Review website colors'],
+      'site-settings':['Ask about pages, SEO, domains or languages…','Review SEO settings','Open website pages'],
+      events:['Ask about catering, bookings or menus…','Check event availability','Create catering draft'],
+      customers:['Ask about customers, loyalty or segments…','Open customer management','Review customer segments'],
+      loyalty:['Ask about rewards, tiers or points…','Open loyalty program','Review membership tiers'],
+      gifts:['Ask about gift cards, meal plans or subscriptions…','Open gift cards and meal plans','Review subscription plans'],
+      reviews:['Ask about reviews, complaints or responses…','Open reviews inbox','Review complaint cases'],
+      offers:['Ask about offers, coupons or promotions…','Create a weekend offer','Review offer performance'],
+      marketing:['Ask about campaigns, audience or performance…','Draft a campaign','Open campaign reports'],
+      social:['Ask about social posts or content ideas…','Open social media calendar','Draft a social campaign'],
+      reports:['Ask about sales, orders or customer trends…','Open reports','Check sales trends'],
+      finance:['Ask about settlement, refunds or reconciliation…','Check payment status','Open reconciliation']
+    }[type];
+    const input = assistantBar.querySelector('#assistantBarInput');
+    if (!input) return;
+    input.placeholder = prompts?.[0] || 'Ask me to help with your restaurant…';
+    assistantBar.querySelectorAll('.od-assistant-example').forEach((item,index)=>{
+      const [defaultLabel,defaultPrompt,icon] = promptExamples[index];
+      const prompt = prompts ? prompts[index+1] : defaultPrompt;
+      item.hidden = !prompt;
+      if (prompt) {
+        item.dataset.startPrompt = prompt;
+        item.innerHTML = overviewUI.icon(icon) + esc(prompts ? prompt : defaultLabel);
+      }
+    });
+  }
+  function openAssistant(prompt, focus = '#assistantPrompt') {
+    if (prompt) { promptText = prompt; proposal = null; }
+    assistantDialog.innerHTML = `<div class="section-head"><span class="chip">${esc(branchName())} · Guided preview</span>${close()}</div>${assistantPanel()}`;
+    showModal(assistantDialog);
+    assistantDialog.querySelector(focus)?.focus();
+  }
+  assistantBar.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button?.type === 'button') openAssistant(button.dataset.startPrompt);
+  });
+  assistantBar.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = document.querySelector('#assistantBarInput');
+    const request = input.value.trim();
+    if (request) {
+      promptText = request;
+      proposal = suggest(request);
+      input.value = '';
     }
+    openAssistant('', request ? '#assistantResult' : '#assistantPrompt');
+  });
+  assistantDialog.addEventListener('submit', event => {
+    if (event.target.id !== 'assistantForm') return;
+    event.preventDefault();
+    promptText = new FormData(event.target).get('prompt').trim();
+    proposal = suggest(promptText);
+    openAssistant('', '#assistantResult');
+  });
+  assistantDialog.addEventListener('click', event => {
     const example = event.target.closest('[data-prompt]');
     if (example) {
-      const input = document.querySelector('#assistantPrompt');
+      const input = assistantDialog.querySelector('#assistantPrompt');
       input.value = example.dataset.prompt;
       input.focus();
       return;
@@ -490,21 +1073,275 @@
       if (proposal.kind === 'draft') state.drafts.push(proposal.draft);
       if (proposal.kind === 'prices') proposal.prices.forEach(item => { state.prices[item.id] = item.after; });
       if (proposal.kind === 'tomorrow') {
-        const { date, opens, closes } = proposal;
-        state.tomorrowHours = { date, opens, closes };
+        const {date,opens,closes} = proposal;
+        state.tomorrowHours = {date,opens,closes};
       }
-      proposal = { page: proposal.page, message: 'Saved in the review workspace.' };
+      proposal = {page:proposal.page,message:'Saved in this location’s review workspace.'};
       save();
       render();
-      document.querySelector('#assistantResult').focus();
+      openAssistant('', '#assistantResult');
       say('Preview change saved.');
-      return;
     }
     if (event.target.closest('[data-dismiss-proposal]')) {
       proposal = null;
-      render();
-      document.querySelector('#assistantPrompt').focus();
+      openAssistant();
+    }
+  });
+  function openOrdering() {
+    orderingDialog.innerHTML = `<div class="section-head"><h2 id="orderingTitle">${state.orderPause?'Resume':'Pause'} ordering</h2>${close('Cancel')}</div>
+      <p>Change ordering status for <strong>${esc(branchName())}</strong> in this demo. Existing orders keep their current state.</p><div class="row" style="margin-top:12px"><button class="btn brass" type="button" data-confirm-ordering>${state.orderPause?'Resume ordering':'Pause ordering'}</button></div>`;
+    showModal(orderingDialog);
+  }
+  acceptButton.addEventListener('click',openOrdering);
+  orderingDialog.addEventListener('click', event => {
+    if (!event.target.closest('[data-confirm-ordering]')) return;
+    state.orderPause = !state.orderPause;
+    save();
+    orderingDialog.close();
+    renderOverview();
+    say(state.orderPause ? 'Ordering paused in this demo.' : 'Ordering resumed in this demo.');
+  });
+  function openSearch(query) {
+    const records = [
+      ...orders.map(order=>({label:order.id+' · '+order.guest,detail:order.status,href:queueUrl('&order='+encodeURIComponent(order.id)),icon:'cart'})),
+      ...catalogItems().map(item=>({label:item.name,detail:'Menu item',href:pageUrl('menu')+'&q='+encodeURIComponent(item.name),icon:'food'})),
+      ...allReservations().map(item=>({label:item.name,detail:item.id+' · Reservation',href:pageUrl('reservations'),icon:'calendar'})),
+      ...pages.map(([id,label])=>({label,detail:'Workspace',href:pageUrl(id),icon:'next'}))
+    ];
+    const text = query.toLowerCase().trim();
+    const results = text ? records.filter(item=>(item.label+' '+item.detail).toLowerCase().includes(text)).slice(0, 12) : [];
+    searchDialog.innerHTML = `<div class="section-head"><h2 id="searchTitle">Search ${esc(branchName())}</h2>${close()}</div>
+      <form id="drawerSearch" class="row"><label class="field">Search workspace<input type="search" name="query" value="${esc(query)}" required></label><button class="btn" type="submit">Search</button></form>
+      ${results.length ? `<ul class="notification-list">${notificationItems(results)}</ul>` : `<p class="muted" style="margin-top:10px">${text?'No records match your search.':'Search orders, reservations, menu items or a workspace.'}</p>`}`;
+    showModal(searchDialog);
+    searchDialog.querySelector('input').focus();
+  }
+  document.querySelector('#mobileSearch').addEventListener('click',()=>openSearch(''));
+  for (const root of [document.querySelector('#ownerSearch'),searchDialog]) root.addEventListener('submit',event=>{
+    if (event.target.method === 'dialog') return;
+    event.preventDefault();
+    openSearch(new FormData(event.target).get('query'));
+  });
+
+  dashboard.addEventListener('click', event => {
+    if (event.target.closest('[data-open-alerts]')) {
+      openAlerts();
       return;
+    }
+    const overviewFilter = event.target.closest('[data-overview-filter]');
+    if (overviewFilter) {
+      filter = overviewFilter.dataset.overviewFilter;
+      renderOverview();
+      main.querySelector('[data-overview-filter][aria-pressed="true"]').focus();
+      return;
+    }
+    const branchButton = event.target.closest('[data-branch-select]');
+    if (branchButton) { changeBranch(branchButton.dataset.branchSelect); scopePicker.focus(); return; }
+    if (event.target.closest('[data-ordering]')) { openOrdering(); return; }
+    const previewSize = event.target.closest('#websitePreviewSize');
+    if (previewSize) {
+      const preview = workspaceContent.querySelector('.od-website-preview');
+      if (preview) {
+        const narrow = preview.classList.toggle('narrow');
+        previewSize.setAttribute('aria-pressed',String(narrow));
+        previewSize.textContent = narrow ? 'Desktop preview' : 'Mobile preview';
+      }
+      return;
+    }
+    const restore = event.target.closest('[data-restore-site]');
+    if (restore) {
+      const version = state.websiteVersions[Number(restore.dataset.restoreSite)];
+      if (version) {
+        const current = {website:state.website,opens:state.hoursOpen,closes:state.hoursClose,at:new Date().toISOString()};
+        state.websiteVersions = [current,...state.websiteVersions].slice(0,8);
+        state.website = version.website;
+        state.hoursOpen = version.opens;
+        state.hoursClose = version.closes;
+        save();
+        render();
+        workspaceTitle.focus();
+        say('Draft version restored.');
+      }
+      return;
+    }
+    const reservationControl = event.target.closest('button');
+    if (reservationControl && page()==='reservations') {
+      const d = reservationControl.dataset;
+      if (d.resView) {
+        reservationView = d.resView;
+        reservationPage = 1;
+        reservationSelection = '';
+        history.replaceState(null,'',pageUrl('reservations'));
+        renderWorkspace();
+        return;
+      }
+      if (d.resPage) { reservationPage=Number(d.resPage); renderWorkspace(); return; }
+      if (d.selectRes) {
+        reservationSelection=d.selectRes;
+        reservationTab='Details';
+        renderWorkspace();
+        if (matchMedia('(max-width:760px)').matches) workspaceContent.querySelector('.os-res-record')?.scrollIntoView();
+        return;
+      }
+      if (Object.hasOwn(d,'closeRes')) { reservationSelection='closed'; renderWorkspace(); return; }
+      if (d.resDetail) { reservationTab=d.resDetail; renderWorkspace(); return; }
+      if (d.newRes) { openReservation(d.newRes); return; }
+      if (d.editRes) { openReservation('edit',d.editRes); return; }
+      if (d.moveRes) { openReservation('move',d.moveRes); return; }
+      if (d.resStatus) {
+        const record = allReservations().find(record=>record.id===reservationSelection);
+        if (!record) return;
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Confirm ${esc(d.resStatus)}</h2>${close('Back')}</div><p>Update reservation ${esc(record.id)} for ${esc(record.name)}.</p><button class="btn brass" type="button" id="confirmReservationStatus">Confirm</button>`;
+        showModal(itemDialog);
+        itemDialog.querySelector('#confirmReservationStatus').addEventListener('click',()=>{
+          updateReservationStatus(record,d.resStatus);
+          itemDialog.close();
+          render();
+        },{once:true});
+        return;
+      }
+      if (Object.hasOwn(d,'resBulk')) {
+        const records = [...workspaceContent.querySelectorAll('[name=booking]:checked')].map(input=>allReservations().find(record=>record.id===input.value));
+        if (!records.length) { say('Select at least one reservation.'); return; }
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Confirm selected requests</h2>${close('Cancel')}</div><p>Review ${records.length} reservation records for ${esc(branchName())}.</p><button class="btn brass" type="button" id="confirmReservationBulk">Apply</button>`;
+        showModal(itemDialog);
+        itemDialog.querySelector('#confirmReservationBulk').addEventListener('click',()=>{
+          const changed = records.filter(record=>statusFor(record)==='Callback needed'&&updateReservationStatus(record,'Confirmed')).length;
+          itemDialog.close();
+          render();
+          say(changed+' requests confirmed.');
+        },{once:true});
+        return;
+      }
+      if (d.floorTable) {
+        floorSelection = floorSelection.includes(d.floorTable) ? floorSelection.filter(id=>id!==d.floorTable) : [...floorSelection.slice(-1),d.floorTable];
+        renderWorkspace();
+        workspaceContent.querySelector(`[data-floor-table="${d.floorTable}"]`)?.focus({preventScroll:true});
+        return;
+      }
+      if (d.floorAction) {
+        if (d.floorAction==='print') { window.print(); return; }
+        const selected = [...floorSelection];
+        if (!selected.length) { say('Select a table first.'); return; }
+        if (d.floorAction==='block') {
+          const blocked = state.blockedTables[reservationDate] || [];
+          if (selected.some(id=>occupancy(id)&&!blocked.includes(id))) { say('Occupied or reserved tables cannot be blocked.'); return; }
+          state.blockedTables[reservationDate] = [...blocked.filter(id=>!selected.includes(id)),...selected.filter(id=>!blocked.includes(id))];
+        } else if (d.floorAction==='merge') {
+          if (selected.length!==2 || selected.some(id=>occupancy(id)||(state.blockedTables[reservationDate]||[]).includes(id)||state.mergedTables.some(group=>group.includes(id)))) {
+            say('Select two available, unmerged tables.'); return;
+          }
+          state.mergedTables.push(selected);
+        } else {
+          const groups = state.mergedTables.filter(group=>group.some(id=>selected.includes(id)));
+          if (groups.some(group=>group.some(id=>occupancy(id)))) { say('A table group in use cannot be split.'); return; }
+          state.mergedTables = state.mergedTables.filter(group=>!groups.includes(group));
+        }
+        save();
+        renderWorkspace();
+        say('Floor plan updated for '+branchName()+'.');
+        return;
+      }
+    }
+    const catalogControl = event.target.closest('button');
+    if (catalogControl && page()==='menu') {
+      const d = catalogControl.dataset;
+      if (Object.hasOwn(d,'catalogTab')) {
+        catalogScope = d.catalogTab;
+        catalogPage = 1;
+        workspaceContent.querySelectorAll('[data-catalog-tab]').forEach(node=>node.setAttribute('aria-pressed',String(node===catalogControl)));
+        filterCatalog();
+        return;
+      }
+      if (d.catalogPage) {
+        catalogPage = Number(d.catalogPage);
+        filterCatalog();
+        return;
+      }
+      if (d.catalogGroup) {
+        const name = d.catalogGroup==='category'?'catalogCategory':'catalogMenu';
+        workspaceContent.querySelector(`[name="${name}"]`).value = d.groupId;
+        catalogPage = 1;
+        filterCatalog();
+        return;
+      }
+      if (Object.hasOwn(d,'cuisinePick')) {
+        workspaceContent.querySelector('[name=catalogCuisine]').value = d.cuisinePick;
+        catalogPage = 1;
+        filterCatalog();
+        return;
+      }
+      if (d.itemSection) {
+        document.getElementById('item-'+d.itemSection)?.scrollIntoView({block:'start'});
+        workspaceContent.querySelectorAll('[data-item-section]').forEach(node=>node.setAttribute('aria-pressed',String(node===catalogControl)));
+        return;
+      }
+      if (Object.hasOwn(d,'addVariant')) {
+        workspaceContent.querySelector('#itemVariants').insertAdjacentHTML('beforeend',variantRow());
+        workspaceContent.querySelector('.os-variant-row:last-child input').focus();
+        return;
+      }
+      if (Object.hasOwn(d,'removeVariant')) { catalogControl.closest('.os-variant-row').remove(); return; }
+      if (Object.hasOwn(d,'itemPreview')) {
+        updateItemPreview();
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Menu Preview</h2>${close()}</div><div class="os-live-preview">${workspaceContent.querySelector('#itemLivePreview').innerHTML}</div>`;
+        showModal(itemDialog);
+        return;
+      }
+      const clone = (item, name=item.name) => ({...item,id:'draft-'+Date.now(),name,revisionStatus:'draft',revisions:[]});
+      if (d.copyItem) {
+        const item = catalogItems().find(item=>item.id===d.copyItem);
+        if (!item) return;
+        const copy = clone(item,item.name+' (copy)');
+        state.catalog[copy.id] = copy;
+        save();
+        openMenuItem(copy.id);
+        return;
+      }
+      if (d.copyLocation) {
+        const item = catalogItems().find(item=>item.id===d.copyLocation);
+        if (!item) return;
+        const destination = Object.keys(scopes).find(id=>id!==branchId);
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Copy to ${esc(scopes[destination])}</h2>${close('Cancel')}</div><p>Copy ${esc(item.name)} as a local draft.</p><button type="button" class="btn brass" id="confirmCatalogCopy">Copy Draft</button>`;
+        showModal(itemDialog);
+        itemDialog.querySelector('#confirmCatalogCopy').addEventListener('click',()=>{
+          try {
+            const key = window.RestaurantReview.ownerLocationKey(destination);
+            const target = JSON.parse(localStorage.getItem(key)||'{}') || {};
+            const copy = {...clone(item),location:destination};
+            target.catalog = {...target.catalog,[copy.id]:copy};
+            localStorage.setItem(key,JSON.stringify(target));
+            itemDialog.close();
+            say('Draft copied to '+scopes[destination]+'.');
+          } catch { say('Could not save the draft for that location.'); }
+        },{once:true});
+        return;
+      }
+      if (d.itemStock) {
+        const off = state.unavailable.includes(d.itemStock);
+        state.unavailable = off ? state.unavailable.filter(id=>id!==d.itemStock) : [...state.unavailable,d.itemStock];
+        save();
+        catalogControl.textContent = off?'Set as Out of Stock':'Restore Availability';
+        say(off?'Availability restored.':'Item marked sold out.');
+        return;
+      }
+      if (d.itemHistory) {
+        const history = state.catalog[d.itemHistory]?.revisions || [];
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Item History</h2>${close()}</div><ul class="list">${history.map(entry=>`<li>${esc(entry.action)} <time>${esc(entry.when)}</time></li>`).join('')||'<li>No local changes yet.</li>'}</ul>`;
+        showModal(itemDialog);
+        return;
+      }
+      if (Object.hasOwn(d,'exportMenu')) {
+        const cell = value => '"'+String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
+        const records = [['ID','Name','Cuisine','Category','Price'],...catalogItems().map(item=>[item.id,item.name,cuisineLabel(item.cuisine),categoryLabel(item.category),item.price==null?'':item.price/100])];
+        const url = URL.createObjectURL(new Blob([records.map(record=>record.map(cell).join(',')).join('\n')],{type:'text/csv'}));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'demo-menu.csv';
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),10000);
+        return;
+      }
     }
     const dish = event.target.closest('[data-dish]');
     if (!dish) return;
@@ -512,17 +1349,54 @@
     state.unavailable = state.unavailable.includes(id) ? state.unavailable.filter(item => item !== id) : [...state.unavailable, id];
     save();
     say(state.unavailable.includes(id) ? 'Dish marked unavailable in this preview.' : 'Dish marked available in this preview.');
-    render();
+    filterCatalog();
+    renderOverview();
+    workspaceContent.querySelector('[name="catalogSearch"]')?.focus();
   });
 
-  main.addEventListener('change', event => {
+  dashboard.addEventListener('change', event => {
+    if (event.target.id === 'salesRange') { range = event.target.value; renderOverview(); main.querySelector('#salesRange').focus(); return; }
+    if (event.target.id === 'performanceRange') { locations = event.target.value; renderOverview(); main.querySelector('#performanceRange').focus(); return; }
+    if (event.target.closest('#catalogFilters')) { catalogPage=1; filterCatalog(); return; }
+    if (event.target.id === 'catalogSize') { catalogSize=Number(event.target.value); catalogPage=1; filterCatalog(); return; }
+    if (event.target.id === 'catalogSelectPage') {
+      workspaceContent.querySelectorAll('[name="item"]').forEach(input=>{ input.checked=event.target.checked; });
+      return;
+    }
+    if (event.target.id === 'itemImages') {
+      for (const url of itemPreviewUrls) URL.revokeObjectURL(url);
+      itemPreviewUrls = [];
+      const files = [...event.target.files];
+      if (files.length>5||files.some(file=>file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))) {
+        event.target.value='';
+        say('Choose up to five supported images, 5 MB or smaller.');
+        return;
+      }
+      itemPreviewUrls = files.map(file=>URL.createObjectURL(file));
+      workspaceContent.querySelector('#editorThumbnails').innerHTML = itemPreviewUrls.map((url,index)=>`<img src="${url}" alt="Selected image ${index+1}">`).join('');
+      updateItemPreview();
+      return;
+    }
+    if (event.target.id === 'floorArea') { floorArea=event.target.value; renderWorkspace(); return; }
+    if (event.target.id === 'reservationDate') {
+      reservationDate=event.target.value||reservationToday();
+      reservationSelection='';
+      reservationPage=1;
+      renderWorkspace();
+      return;
+    }
+    if (event.target.closest('#resFilters')) {
+      reservationsFilter[event.target.name]=event.target.value;
+      reservationPage=1;
+      renderWorkspace();
+      return;
+    }
     const reservation = event.target.dataset.reservation;
     if (reservation) {
-      state.reservationStatus[reservation] = event.target.value;
-      save();
+      const record=allReservations().find(record=>record.id===reservation);
+      if (record) updateReservationStatus(record,event.target.value);
       render();
-      main.querySelector(`[data-reservation="${reservation}"]`).focus();
-      say('Reservation preview status updated.');
+      workspaceContent.querySelector(`[data-reservation="${reservation}"]`)?.focus();
       return;
     }
     if (!event.target.matches('[data-pause]')) return;
@@ -531,31 +1405,33 @@
     render();
   });
 
-  main.addEventListener('submit', event => {
+  dashboard.addEventListener('submit', event => {
     event.preventDefault();
     const form = event.target;
-    if (form.id === 'assistantForm') {
-      promptText = String(new FormData(form).get('prompt') || '').trim();
-      proposal = suggest(promptText);
-      render();
-      document.querySelector('#assistantResult').focus();
+    if (form.getAttribute('id') === 'catalogItem') {
+      const item = itemValues(form);
+      if (event.submitter?.value === 'publish') {
+        itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Publish menu item to demo</h2>${close('Cancel')}</div>
+          <p>Publish <strong>${esc(item.name)}</strong> at ${esc(branchName())} for ${money(item.price)}. This updates the local review catalog.</p>
+          <button class="btn brass" type="button" id="confirmItemPublish">Confirm Demo Publish</button>`;
+        showModal(itemDialog);
+        itemDialog.querySelector('#confirmItemPublish').addEventListener('click',()=>{ itemDialog.close(); saveMenuItem(item,true); },{once:true});
+      } else saveMenuItem(item);
       return;
     }
-    if (form.dataset.draftKind) {
-      const values = Object.fromEntries(new FormData(form));
-      if (values.start && values.end && values.end < values.start) {
-        form.elements.end.setCustomValidity('Choose an end date on or after the start date.');
-        form.elements.end.reportValidity();
-        form.elements.end.setCustomValidity('');
-        return;
-      }
-      state.drafts.push({ ...values, kind: form.dataset.draftKind });
-      save();
-      render();
-      say('Draft saved.');
+    if (form.getAttribute('id') === 'catalogBulk') {
+      const ids = new FormData(form).getAll('item');
+      if (!ids.length) { say('Select at least one item.'); workspaceContent.querySelector('#catalogCount').textContent = 'Select at least one item.'; return; }
+      const items = catalogItems().filter(item=>ids.includes(item.id));
+      const action = event.submitter?.value || 'sold-out';
+      itemDialog.innerHTML = `<div class="section-head"><h2 id="itemTitle">Review local availability</h2>${close('Cancel')}</div>
+        <p>Mark ${items.length} ${items.length===1?'item':'items'} ${action==='sold-out'?'sold out':'available'} at <strong>${esc(branchName())}</strong>.</p>
+        <ul>${items.map(item=>`<li>${esc(item.name)}</li>`).join('')}</ul>
+        <form id="confirmBulk" data-action="${action}">${items.map(item=>`<input type="hidden" name="item" value="${esc(item.id)}">`).join('')}<button class="btn brass" type="submit">Confirm availability</button></form>`;
+      showModal(itemDialog);
       return;
     }
-    if (form.id === 'setupForm') {
+    if (form.getAttribute('id') === 'setupForm') {
       const values = new FormData(form);
       const files = ['menuFile', 'logoFile', 'photos'].flatMap(name => values.getAll(name)).map(file => file.name).filter(Boolean);
       const menuText = String(values.get('menuText') || '');
@@ -568,24 +1444,28 @@
       say('Setup preview prepared.');
       return;
     }
-    if (form.id === 'hoursForm') {
-      const values = new FormData(form);
-      state.hoursOpen = String(values.get('hoursOpen') || state.hoursOpen);
-      state.hoursClose = String(values.get('hoursClose') || state.hoursClose);
-      state.website = { headline: values.get('headline'), description: values.get('description') };
-      save();
-      say('Website draft saved on this device.');
-      render();
-    }
-    if (form.dataset.review) {
-      state.replies[form.dataset.review] = String(new FormData(form).get('reply') || '').trim();
-      save();
-      say('Preview reply saved.');
-      render();
-    }
   });
 
-  save();
+  dashboard.addEventListener('input',event=>{
+    if (event.target.matches('[name="catalogSearch"]')) { catalogPage=1; filterCatalog(); }
+    if (event.target.closest('#catalogItem') && ['name','description','price','imageAlt'].includes(event.target.name)) updateItemPreview();
+  });
+  suite.configure({
+    root:workspaceContent,dialog:document.querySelector('#suiteDialog'),state:()=>state,branchId:()=>branchId,branchName,branches:scopes,
+    params:paramsNow,head,save,say,money,clock,orders:()=>orders,session:()=>orderSession,reservations:allReservations,queueUrl,
+    refresh:renderWorkspace,error:message=>{
+      const dialog=document.querySelector('#suiteDialog');
+      const container=dialog.open?dialog.querySelector('.suite-modal'):workspaceContent.querySelector('.owner-suite');
+      if(container){
+        container.querySelector('.suite-error')?.remove();
+        const notice=document.createElement('p');
+        notice.className='notice suite-error';notice.setAttribute('role','alert');notice.textContent=message;
+        container.prepend(notice);
+      }
+      say(message);
+    }
+  });
   render();
-  if (page() === 'overview') queueFrame.src = 'work/restaurant-ordering-mockups.html?view=dashboard&resume=1&embed=owner';
+  if(page()==='reservations'&&paramsNow().has('new')) openReservation('request');
+  queueFrame.src = 'work/restaurant-ordering-mockups.html?view=dashboard&resume=1&embed=owner&branch=' + encodeURIComponent(branchId);
 })();

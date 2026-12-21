@@ -4,51 +4,71 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Owner dashboard · Royal India Palace</title>
-<meta name="description" content="Owner dashboard preview for Royal India Palace in Richmond Hill.">
+<meta name="description" content="Royal India Palace Restaurant OS owner workspace preview.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="owner-dashboard.css?v=11">
-<script src="restaurant-data.js?v=review-payment"></script>
-<script src="restaurant-review.js?v=owner-notifications" defer></script>
-<script src="owner-dashboard.js?v=9" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="owner-dashboard.css?v=os">
+<link rel="stylesheet" href="owner-workspaces.css?v=references">
+<script src="restaurant-data.js?v=cuisine-tabs"></script>
+<script src="restaurant-review.js?v=os-policy" defer></script>
+<script src="owner-overview.js?v=os" defer></script>
+<link rel="stylesheet" href="owner-suite.css?v=1">
+<script src="owner-suite.js?v=1" defer></script>
+<script src="owner-site-suite.js?v=1" defer></script>
+<script src="owner-service-suite.js?v=1" defer></script>
+<script src="owner-growth-suite.js?v=1" defer></script>
+<script src="owner-insights-suite.js?v=1" defer></script>
+<script src="owner-dashboard.js?v=suite" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="od-app">
-  <aside class="od-side" id="side">
-    <a class="od-brand" href="owner-dashboard.html">
-      <img src="resimages/rip/logo.webp" alt="" width="1400" height="1008">
-      <span>Royal India Palace<small>Owner dashboard</small></span>
-    </a>
-    <p class="od-place">Richmond Hill, NY</p>
-    <nav class="od-nav" aria-label="Owner dashboard" id="nav"></nav>
-    <a class="od-side-link" href="owner-dashboard.html?panel=orders#owner-orders">Open order queue</a>
+  <aside class="od-side" id="ownerSidebar" aria-label="Restaurant OS">
+    <button class="od-close-nav" type="button" id="closeNav">Close menu</button>
+    <a class="od-brand" href="owner-dashboard.html?page=overview"><span data-icon="chef"></span><span><strong>Restaurant OS</strong><small>Multi-Restaurant Platform</small></span></a>
+    <nav id="ownerNav" aria-label="Dashboard modules"></nav>
+    <a class="od-support" href="owner-dashboard.html?page=help"><span data-icon="headset"></span><span><strong>Help &amp; Support</strong><small>Guides and FAQs</small></span></a>
   </aside>
   <div class="od-main">
     <header class="od-top">
-      <button type="button" class="od-menu" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
-      <div>
-        <p class="od-kicker" id="kicker">Overview</p>
-        <h1 id="title">Owner home</h1>
-      </div>
-      <div class="od-tools">
-        <a class="od-preview" href="index.html">View website</a>
-        <button class="od-alerts" type="button" id="alertsBtn" aria-label="Notifications" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="alertsCount"></span>
-        </button>
-      </div>
+      <button class="od-icon-button od-menu" id="openNav" type="button" aria-controls="ownerSidebar" aria-expanded="false" aria-label="Open navigation"><span data-icon="menu"></span></button>
+      <a class="od-identity" href="owner-dashboard.html?page=overview"><img src="resimages/rip/logo.webp" alt="" width="48" height="40"><span><strong>Royal India Palace</strong><small>Restaurant Group</small></span></a>
+      <label class="od-context"><span data-icon="pin"></span><span class="sr-only">Active location</span><select id="ownerBranch"></select></label>
+      <button class="od-accepting" type="button" id="acceptingBtn" aria-haspopup="dialog"><span></span><strong>Accepting orders</strong><i data-icon="chevron"></i></button>
+      <form class="od-search" id="ownerSearch" role="search"><label class="sr-only" for="ownerSearchInput">Search workspace</label><span data-icon="search"></span><input id="ownerSearchInput" name="query" type="search" placeholder="Search orders, customers, menu, reports…" required><kbd>⌘ K</kbd></form>
+      <button class="od-icon-button" type="button" id="mobileSearch" aria-label="Search workspace" aria-haspopup="dialog"><span data-icon="search"></span></button>
+      <button class="od-alerts od-icon-button" type="button" id="alertsBtn" aria-label="Notifications" aria-haspopup="dialog"><span data-icon="bell"></span><span id="alertsCount"></span></button>
+      <details class="od-account">
+        <summary aria-label="Owner account"><span>RP</span><i data-icon="chevron"></i></summary>
+        <div><strong>Restaurant owner</strong><a href="index.html">View website</a><a href="owner-dashboard.html?page=settings">Settings</a><a href="owner-dashboard.html?page=setup">Restaurant setup</a></div>
+      </details>
     </header>
     <main id="main" tabindex="-1">
-      <section id="ownerSummary" aria-label="Restaurant summary" hidden></section>
       <div id="ownerContent"></div>
-      <section id="owner-orders" aria-label="Order queue">
-        <iframe id="ownerQueue" title="Order queue and fulfillment" height="760"></iframe>
+      <section class="os-host" id="owner-orders" aria-labelledby="orderWorkspaceTitle" hidden>
+        <header class="workspace-header"><h1 id="orderWorkspaceTitle" tabindex="-1">Live orders</h1><span class="chip">Demo workspace</span></header>
+        <iframe id="ownerQueue" title="Order queue and fulfillment" height="760" allowfullscreen></iframe>
+      </section>
+      <section id="ownerWorkspace" aria-labelledby="workspaceTitle" hidden>
+        <header class="workspace-header"><h1 id="workspaceTitle" tabindex="-1"></h1><span class="chip" id="workspaceScope"></span></header>
+        <div id="workspaceContent"></div>
       </section>
     </main>
   </div>
 </div>
-<dialog id="alertsDialog" aria-labelledby="alertsTitle"></dialog>
+<nav class="od-mobile-nav" aria-label="Quick navigation">
+  <a href="owner-dashboard.html?page=overview"><span data-icon="home"></span>Home</a>
+  <a href="owner-dashboard.html?panel=orders"><span data-icon="cart"></span>Orders</a>
+  <button type="button" id="mobileMore" aria-controls="ownerSidebar" aria-expanded="false"><span data-icon="menu"></span>More</button>
+</nav>
+<div class="od-assistant-bar" id="ownerAssistantBar" aria-label="Restaurant assistant"></div>
+<dialog class="od-dialog" id="alertsDialog" aria-labelledby="alertsTitle"></dialog>
+<dialog class="od-dialog od-drawer" id="assistantDialog" aria-labelledby="assistantTitle"></dialog>
+<dialog class="od-dialog" id="searchDialog" aria-labelledby="searchTitle"></dialog>
+<dialog class="od-dialog" id="orderingDialog" aria-labelledby="orderingTitle"></dialog>
+<dialog class="od-dialog od-drawer" id="suiteDialog" aria-labelledby="suiteDialogTitle"></dialog>
+<dialog class="od-dialog od-drawer" id="itemDialog" aria-labelledby="itemTitle"></dialog>
 <p class="sr-only" id="live" role="status"></p>
 </body>
 </html>

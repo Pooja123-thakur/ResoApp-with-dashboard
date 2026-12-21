@@ -9,6 +9,8 @@ window.RestaurantReview = (() => {
     { id: 'tandoor', name: 'Tandoori Chicken', description: 'Marinated chicken roasted in the tandoor.', price: 1495, photo: 'rip/tandoori-chicken', station: 'Tandoor' },
     { id: 'samosa', name: 'Vegetable Samosas', description: 'Two crisp pastries with potato and peas.', price: 550, photo: 'rip/samosa', station: 'Hot kitchen' },
     { id: 'naan', name: 'Garlic Naan', description: 'Tandoor-baked bread with garlic.', price: 425, photo: 'rip/sample-garlic-naan', station: 'Tandoor' },
+    { id: 'noodles', name: 'Veg Hakka Noodles', description: 'Wok-tossed noodles with vegetables.', price: 1200, photo: 'plates/indo-chinese-table-small', station: 'Wok' },
+    { id: 'paneer', name: 'Chili Paneer', description: 'Paneer tossed with peppers and onions.', price: 1400, photo: 'plates/indo-chinese-table-small', station: 'Wok' },
     { id: 'lassi', name: 'Mango Lassi', description: 'Chilled mango and yogurt.', price: 495, photo: 'rip/sample-mango-lassi', station: 'Drinks' }
   ];
 
@@ -57,6 +59,16 @@ window.RestaurantReview = (() => {
     } catch { return null; }
   }
 
+  const ownerLocationKey = branch => branch === 'richmond' ? 'palace-owner-dashboard' : 'palace-owner-dashboard-' + branch;
+  function ownerOrderingPolicy(branch) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ownerLocationKey(branch)) || 'null');
+      return { paused: saved?.orderPause === true, pickupPaused: saved?.pickupPaused === true, deliveryPaused: saved?.deliveryPaused === true };
+    } catch {
+      return {};
+    }
+  }
+
   function mount(main) {
     const R = window.Restaurant;
     main.innerHTML = `<header class="rp-lead"><p>Ordering review</p><h1>Try a demo order</h1>
@@ -77,5 +89,5 @@ window.RestaurantReview = (() => {
       </article>`).join('')}</section>`;
   }
 
-  return { menuUrl, checkoutUrl, demoDishes, passBag, takeBag, saveOwnerSession, readOwnerSession, mount };
+  return { menuUrl, checkoutUrl, demoDishes, passBag, takeBag, saveOwnerSession, readOwnerSession, ownerLocationKey, ownerOrderingPolicy, mount };
 })();

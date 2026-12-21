@@ -4,7 +4,7 @@
 
 ## Operating model
 
-The owner lands on one page with four metrics, inline notifications, nine common tasks, the Restaurant Assistant, and the full order queue. **Manage orders** and order alerts jump to the queue on the same page, where staff can see prep, handoff, payment status, and guest tracking together.
+The owner lands on one page with four metrics, inline notifications, nine common tasks, the Restaurant Assistant, and the full order queue. Quick actions open their forms in the same workspace. **Manage orders** and order alerts switch that workspace back to the queue, where staff can see prep, handoff, payment status, and guest tracking together.
 
 | Owner action | Review flow | Production handoff |
 | --- | --- | --- |

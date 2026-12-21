@@ -15,6 +15,13 @@
     desserts: ['Desserts', 'rip/dishes-wine'],
     bar: ['Drinks', 'rip/dining-booths']
   };
+  const cuisines = {
+    'north-indian': { name: 'North Indian' },
+    indochinese: { name: 'Indo-Chinese' },
+    'south-indian': { name: 'South Indian', preview: ['Masala Dosa', 'Idli with Sambar'] }
+  };
+  const northIndian = new Set(['vegetable-samosa-2', 'vegetable-pakora', 'paneer-pakora', 'aloo-tikki',
+    'amritsari-fish-fry', 'punjabi-chole-bhature', 'butter-chicken', 'chicken-tikka-masala', 'lamb-rogan-josh', 'gajar-halwa']);
   const curryIngredients = {
     Masala: ['Onion', 'Tomato'], Korma: ['Cashews', 'Cream'], Saag: ['Spinach', 'Spices'],
     Vindaloo: ['Tangy spice sauce'], 'Rogan Josh': ['Kashmiri gravy'], 'Tikka Masala': ['Creamy tomato sauce'],
@@ -125,8 +132,10 @@
   };
   const dishes = Object.entries(menu).flatMap(([category, rows]) => rows.map(([name, price, image, description, ingredients]) => {
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
+    const cuisine = category === 'indochinese' || ['gobi-manchurian', 'chicken-fried-rice'].includes(id) ? 'indochinese'
+      : northIndian.has(id) || ['tandoor', 'chaat', 'veg', 'breads'].includes(category) ? 'north-indian' : '';
     return {
-      id, category, name, price: price == null ? null : Math.round(price * 100),
+      id, category, cuisine, name, price: price == null ? null : Math.round(price * 100),
       image: image || categories[category][1], dishPhoto: Boolean(image),
       samplePhoto: samplePhotos[id],
       description: description || '', ingredients: ingredients || [], nutrition: null, allergens: null,
@@ -173,7 +182,7 @@
         image: 'resimages/rip/dishes-wine.webp', sampleHours: 'Daily · 11:30 AM – 10:30 PM',
         services: ['Dine-in', 'Catering', 'Private events'], description: 'An example dining and events location for larger gatherings.' }
     ],
-    categories, dishes,
+    categories, cuisines, dishes,
     // `rental` is the flat rate on the venue's Eventective listing.
     venues: [
       { id: 'galaxy', name: 'Galaxy Hall 1', capacity: 200, rental: 450000, image: 'resimages/rip/galaxy2.webp', amenities: ['Stage', 'Dance floor', 'Flexible seating', 'Buffet setup', 'Outside catering options'] },

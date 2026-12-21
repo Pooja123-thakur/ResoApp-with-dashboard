@@ -592,6 +592,30 @@ body.n3-legacy .chamber .btn:hover{border-color:var(--action-bg);background:var(
 body.n3-legacy .exp-bar{display:none}
 @media(min-width:701px){.n3 #rooms-reserve .btn{grid-row:6}}
 
+/* ---------- Cuisines ---------- */
+.exp-cuisines{
+  margin-top:clamp(30px,5vw,76px);
+  scroll-margin-top:calc(var(--hdr-h,120px) + 12px);
+}
+.exp-cuisines-head{
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;
+  margin-bottom:clamp(14px,2vw,24px);
+}
+.exp-cuisines-head h3{margin:0;font:400 clamp(30px,3.4vw,50px)/1.1 var(--f-d)}
+.exp-cuisine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,24px)}
+.exp-cuisine{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  padding:clamp(16px,2.2vw,32px);border:1px solid var(--surface-rule);
+  border-radius:var(--radius);background:var(--bg-3);color:var(--text);
+}
+.exp-cuisine h4{margin:0;font:400 clamp(24px,2.2vw,34px)/1.12 var(--f-d)}
+.exp-cuisine p{margin:0;color:var(--text-muted)}
+.exp-cuisine ul{margin:0;padding-inline-start:1.15em;color:var(--text)}
+.exp-cuisine a{margin-top:auto;padding-top:8px}
+@media(max-width:700px){
+  .exp-cuisine-grid{grid-template-columns:minmax(0,1fr)}
+}
+
 /* ---------- From the kitchens ---------- */
 .n3 .gal{padding-top:calc(var(--section-space) * .7);background:var(--bg)}
 .n3 .gal-head::after{content:none}

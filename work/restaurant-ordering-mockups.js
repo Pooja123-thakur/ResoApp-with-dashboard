@@ -127,15 +127,17 @@
   }
 
   function visibleMethods(branch) {
+    const policy = review.ownerOrderingPolicy(branch.id);
+    if (policy.paused) return [];
     const [hour, min] = [18 + Math.floor(state.now / 60), state.now % 60];
     const localTime = `${String(hour % 24).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
     const within = branch.open <= branch.close
       ? localTime >= branch.open && localTime < branch.close
       : localTime >= branch.open || localTime < branch.close;
     return [
-      ['pickup', 'Collect your order inside.'],
-      ...(branch.curbside && !branch.paused && within ? [['curbside', 'Stay in your car. We’ll bring it out.']] : []),
-      ...(branch.delivery ? [['delivery', 'Send your order to an address.']] : [])
+      ...(!policy.pickupPaused ? [['pickup', 'Collect your order inside.']] : []),
+      ...(branch.curbside && !branch.paused && !policy.pickupPaused && within ? [['curbside', 'Stay in your car. We’ll bring it out.']] : []),
+      ...(branch.delivery && !policy.deliveryPaused ? [['delivery', 'Send your order to an address.']] : [])
     ];
   }
 
@@ -165,7 +167,7 @@
   function startScreen() {
     const branch = selectedBranch();
     const methods = visibleMethods(branch);
-    if (!methods.some(([id]) => id === state.method)) state.method = 'pickup';
+    if (!methods.some(([id]) => id === state.method)) state.method = methods[0]?.[0] || 'pickup';
     return `<div class="stack-lg">
       <div class="hero">${header('Order online', 'Choose a location and how you’d like to receive your order.')}<img src="../resimages/rip/tables-mural.webp" alt="Dining room at Royal India Palace"></div>
       ${state.feedback ? `<p class="notice warn" role="status">${safe(state.feedback)}</p>` : ''}
@@ -177,7 +179,8 @@
             <svg viewBox="0 0 24 24" aria-hidden="true">${icons[id]}</svg><strong>${methodNames[id]}</strong><span class="muted">${copy}</span>
           </label>`).join('')}</div></fieldset>
           ${select('When?', 'time', [['asap', 'As soon as possible'], ['scheduled', 'Schedule for 7:00 PM today']], state.time, 'data-change="time"')}
-          <div>${submit(totals().subtotal ? 'Review selected dishes' : 'Browse menu')}</div>
+          ${methods.length ? `<div>${submit(totals().subtotal ? 'Review selected dishes' : 'Browse menu')}</div>`
+            : '<p class="notice warn" role="status">Online ordering is paused for this location. Choose another location to continue.</p>'}
         </form>
         <div class="stack"><aside class="panel stack"><h2>${safe(branch.name)}</h2><p class="muted">${safe(branch.address)}</p>
           ${branch.curbside && !branch.paused ? `<p class="sub">${safe(branch.parking)}</p>` : ''}
@@ -407,8 +410,12 @@
   }
 
   function dashboardScreen() {
+    if (embedded && window.OwnerOperations && state.dashboardMode !== 'settings') {
+      const staffActions = order => flowActions(order).filter(([,action])=>action!=='ready');
+      return window.OwnerOperations.render({state,dishes,safe,clock,money,active,priority,statusLabel,flowActions:staffActions,button,select,queueStage});
+    }
     const scoped = state.orders.filter(order => state.dashboardBranch === 'all' || order.branchId === state.dashboardBranch);
-    const modeOrders = scoped.filter(order => state.dashboardMode !== 'curbside' || order.method === 'curbside');
+    const modeOrders = scoped.filter(order => !Object.hasOwn(methodNames, state.dashboardMode) || order.method === state.dashboardMode);
     const search = state.orderSearch.trim().toLowerCase();
     const queue = modeOrders.filter(order => {
       const stageMatches = state.queueFilter === 'all' ||
@@ -424,10 +431,10 @@
       ['attention', 'Needs attention', modeOrders.filter(order => priority(order)).length]
     ];
     const filters = Object.entries(queueStages);
-    const title = state.dashboardMode === 'curbside' ? 'Curbside orders' : 'Order queue';
+    const title = Object.hasOwn(methodNames, state.dashboardMode) ? methodNames[state.dashboardMode] + ' orders' : 'Order queue';
     return `<div class="operations-hero">
         <div>${embedded ? '' : '<p class="meta">Restaurant operations</p>'}<h1>${embedded ? 'Order queue' : 'Owner dashboard'}</h1>
-          <p>${embedded ? 'Demo clock' : state.dashboardBranch === 'all' ? 'All locations' : safe(state.branches[state.dashboardBranch].name)} · ${clock(state.now)} ET</p></div>
+          <p>${state.dashboardBranch === 'all' ? 'All locations' : safe(state.branches[state.dashboardBranch].name)} · Demo clock ${clock(state.now)} ET</p></div>
         <div class="row">
           ${!state.sampleShiftLoaded ? button('Load sample shift', 'sample-shift') : ''}
           <div class="row clock" role="group" aria-label="Advance demo clock">
@@ -438,11 +445,12 @@
       <div class="stack-lg desk">
         <div class="between">
           <div class="row" role="group" aria-label="Dashboard views">
+            ${embedded && state.dashboardMode === 'settings' ? button('Back to workspace','os-location-back') : ''}
             ${button('All orders', 'dashboard-mode', state.dashboardMode === 'orders' ? 'primary' : '', 'orders')}
             ${button('Curbside queue', 'dashboard-mode', state.dashboardMode === 'curbside' ? 'primary' : '', 'curbside')}
-            ${button('Location settings', 'dashboard-mode', state.dashboardMode === 'settings' ? 'primary' : '', 'settings')}
+            ${embedded ? '' : button('Location settings', 'dashboard-mode', state.dashboardMode === 'settings' ? 'primary' : '', 'settings')}
           </div>
-          ${state.dashboardMode !== 'settings' ? select('Location scope', 'dashboardBranch', [['all', 'All locations'], ...branchList()], state.dashboardBranch, 'data-change="dashboardBranch"') : ''}
+          ${!embedded && state.dashboardMode !== 'settings' ? select('Location scope', 'dashboardBranch', [['all', 'All locations'], ...branchList()], state.dashboardBranch, 'data-change="dashboardBranch"') : ''}
         </div>
         ${state.feedback ? `<p class="notice good" role="status">${safe(state.feedback)}</p>` : ''}
         ${state.dashboardMode === 'settings' ? settingsScreen() : `
@@ -630,7 +638,8 @@
   }
 
   function loadSampleShift() {
-    if (state.sampleShiftLoaded) return;
+    if (state.sampleShiftVersion === 2) return;
+    const existing = new Set(state.orders.map(order=>order.id));
     const now = state.now;
     const samples = [
       { id: 'SHIFT-221', name: 'Maya Patel', branchId: 'richmond', method: 'curbside', status: 'arrived',
@@ -642,11 +651,26 @@
         createdAt: now - 11, prepAt: now - 9, eta: now + 14 },
       { id: 'SHIFT-224', name: 'Luis Rivera', branchId: 'richmond', method: 'delivery', status: 'out',
         createdAt: now - 30, prepAt: now - 27, readyAt: now - 9, handoffAt: now - 7, eta: now + 10, address: '123 Example Avenue' },
+      { id: 'SHIFT-226', name: 'Jordan Lee', branchId: 'richmond', method: 'pickup', status: 'received',
+        createdAt: now - 1, eta: now + 23, items: { butter: 1, naan: 2 } },
+      { id: 'SHIFT-227', name: 'Priya Sharma', branchId: 'richmond', method: 'delivery', status: 'preparing',
+        createdAt: now - 13, prepAt: now - 10, eta: now + 12, address: '28 Sample Street', items: { noodles: 1, paneer: 1 } },
+      { id: 'SHIFT-228', name: 'Daniel Ortiz', branchId: 'richmond', method: 'pickup', status: 'preparing',
+        createdAt: now - 14, prepAt: now - 9, eta: now + 8, items: { butter: 1, samosa: 2 } },
+      { id: 'SHIFT-229', name: 'Leela Kapoor', branchId: 'richmond', method: 'pickup', status: 'preparing',
+        createdAt: now - 17, prepAt: now - 14, eta: now + 6, kdsPacking: true, preparedStations: ['Tandoor'], items: { tandoor: 1, lassi: 2 } },
+      { id: 'SHIFT-230', name: 'Amit Patel', branchId: 'richmond', method: 'delivery', status: 'ready',
+        createdAt: now - 19, prepAt: now - 16, readyAt: now - 2, eta: now + 11, address: '17 Example Lane', items: { butter: 2, naan: 2 } },
+      { id: 'SHIFT-231', name: 'Neha Rao', branchId: 'richmond', method: 'pickup', status: 'confirmed',
+        createdAt: now - 2, releaseAt: now + 20, eta: now + 41, items: { samosa: 3, lassi: 2 } },
+      { id: 'SHIFT-232', name: 'Sam Taylor', branchId: 'richmond', method: 'delivery', status: 'cancelled', payment: 'Refund pending',
+        createdAt: now - 28, cancelledAt: now - 10, eta: now - 1, delay: 'Guest reported a missing item', items: { butter: 1, naan: 1 } },
       { id: 'SHIFT-225', name: 'Robin Chen', branchId: 'astoria', method: 'pickup', status: 'cancelled', payment: 'Refund pending',
         createdAt: now - 18, cancelledAt: now - 13, eta: now + 7, delay: 'The restaurant did not accept before the demo cutoff' }
     ];
     samples.forEach((sample, index) => {
-      const items = index % 2 ? { tandoor: 2 } : { butter: 1, lassi: 1 };
+      if (existing.has(sample.id)) return;
+      const items = sample.items || (index % 2 ? { tandoor: 2 } : { butter: 1, lassi: 1 });
       const order = {
         payment: 'Paid', channel: index % 2 ? 'Email' : 'SMS', phone: '718-555-014' + index, spice: 'Medium',
         items, cost: totals(items, sample.method), promise: sample.eta, ticketReleased: sample.prepAt != null,
@@ -660,9 +684,10 @@
       else customerMessage(order, statusLabel(order), 'Status shown on the order tracking page.');
     });
     state.sampleShiftLoaded = true;
-    state.selectedId = samples[0].id;
+    state.sampleShiftVersion = 2;
+    if (!state.selectedId) state.selectedId = samples[0].id;
     state.dashboardMode = 'orders';
-    state.dashboardBranch = 'all';
+    if (!embedded) state.dashboardBranch = 'all';
     state.orderSearch = '';
     state.queueFilter = 'all';
   }
@@ -672,9 +697,12 @@
     order.status = 'cancelled';
     order.cancelledAt = state.now;
     order.delay = reason;
-    order.payment = 'Refund pending';
-    addEvent('Payment', 'Refund requested', money(order.cost.total), order);
-    customerMessage(order, 'Order cancelled', reason + '. Refund pending.');
+    if (order.payment === 'Paid') {
+      order.payment = 'Refund pending';
+      order.refundAmount = order.cost.total;
+      addEvent('Payment', 'Refund requested', money(order.cost.total), order);
+    }
+    customerMessage(order, 'Order cancelled', reason + (order.payment === 'Refund pending' ? '. Refund pending.' : '.'));
     addEvent('Staff', 'Order cancelled', reason, order, 'staff-cancel');
   }
 
@@ -741,6 +769,7 @@
         break;
       case 'delivered':
         order.status = 'delivered';
+        order.deliveredAt = state.now;
         customerMessage(order, 'Delivered', 'Your receipt remains available on the tracking page.');
         break;
     }
@@ -767,6 +796,36 @@
     modal.showModal();
   }
 
+  function scopedOrder(id) {
+    return state.orders.find(order => order.id === id && (state.dashboardBranch === 'all' || order.branchId === state.dashboardBranch));
+  }
+  function openStaffAction(action, order) {
+    if (!order) return;
+    const fields = {
+      note: '<label class="field">Internal note<textarea name="note" required maxlength="500"></textarea></label>',
+      reject: '<label class="field">Reason for rejection<textarea name="reason" required maxlength="240"></textarea></label>',
+      driver: select('Driver','driver',[['','Choose a demo driver'],...window.OwnerOperations.driverNames.map(name=>[name,name])],order.driver || '', 'required'),
+      refund: field('Amount (USD)','amount',(order.cost.total/100).toFixed(2),`type="number" step="0.01" min="0.01" max="${order.cost.total/100}" required`) + '<label class="field">Reason<textarea name="note" required maxlength="240"></textarea></label>'
+    };
+    const title = {note:'Add internal note',reject:'Reject order',driver:'Assign demo driver',refund:'Review demo refund'}[action];
+    modal.innerHTML = `<form class="stack" data-form="os-staff"><h2 id="modal-title">${title}</h2><p class="muted">Order ${safe(order.id)} · ${safe(state.branches[order.branchId].name)}</p>
+      <input type="hidden" name="action" value="${action}"><input type="hidden" name="orderId" value="${safe(order.id)}">${fields[action]}
+      <div class="between">${button('Cancel','close-modal')}${submit(action==='refund'?'Request refund':title)}</div></form>`;
+    modal.showModal();
+  }
+  function csvExport() {
+    const orders = state.orders.filter(order => (state.dashboardBranch === 'all' || order.branchId === state.dashboardBranch) &&
+      (priority(order) || order.delay || order.status === 'cancelled' || order.payment === 'Refunded'));
+    const cell = value => '"' + String(value).replace(/^[=+@-]/,"'$&").replaceAll('"','""') + '"';
+    const rows = [['Order','Location','Status','Payment','Issue'],...orders.map(order=>[order.id,state.branches[order.branchId].name,order.status,order.payment,order.delay || priority(order)])];
+    const url = URL.createObjectURL(new Blob([rows.map(row=>row.map(cell).join(',')).join('\n')],{type:'text/csv'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'demo-exceptions.csv';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }
+
   const navigation = new Set(['start', 'menu', 'bag', 'checkout']);
   document.addEventListener('click', event => {
     if (event.target.closest('[data-owner-home]')) {
@@ -787,6 +846,7 @@
     state.feedback = '';
     if (navigation.has(action)) return go('customer', action);
     if (flowActions(order || {}).some(([, key]) => key === action)) {
+      if (embedded && action === 'ready') return;
       transition(order, action);
     } else switch (action) {
       case 'reset':
@@ -858,11 +918,122 @@
         state.queueFilter = 'all';
         state.orderSearch = '';
         break;
-      case 'select-order': state.selectedId = value; break;
+      case 'os-tab':
+        state.osTab = value;
+        state.queueFilter = 'all';
+        state.osPages = {};
+        state.osNoSelection = false;
+        state.osDetail = '';
+        break;
+      case 'os-detail': state.osDetail = value; break;
+      case 'os-expand-lane':
+        state.osExpandedLanes ||= [];
+        state.osExpandedLanes = state.osExpandedLanes.includes(value)
+          ? state.osExpandedLanes.filter(key=>key!==value) : [...state.osExpandedLanes,value];
+        break;
+      case 'os-page': {
+        const [key,page] = value.split('|');
+        state.osPages ||= {};
+        state.osPages[key] = Math.max(1,Number(page)||1);
+        break;
+      }
+      case 'os-close-detail': state.osNoSelection = true; break;
+      case 'os-refresh': break;
+      case 'os-kitchen':
+        if (embedded) window.parent.postMessage({type:'palace-owner-route',page:'kitchen',order:value},targetOrigin);
+        return;
+      case 'os-create-order':
+        state.branchId = state.branches[state.dashboardBranch] ? state.dashboardBranch : 'richmond';
+        state.customerId = '';
+        state.bag = {};
+        state.time = 'asap';
+        state.payment = 'none';
+        return go('customer','start');
+      case 'os-print': window.print(); return;
+      case 'os-export': csvExport(); return;
+      case 'os-fullscreen':
+        if (document.fullscreenElement) document.exitFullscreen?.();
+        else screen.requestFullscreen?.().catch(()=>{});
+        return;
+      case 'os-timers': state.osTimers = state.osTimers === false; break;
+      case 'os-location':
+        state.settingsBranch = state.dashboardBranch;
+        state.osPreviousMode = state.dashboardMode;
+        state.dashboardMode = 'settings';
+        break;
+      case 'os-location-back': state.dashboardMode = state.osPreviousMode || 'orders'; break;
+      case 'os-delivery-zones': {
+        const branch = state.branches[state.dashboardBranch];
+        if (!branch) return;
+        modal.innerHTML = `<form class="stack" data-form="os-delivery-zone"><h2 id="modal-title">Delivery Zones</h2><p class="muted">${safe(branch.name)} · Demo configuration</p>
+          ${field('Zone name','name',branch.demoZone || 'Local demo zone','required maxlength="80"')}
+          ${field('Dispatch instructions','notes',branch.demoZoneNotes || '','maxlength="160"')}
+          <label class="check"><input name="enabled" type="checkbox"${branch.delivery?' checked':''}> Accept delivery orders in this demo session</label>
+          <div class="between">${button('Cancel','close-modal')}${submit('Save Zone')}</div></form>`;
+        modal.showModal();
+        return;
+      }
+      case 'os-refund-policy':
+        modal.innerHTML = `<section class="stack"><h2 id="modal-title">Demo Refund Policy</h2><p>Review the captured total, enter a full or partial refund amount and add a reason. The simulated payment stays pending until confirmation.</p><p>Live provider refund permissions and reconciliation are disconnected.</p>${button('Close','close-modal')}</section>`;
+        modal.showModal();
+        return;
+      case 'os-case': {
+        const eligible = state.orders.filter(order=>scopedOrder(order.id));
+        modal.innerHTML = `<form class="stack" data-form="os-case"><h2 id="modal-title">Create Exception</h2>
+          ${select('Order','orderId',[['','Select an order'],...eligible.map(order=>[order.id,order.id+' · '+order.name])],order?.id || '','required')}
+          ${select('Issue type','type',[['Item issue','Item issue'],['Dispute','Dispute'],['Order modification','Order modification'],['Delivery issue','Delivery issue']],'Item issue')}
+          <label class="field">Issue details<textarea name="reason" required maxlength="300"></textarea></label>
+          <div class="between">${button('Cancel','close-modal')}${submit('Create Exception')}</div></form>`;
+        modal.showModal();
+        return;
+      }
+      case 'os-resolve-case':
+        if (!order || order.payment==='Refund pending' || order.exceptionResolvedAt!=null) return;
+        order.exceptionResolvedAt = state.now;
+        addEvent('Staff','Exception resolved','Case closed in the demo workspace.',order);
+        break;
+      case 'os-order-action': {
+        const [id,key] = value.split('|');
+        const target = scopedOrder(id);
+        if (!target || key === 'ready' || (key!=='reject' && !flowActions(target).some(([,candidate])=>candidate===key))) return;
+        state.selectedId = id;
+        state.osNoSelection = false;
+        if (key === 'reject') { if (target.status==='received') openStaffAction('reject',target); return; }
+        transition(target,key);
+        break;
+      }
+      case 'os-prepare-station': {
+        const [id,station] = value.split('|');
+        const target = scopedOrder(id);
+        if (!target || !target.ticketReleased || !active(target) || target.readyAt != null ||
+            !dishes.some(dish=>target.items[dish.id]&&window.OwnerOperations.stationFor(dish)===station)) return;
+        target.preparedStations ||= [];
+        if (!target.preparedStations.includes(station)) {
+          target.preparedStations.push(station);
+          addEvent('Staff',station+' prepared','Station items checked off.',target);
+        }
+        const stations = dishes.filter(dish=>target.items[dish.id]).map(window.OwnerOperations.stationFor).filter(name=>name!=='Packing');
+        if (stations.every(name=>target.preparedStations.includes(name))) target.kdsPacking = true;
+        state.selectedId = id;
+        state.osNoSelection = false;
+        break;
+      }
+      case 'os-move-packing': {
+        if (!order?.ticketReleased || order.readyAt != null || !active(order)) return;
+        const stations = dishes.filter(dish=>order.items[dish.id]).map(window.OwnerOperations.stationFor).filter(name=>name!=='Packing');
+        if (!stations.every(name=>order.preparedStations?.includes(name))) return;
+        order.kdsPacking = true;
+        addEvent('Staff','Moved to packing','All station items prepared.',order);
+        break;
+      }
+      case 'os-note':
+      case 'os-driver':
+      case 'os-refund': return openStaffAction(action.slice(3),order);
+      case 'select-order': state.selectedId = value; state.osNoSelection = false; state.osDetail = ''; break;
       case 'advance': advance(Number(value)); break;
       case 'arrival':
       case 'edit-vehicle': return openModal(action, customerOrder());
-      case 'issue': return openModal(action, order);
+      case 'issue': if (order && active(order)) return openModal(action,order); return;
       case 'close-modal': return modal.close();
       case 'switch-pickup': {
         if (!active(order)) return;
@@ -874,9 +1045,10 @@
         break;
       }
       case 'refund':
-        if (order.payment !== 'Refund pending') return;
+        if (!order || order.payment !== 'Refund pending') return;
+        const refundedAmount = order.refundAmount ?? order.cost.total;
         order.payment = 'Refunded';
-        addEvent('Payment', 'Refund verified', money(order.cost.total), order);
+        addEvent('Payment', 'Refund verified', money(refundedAmount), order);
         customerMessage(order, 'Refund confirmed', 'The refund was issued to the original payment method.');
         break;
     }
@@ -917,6 +1089,59 @@
         render();
         screen.querySelector('[name="orderSearch"]').focus({ preventScroll: true });
         return;
+      case 'os-pack': {
+        const target = scopedOrder(fields.orderId);
+        if (!target?.kdsPacking || target.readyAt != null || !flowActions(target).some(([,action])=>action==='ready')) return;
+        transition(target,'ready');
+        addEvent('Staff','Packing checklist complete','Items, modifiers, packaging and quality checked.',target);
+        state.selectedId = target.id;
+        break;
+      }
+      case 'os-case': {
+        const target = scopedOrder(fields.orderId);
+        if (!target || !fields.reason.trim()) return;
+        target.exceptionType = fields.type;
+        target.delay = fields.reason.trim();
+        target.exceptionResolvedAt = null;
+        state.osTab = 'all';
+        state.selectedId = target.id;
+        state.osNoSelection = false;
+        addEvent('Staff','Exception created',target.delay,target,'case-'+state.now+'-'+target.delay);
+        modal.close();
+        break;
+      }
+      case 'os-delivery-zone': {
+        const zone = state.branches[state.dashboardBranch];
+        if (!zone || !fields.name.trim()) return;
+        zone.demoZone = fields.name.trim();
+        zone.demoZoneNotes = fields.notes.trim();
+        zone.delivery = fields.enabled === 'on';
+        modal.close();
+        break;
+      }
+      case 'os-staff': {
+        const target = scopedOrder(fields.orderId);
+        if (!target) return;
+        if (fields.action === 'note' && fields.note.trim()) {
+          target.ownerNotes ||= [];
+          target.ownerNotes.push({text:fields.note.trim(),at:state.now});
+        }
+        if (fields.action === 'reject' && target.status === 'received' && fields.reason.trim()) cancel(target,fields.reason.trim());
+        if (fields.action === 'driver' && active(target) && target.method === 'delivery' && window.OwnerOperations.driverNames.includes(fields.driver)) {
+          target.driver = fields.driver;
+          addEvent('Staff','Demo driver assigned',fields.driver,target,'driver-'+fields.driver);
+        }
+        if (fields.action === 'refund' && target.payment === 'Paid' && fields.note.trim()) {
+          const amount = Math.round(Number(fields.amount)*100);
+          if (!(amount > 0 && amount <= target.cost.total)) return;
+          target.refundAmount = amount;
+          target.payment = 'Refund pending';
+          target.delay ||= fields.note.trim();
+          addEvent('Payment','Refund requested',money(amount)+' · '+fields.note.trim(),target);
+        }
+        modal.close();
+        break;
+      }
       case 'checkout':
         Object.assign(state.draft, fields);
         if (fields.save && state.signedIn) {
@@ -973,22 +1198,38 @@
     render();
   });
 
-  function openQueue({ status, queue, order }) {
+  function openQueue({ status, queue, order, branch }) {
     state.view = 'dashboard';
-    state.dashboardMode = queue === 'curbside' ? 'curbside' : 'orders';
-    state.queueFilter = Object.hasOwn(queueStages, status) ? status : 'all';
+    const surface = status === 'attention' ? 'exceptions' : queue === 'curbside' ? 'pickup-handoff' : queue;
+    state.dashboardMode = embedded && Object.hasOwn(window.OwnerOperations.views,surface) ? surface
+      : Object.hasOwn(methodNames,queue) ? queue : 'orders';
+    state.queueFilter = embedded && status === 'attention' ? 'all' : Object.hasOwn(queueStages, status) ? status : 'all';
+    state.osTab = queue === 'pickup' ? 'pickup' : 'all';
+    state.osPages = {};
+    state.osExpandedLanes = [];
+    state.osDetail = '';
+    state.osNoSelection = false;
+    state.osMethod = 'all';
+    state.osSource = 'all';
+    state.osDriver = 'all';
+    state.osDay = 'today';
+    state.osZone = 'all';
+    state.osStation = 'all';
+    state.osPriority = 'all';
     state.orderSearch = '';
-    if (state.orders.some(item => item.id === order)) {
-      state.selectedId = order;
-      state.dashboardMode = 'orders';
-      state.dashboardBranch = 'all';
+    if (branch === 'all' || Object.hasOwn(state.branches, branch)) state.dashboardBranch = branch;
+    const selected = state.orders.find(item => item.id === order && (state.dashboardBranch === 'all' || item.branchId === state.dashboardBranch));
+    if (selected) {
+      state.selectedId = selected.id;
+      if (!embedded) state.dashboardMode = 'orders';
+      if (embedded && state.dashboardMode==='orders' && !active(selected)) state.osTab = selected.status==='cancelled'?'cancelled':'completed';
       state.queueFilter = 'all';
-    }
+    } else state.selectedId = '';
   }
 
   if (entry.get('view') === 'dashboard') {
     state.view = 'dashboard';
-    if (!resumed || !state.orders.length) loadSampleShift();
+    if (!resumed || !state.orders.length || state.sampleShiftLoaded) loadSampleShift();
     openQueue(Object.fromEntries(entry));
   } else if (entry.get('view') === 'flow') state.view = 'flow';
   if (embedded) {

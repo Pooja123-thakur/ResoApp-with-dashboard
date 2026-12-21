@@ -212,6 +212,11 @@
       line: 'One table, three moods: pick breakfast, lunch or dinner.',
       img: 'rip/tables-mural', sig: 'Punjabi Chole Bhature' }
   ];
+  const BOOK_SECTIONS = [...SECTIONS.slice(0, 2), {
+    id: 'cuisine', tab: 'Cuisine', name: 'Cuisine', cuisine: 'Palace menus',
+    img: 'rip/dishes-wine', line: 'Browse dishes by cuisine.',
+    match: dish => !dish.sample, group: true, categories: window.RestaurantMenu.cuisineGroups
+  }, ...SECTIONS.slice(2)];
   const MEALS = [
     { id: 'breakfast', name: 'Breakfast', plate: 'menu-daypart', line: 'Parathas, eggs and chai' },
     { id: 'lunch', name: 'Lunch', plate: 'menu-regular', line: 'Chaat, curries and biryani' },
@@ -292,7 +297,7 @@
   const bumpBag = () => bagCounts.forEach(count => { count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump'); });
   const mob = matchMedia('(max-width: 760px)');
   const kitchenById = id => KITCHENS.find(k => k.id === id) || KITCHENS[0];
-  const sectionById = id => SECTIONS.find(s => s.id === id) || SECTIONS[1];
+  const sectionById = id => BOOK_SECTIONS.find(s => s.id === id) || SECTIONS[1];
   // The meal on show in Sunrise to Supper. It starts with the one that suits the time at the restaurant.
   let meal = '', picked = {};
   function mealNow() {
@@ -323,9 +328,9 @@
       match: dish => groups.length ? groupByDish.has(dish.id) : dishes.has(dish.id)
     };
   }
-  const categoryOf = (section, dish) => section.groupByDish?.get(dish.id) || dish.k;
+  const categoryOf = (section, dish) => section.id === 'cuisine' ? window.RestaurantMenu.cuisineGroup(dish) : section.groupByDish?.get(dish.id) || dish.k;
   const dishById = id => DISHES.find(d => d.id === id);
-  const pagesOf = () => SECTIONS.map(s => s.id);
+  const pagesOf = () => BOOK_SECTIONS.map(s => s.id);
   const dishTitle = window.RestaurantMenu.title;
   const dietLabel = window.RestaurantMenu.diet;
   const nutritionEntries = dish => Object.entries(dish.nut || {}).filter(([, value]) => value != null && value !== '');
@@ -366,23 +371,31 @@
   };
   const searchQuery = () => bookSearch.value.trim().toLowerCase();
   const filtersOn = () => window.RestaurantMenu.active(picked).length;
-  bookChoices.innerHTML = window.RestaurantMenu.choices(DISHES).map(({ id, name, any, options }) => `<fieldset><legend>${esc(name)}</legend>${[['', any], ...options].map(([value, label], i) =>
-    `<label><input type="radio" name="filter-${id}" value="${esc(value)}"${i ? '' : ' checked'}><span>${esc(label)}</span></label>`).join('')}</fieldset>`).join('');
+  function paintBookChoices() {
+    const choices = window.RestaurantMenu.choices(DISHES, { includePreviews: true });
+    const selected = choices.filter(({ id, options }) => options.some(([value]) => value === picked[id]));
+    picked = Object.fromEntries(selected.map(({ id }) => [id, picked[id]]));
+    bookChoices.innerHTML = choices.map(({ id, name, any, options }) =>
+      `<fieldset><legend>${esc(name)}</legend>${[['', any], ...options].map(([value, label]) =>
+        `<label><input type="radio" name="filter-${id}" value="${esc(value)}"${value === (picked[id] || '') ? ' checked' : ''}><span>${esc(label)}</span></label>`).join('')}</fieldset>`).join('');
+  }
+  paintBookChoices();
   function resetFilters() {
     bookSearch.value = '';
     picked = {};
     $$('input[value=""]', bookChoices).forEach(input => { input.checked = true; });
   }
+  const previewsFor = section => section.id === 'cuisine' ? window.RestaurantMenu.cuisinePreviews(picked, searchQuery()) : [];
   function filterItems(section) {
     const query = searchQuery(), count = filtersOn();
-    const candidates = query && section.id !== 'daypart' ? DISHES : DISHES.filter(section.match);
+    const candidates = query && !['daypart', 'cuisine'].includes(section.id) ? DISHES : DISHES.filter(section.match);
     const items = window.RestaurantMenu.narrow(candidates.filter(dish =>
-      !query || [dish.name, dish.desc, dish.cat, ...dish.includes].join(' ').toLowerCase().includes(query)), picked);
+      !query || [dish.name, dish.desc, dish.cat, window.RestaurantMenu.cuisineName(dish), ...dish.includes].join(' ').toLowerCase().includes(query)), picked);
     bookClear.disabled = !query && !count && !picked.sort;
     bookFilterCount.hidden = !count;
     bookFilterCount.textContent = count || '';
     bookFilterToggle.setAttribute('aria-label', count ? `Filters, ${count} on` : 'Filters');
-    bookShow.textContent = items.length ? `Show ${window.RestaurantMenu.dishes(items.length)}` : 'No dishes match';
+    bookShow.textContent = items.length ? `Show ${window.RestaurantMenu.dishes(items.length)}` : previewsFor(section).length ? 'Show preview' : 'No dishes match';
     return items;
   }
   let SEL = {};
@@ -415,13 +428,14 @@
       const rows = category.id === 'all' ? items : items.filter(dish => categoryOf(section, dish) === category.id);
       return { ...category, count: rows.length, rows: rows.map(rowHTML).join(''), photo: restaurant.categoryPhoto(category.id) ? category.id : rows[0]?.k };
     }).filter(group => group.count);
-    const { rail, group } = window.RestaurantMenu;
+    const { rail, group, previewSections } = window.RestaurantMenu;
+    const previews = previewsFor(section);
     // Said once under each list, instead of on every dish.
     const foot = rows => laid && rows.some(dish => dish.sampleNutrition) ? `<p class="bk-foot"><span>Sample nutrition${rows.some(dish => dish.sampleNutrition && window.RestaurantMenu.heat(dish)) ? ' and heat' : ''} per serving. Please confirm allergens with staff before ordering.</span></p>` : '';
     const inGroup = id => id === 'all' ? items : items.filter(dish => categoryOf(section, dish) === id);
     const single = groups.length === 1 && groups[0].id === 'all';
     const filtering = searching || filtersOn() > 0;
-    const body = !items.length ? `<p class="mn-empty">${esc(filtering ? 'Nothing matches your search or filters.' : section.empty || 'No dishes are listed in this menu.')}</p>`
+    const body = !items.length ? (previews.length ? '' : `<p class="mn-empty">${esc(filtering ? 'Nothing matches your search or filters.' : section.empty || 'No dishes are listed in this menu.')}</p>`)
       : single && !section.offers ? `<ul class="mn-list bk-list">${groups[0].rows}</ul>${foot(items)}`
         : `<div class="mn${groups.length > 1 ? ' has-rail' : ''}">${rail(groups)}<div class="mn-groups">${groups.map(item => group({ ...item, level: 4, css: 'bk-list', foot: foot(inGroup(item.id)) })).join('')}</div></div>`;
     // All, Veg or Non-veg, beside the heading. It is the Diet filter, one tap away, and the key to the marks.
@@ -438,7 +452,7 @@
         ${split ? dietSwitch : items.some(dish => dietLabel(dish)) ? window.RestaurantMenu.key(['Vegetarian', 'Non-vegetarian']) : ''}
       </header>
       ${chosen.length ? `<p class="bk-picked"><span>Showing</span>${chosen.map(({ id, label }) => `<button type="button" data-unpick="${id}" aria-label="Remove filter: ${esc(label)}">${esc(label)} <span aria-hidden="true">×</span></button>`).join('')}</p>` : ''}
-      ${extras}${drinks}${body}
+      ${extras}${drinks}${body}${previewSections(previews, 4)}
     </div>`;
   };
   const photoPage = (img, k, d) => `<figure class="bk-shot">
@@ -602,7 +616,7 @@
     info.toggleAttribute('data-chosen', open); // the guest picked it, so MenuAssist may speak of it
     showInfo(wideBook() || open && !infoMin);
   }
-  bookKitchens.innerHTML = SECTIONS.map(section =>
+  bookKitchens.innerHTML = BOOK_SECTIONS.map(section =>
     `<button type="button" id="book-tab-${section.id}" role="tab" aria-controls="bookMenuPage" data-kitchen="${section.id}" aria-label="${esc(section.name)}">${esc(section.tab)}</button>`
   ).join('');
   const kitchenTabs = $$('[role="tab"]', bookKitchens);
@@ -649,7 +663,7 @@
     $$('.bk-list', bookMenuPage).forEach(list => requestAnimationFrame(() => list.classList.add('is-in')));
     syncKitchenBar(i);
     scheduleDishPhotos();
-    resultStatus.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} found`;
+    resultStatus.textContent = !items.length && previewsFor(section).length ? 'Cuisine preview' : `${items.length} ${items.length === 1 ? 'item' : 'items'} found`;
   }
   function waitAnim(el, keyframes, opts) {
     return new Promise(resolve => {
@@ -694,7 +708,7 @@
       return ['regular', dish.k];
     }
     if (MEALS.some(item => item.id === cat)) { meal = cat; return ['daypart']; }
-    if (SECTIONS.some(section => section.id === cat)) return [cat];
+    if (BOOK_SECTIONS.some(section => section.id === cat)) return [cat];
     return ['regular', KITCHENS.some(kitchen => kitchen.id === cat) ? cat : ''];
   }
   // The menu takes the whole screen. Only the chat button stays with it (has-chat).
@@ -842,6 +856,7 @@
   document.addEventListener('restaurant:branch', () => {
     DISHES = restaurant.menuFor().map(toBookDish);
     SEL = {};
+    paintBookChoices();
     applyMenuView();
   });
   bookPrev.addEventListener('click', () => goSpread(spread - 1));
@@ -863,7 +878,9 @@
   bookSearch.addEventListener('input', applyMenuView);
   bookChoices.addEventListener('change', event => {
     const { name, value } = event.target;
-    picked[name.replace('filter-', '')] = value;
+    const id = name.slice('filter-'.length);
+    picked[id] = value;
+    if (id === 'cuisine' && value) spread = pagesOf().indexOf('cuisine');
     applyMenuView();
   });
   function pickMeal(id) {

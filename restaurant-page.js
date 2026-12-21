@@ -206,7 +206,12 @@
   }
   function menu({ showRequestedDish = true } = {}) {
     const menuItems = R.menuFor().filter(dish => !dish.sample);
-    const { rail, group, mark, title, key, facts, highlights, follow, dishes, diet: dietOf, choices, narrow, active } = window.RestaurantMenu;
+    const { rail, group, mark, title, key, facts, highlights, follow, dishes, diet: dietOf, choices, narrow, active,
+      cuisineName, cuisineGroups, cuisineGroup, cuisinePreviews, previewSections } = window.RestaurantMenu;
+    const filters = choices(menuItems, { includePreviews: true });
+    const requestedCuisine = query.get('cuisine');
+    const initialCuisine = filters.find(filter => filter.id === 'cuisine')?.options.some(([id]) => id === requestedCuisine) ? requestedCuisine : '';
+    let byCuisine = Boolean(initialCuisine);
     const categories = [['signature', ['Signatures']], ...Object.entries(data.categories)]
       .map(([id, [name]]) => ({ id, name, all: menuItems.filter(dish => id === 'signature' ? dish.featured >= 0 : dish.category === id) }))
       .filter(category => category.all.length);
@@ -215,19 +220,24 @@
         <header class="mn-intro"><h1>The menu</h1>
           <p>${dishes(menuItems.length)} from the Palace kitchen. Build your order here, then place it online or by phone.</p>
           ${window.RestaurantMenu.allergenHelp()}</header>
+        <div class="mn-view-tabs" role="tablist" aria-label="Browse menu">
+          <button type="button" role="tab" id="menu-by-category" aria-controls="menuResults">Categories</button>
+          <button type="button" role="tab" id="menu-by-cuisine" aria-controls="menuResults">Cuisine</button>
+        </div>
         <div class="mn-tools">
           <label>Search dishes<input type="search" id="dishSearch" autocomplete="off"></label>
-          ${choices(menuItems).map(({ id, name, any, options }) => `<label>${e(name)}<select data-filter="${id}"><option value="">${e(any)}</option>${options.map(([value, label]) => `<option value="${e(value)}">${e(label)}</option>`).join('')}</select></label>`).join('')}
+          ${filters.map(({ id, name, any, options }) => `<label>${e(name)}<select data-filter="${id}"><option value="">${e(any)}</option>${options.map(([value, label]) => `<option value="${e(value)}"${id === 'cuisine' && value === initialCuisine ? ' selected' : ''}>${e(label)}</option>`).join('')}</select></label>`).join('')}
           ${R.branch?.menuPdf ? `<button type="button" data-take-menu aria-haspopup="dialog">Download or scan</button>` : ''}
           ${data.drinks ? `<a href="${href(data.drinks)}">Drinks menu</a>` : ''}
           ${key(['Vegetarian', 'Non-vegetarian'])}
         </div>
         <p class="rp-sr-only" id="menuCount" aria-live="polite"></p><p class="rp-sr-only" id="menuBagStatus" role="status"></p>
-        <div class="mn-results mn has-rail" id="menuResults"></div>
+        <div class="mn-results mn has-rail" id="menuResults" role="tabpanel"></div>
       </div>
       <section class="combo-meals" id="menu-combos" aria-label="Combo meals"></section>`;
     window.RestaurantOffers.mountCombos(main.querySelector('#menu-combos'));
     const result = document.querySelector('#menuResults');
+    const tabs = [...main.querySelectorAll('.mn-view-tabs [role="tab"]')];
     const field = id => document.querySelector('#' + id);
     const rowHTML = (dish, signed) => `<li class="mn-dish">
         ${signed ? `<span class="dish-round" aria-hidden="true">${image('resimages/' + dish.image + '.webp')}</span>` : ''}
@@ -241,19 +251,41 @@
     function show() {
       const search = field('dishSearch').value.toLowerCase().trim();
       const picked = Object.fromEntries([...main.querySelectorAll('[data-filter]')].map(select => [select.dataset.filter, select.value]));
-      const fits = dish => (!search || [dish.name, dish.description, data.categories[dish.category]?.[0], ...(dish.ingredients || [])].join(' ').toLowerCase().includes(search));
+      const fits = dish => (!search || [dish.name, dish.description, cuisineName(dish), data.categories[dish.category]?.[0], ...(dish.ingredients || [])].join(' ').toLowerCase().includes(search));
       const narrowed = Boolean(search || active(picked).length);
+      const visible = menuItems.filter(fits);
+      const lists = byCuisine ? cuisineGroups.map(({ id, name }) => ({ id, name, all: menuItems.filter(dish => cuisineGroup(dish) === id) })) : categories;
       // Signatures also sit in their own categories, so they are listed once while searching.
-      const groups = categories.filter(category => !narrowed || category.id !== 'signature').map(category => {
+      const groups = lists.filter(category => !narrowed || category.id !== 'signature').map(category => {
         const items = narrow(category.all.filter(fits), picked);
         const signed = category.id === 'signature';
-        return { ...category, count: items.length, css: signed ? 'mn-signed' : '', rows: items.map(dish => rowHTML(dish, signed)).join('') };
+        return { ...category, photo: byCuisine ? items[0]?.category : category.id, count: items.length, css: signed ? 'mn-signed' : '', rows: items.map(dish => rowHTML(dish, signed)).join('') };
       }).filter(category => category.count);
-      const total = narrow(menuItems.filter(fits), picked).length;
-      field('menuCount').textContent = dishes(total);
+      const previews = byCuisine || picked.cuisine ? cuisinePreviews(picked, search) : [];
+      const total = narrow(visible, picked).length;
+      field('menuCount').textContent = total ? dishes(total) : previews.length ? 'Cuisine preview' : dishes(0);
       result.classList.toggle('has-rail', groups.length > 1);
-      result.innerHTML = groups.length ? rail(groups) + `<div class="mn-groups">${groups.map(group).join('')}</div>` : '<p class="mn-empty">Nothing matches your search or filters.</p>';
+      result.innerHTML = groups.length || previews.length ? rail(groups) + `<div class="mn-groups">${groups.map(group).join('')}${previewSections(previews, 2)}</div>` : '<p class="mn-empty">Nothing matches your search or filters.</p>';
     }
+    function selectTab(tab) {
+      byCuisine = tab === tabs[1];
+      for (const button of tabs) {
+        button.setAttribute('aria-selected', String(button === tab));
+        button.tabIndex = button === tab ? 0 : -1;
+      }
+      result.setAttribute('aria-labelledby', tab.id);
+      show();
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', event => {
+        const next = { ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        selectTab(tabs[next]);
+        tabs[next].focus();
+      });
+    });
     main.querySelector('.mn-tools').addEventListener('input', show);
     result.addEventListener('click', event => {
       const button = event.target.closest('[data-detail],[data-add-menu-item]');
@@ -269,7 +301,7 @@
       button.classList.toggle('done', added);
       button.setAttribute('aria-label', added ? `${dish.name} added. Add another` : `Add ${dish.name} to your order`);
     });
-    show();
+    selectTab(tabs[Number(byCuisine)]);
     const reader = follow(result, { offset: () => {
       const bar = result.querySelector('.mn-rail');
       const head = getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0;
@@ -278,7 +310,7 @@
       // The photos of the row slide under the header, and the names stay.
       return Math.max(head, (parseFloat(style.top) || 0) + bar.offsetHeight);
     } });
-    if (query.has('category')) requestAnimationFrame(() => reader.go(query.get('category'), { smooth: false }));
+    if (!byCuisine && query.has('category')) requestAnimationFrame(() => reader.go(query.get('category'), { smooth: false }));
     if (showRequestedDish && query.has('dish')) openDish(menuItems.find(dish => dish.id === query.get('dish')));
   }
 

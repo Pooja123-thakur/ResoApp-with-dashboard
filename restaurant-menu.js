@@ -79,7 +79,11 @@
   };
   const under = limit => dish => dish.price != null && dish.price < limit * R.minorUnits();
   const last = value => Number.isFinite(value) ? value : Infinity;
+  const cuisines = Object.entries(R.data.cuisines || {});
+  const cuisineName = dish => R.data.cuisines?.[dish.cuisine]?.name || '';
   const FILTERS = [
+    ['cuisine', 'Cuisine', 'All cuisines', cuisines.map(([id, { name, preview }]) =>
+      [id, name + (preview ? ' (preview)' : ''), dish => dish.cuisine === id, Boolean(preview)])],
     ['diet', 'Diet', 'Everything', [['veg', 'Vegetarian', vegetarian], ['nonveg', 'Non-vegetarian', dish => !vegetarian(dish)]]],
     ['heat', 'Heat', 'Any heat', [1, 2, 3].map(level => [String(level), heat({ heat: level }), dish => dish.heat === level])],
     ['price', 'Price', 'Any price', [10, 15, 20].map(limit => [String(limit), 'Under $' + limit, under(limit)])],
@@ -91,8 +95,8 @@
     ['calories', 'Fewest calories', (a, b) => last(amount(a, 'Calories')) - last(amount(b, 'Calories'))],
     ['protein', 'Most protein', (a, b) => last(-amount(a, 'Protein')) - last(-amount(b, 'Protein'))]
   ];
-  const choices = dishes => [
-    ...FILTERS.map(([id, name, any, options]) => ({ id, name, any, options: options.filter(([, , fits]) => dishes.some(fits)) })),
+  const choices = (dishes, { includePreviews = false } = {}) => [
+    ...FILTERS.map(([id, name, any, options]) => ({ id, name, any, options: options.filter(([, , fits, preview]) => (includePreviews && preview) || dishes.some(fits)) })),
     { id: 'sort', name: 'Sort each list by', any: 'Menu order', options: SORTS.filter(([id]) => id === 'price' || dishes.some(dish => Number.isFinite(amount(dish, 'Calories')))) }
   ].filter(choice => choice.options.length);
   // picked: { diet: 'veg', sort: 'price' }
@@ -102,6 +106,19 @@
     return order ? found.sort(order) : found;
   }
   const active = picked => FILTERS.flatMap(([id, , , options]) => options.filter(([value]) => value === picked[id]).map(([, label]) => ({ id, label })));
+  const cuisineGroups = [
+    ...cuisines.filter(([, { preview }]) => !preview).map(([id, { name }]) => ({ id, name })),
+    { id: 'other-dishes', name: 'Other dishes & drinks' }
+  ];
+  const cuisineGroup = dish => dish.cuisine || 'other-dishes';
+  function cuisinePreviews(picked, query) {
+    if (active(picked).some(({ id }) => id !== 'cuisine')) return [];
+    return cuisines.filter(([id, { preview }]) => preview && (!picked.cuisine || picked.cuisine === id))
+      .map(([, { name, preview }]) => ({ name, dishes: preview.filter(dish => (name + ' ' + dish).toLowerCase().includes(query)) }))
+      .filter(preview => preview.dishes.length);
+  }
+  const previewSections = (previews, level) => previews.map(({ name, dishes }) =>
+    `<section class="mn-cuisine-preview"><h${level}>${e(name)}</h${level}><p>Sample dishes for a proposed menu. Preview only.</p><ul>${dishes.map(dish => `<li>${e(dish)}</li>`).join('')}</ul></section>`).join('');
 
   // Highlights the category being read. scroller: the element that scrolls, or null for the page.
   function follow(root, { scroller = null, offset = () => 0 } = {}) {
@@ -146,5 +163,5 @@
     });
     return { go, to, mark };
   }
-  window.RestaurantMenu = { rail, group, mark, title, key, facts, highlights, allergenDetails, allergenHelp, follow, dishes, vegetarian, diet, heat, choices, narrow, active };
+  window.RestaurantMenu = { rail, group, mark, title, key, facts, highlights, allergenDetails, allergenHelp, follow, dishes, vegetarian, diet, heat, choices, narrow, active, cuisineName, cuisineGroups, cuisineGroup, cuisinePreviews, previewSections };
 })();

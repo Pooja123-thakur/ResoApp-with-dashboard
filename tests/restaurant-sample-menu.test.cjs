@@ -44,8 +44,21 @@ test('filters combine, sorting keeps every dish, and nothing picked means everyt
 test('without the sample file, heat and nutrition filters disappear', () => {
   const plain = load(['restaurant-data.js', 'restaurant-plans.js', 'restaurant-core.js', 'restaurant-menu.js']);
   const shown = plain.RestaurantMenu.choices(plain.Restaurant.menuFor());
-  assert.equal(shown.map(choice => choice.id).join(), 'diet,price,kitchen,sort');
+  assert.equal(shown.map(choice => choice.id).join(), 'cuisine,diet,price,kitchen,sort');
   assert.equal(shown.at(-1).options.length, 1);
+});
+test('cuisine filters cross categories and previews offer no purchase actions', () => {
+  const { narrow, choices, cuisinePreviews, previewSections } = w.RestaurantMenu;
+  const menu = w.Restaurant.menuFor();
+  const wok = narrow(menu, { cuisine: 'indochinese', diet: 'veg' });
+  assert.ok(wok.some(dish => dish.id === 'gobi-manchurian'));
+  assert.ok(wok.some(dish => dish.id === 'veg-hakka-noodles'));
+  assert.ok(wok.every(dish => dish.cuisine === 'indochinese' && w.RestaurantMenu.vegetarian(dish)));
+  const south = { cuisine: 'south-indian' };
+  assert.equal(narrow(menu, south).length, 0);
+  assert.equal(choices(menu, { includePreviews: true }).find(filter => filter.id === 'cuisine').options.at(-1)[0], south.cuisine);
+  assert.equal(cuisinePreviews(south, 'dosa')[0].dishes.join(), 'Masala Dosa');
+  assert.doesNotMatch(previewSections(cuisinePreviews(south, ''), 2), /<button|<a |data-add/);
 });
 test('the printed menu, the scan card and the code exist', () => {
   const { menuPdf, scanCardPdf, menuQr } = w.Restaurant.branch;
