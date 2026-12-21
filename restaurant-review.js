@@ -1,0 +1,81 @@
+/* Review catalog and same-tab transfer. Demo checkout never writes to the storefront bag. */
+window.RestaurantReview = (() => {
+  const key = 'palace-order-review-bag';
+  const sessionKey = 'palace-owner-review-session';
+  const menuUrl = 'final-pages.html?view=review-menu';
+  const checkoutUrl = 'work/restaurant-ordering-mockups.html?from=website';
+  const demoDishes = [
+    { id: 'butter', name: 'Butter Chicken', description: 'Chicken in a tomato cream sauce.', price: 1695, photo: 'rip/sample-butter-chicken', station: 'Hot kitchen' },
+    { id: 'tandoor', name: 'Tandoori Chicken', description: 'Marinated chicken roasted in the tandoor.', price: 1495, photo: 'rip/tandoori-chicken', station: 'Tandoor' },
+    { id: 'samosa', name: 'Vegetable Samosas', description: 'Two crisp pastries with potato and peas.', price: 550, photo: 'rip/samosa', station: 'Hot kitchen' },
+    { id: 'naan', name: 'Garlic Naan', description: 'Tandoor-baked bread with garlic.', price: 425, photo: 'rip/sample-garlic-naan', station: 'Tandoor' },
+    { id: 'lassi', name: 'Mango Lassi', description: 'Chilled mango and yogurt.', price: 495, photo: 'rip/sample-mango-lassi', station: 'Drinks' }
+  ];
+
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+
+  function passBag(R) {
+    const lines = R.bag.filter(line => line.dishId).map(line => ({
+      name: line.name, photo: line.image, options: line.options || [], quantity: line.quantity, price: line.unit
+    }));
+    if (!lines.length) return false;
+    try {
+      sessionStorage.setItem(key, JSON.stringify({
+        branch: { id: R.branch.id, name: R.branch.name, address: R.address(R.branch) },
+        lines
+      }));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function takeBag() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key));
+      sessionStorage.removeItem(key);
+      if (!Array.isArray(saved?.lines)) return null;
+      const lines = saved.lines.filter(line => typeof line?.name === 'string' && Number.isInteger(line.price)
+        && line.price >= 0 && Number.isInteger(line.quantity) && line.quantity >= 1 && line.quantity <= 99);
+      return lines.length ? { lines, branch: saved.branch } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveOwnerSession(snapshot) {
+    try {
+      if (snapshot) sessionStorage.setItem(sessionKey, JSON.stringify(snapshot));
+      else sessionStorage.removeItem(sessionKey);
+    } catch { /* The standalone review is still available. */ }
+  }
+
+  function readOwnerSession() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+      return Array.isArray(saved?.checkout?.orders) ? saved : null;
+    } catch { return null; }
+  }
+
+  function mount(main) {
+    const R = window.Restaurant;
+    main.innerHTML = `<header class="rp-lead"><p>Ordering review</p><h1>Try a demo order</h1>
+        <p>Choose sample dishes and review checkout, tracking, and the restaurant dashboard. The review uses simulated payments and messages.</p>
+      </header>
+      <div class="rp-tools"><div class="rp-actions">
+        <a class="rp-btn rp-primary" href="${checkoutUrl}&amp;sample=1" data-rpx-pass>Start with a sample bag</a>
+        <a class="rp-btn" href="owner-dashboard.html" data-rpx-pass>Review owner dashboard</a>
+        <a class="rp-btn" href="${checkoutUrl}&amp;view=flow" data-rpx-pass>Review order flow</a>
+        <a class="rp-btn" href="final-pages.html?view=menu" data-rpx-pass>Restaurant menu</a>
+      </div></div>
+      <section class="rp-cols" aria-label="Demo dishes">${demoDishes.map(dish => `<article class="rp-card">
+        <img src="resimages/${dish.photo}.webp" alt="" loading="lazy" width="800" height="800">
+        <p class="rp-kicker">Demo dish</p><h2>${dish.name}</h2><p>${dish.description}</p>
+        <div class="rp-actions"><strong>${escape(R.money(dish.price))}</strong>
+          <a class="rp-btn" href="${checkoutUrl}&amp;dish=${dish.id}" data-rpx-pass>Try ${dish.name}</a>
+        </div>
+      </article>`).join('')}</section>`;
+  }
+
+  return { menuUrl, checkoutUrl, demoDishes, passBag, takeBag, saveOwnerSession, readOwnerSession, mount };
+})();

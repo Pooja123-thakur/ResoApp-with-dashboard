@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Royal India Palace | Ordering mockups</title>
+  <link rel="stylesheet" href="restaurant-ordering-mockups.css?v=owner-alignment">
+  <script src="../restaurant-review.js?v=owner-notifications" defer></script>
+  <script src="restaurant-ordering-mockups.js?v=owner-alignment" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="../index.html">
+        <img src="../resimages/rip/logo.webp" alt="" width="1400" height="1008">
+        <span>Royal India Palace<small>Ordering prototype</small></span>
+      </a>
+      <nav aria-label="Prototype views">
+        <button type="button" data-view="customer" aria-current="page">Customer</button>
+        <a href="../owner-dashboard.html" data-owner-home>Owner dashboard</a>
+        <a href="../owner-dashboard.html?panel=orders#owner-orders" data-owner-home>Order queue</a>
+        <button type="button" data-view="notifications">Notifications</button>
+        <button type="button" data-view="integration">Payment review</button>
+        <button type="button" data-view="flow">Order flow</button>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="prototype-bar">
+      <span>Sample orders · No live payments or messages</span>
+      <div class="row"><a href="../final-pages.html?view=review-menu">Demo menu</a><button type="button" class="quiet" data-action="reset">Reset demo</button></div>
+    </div>
+    <div id="screen" tabindex="-1"></div>
+    <p class="sr-only" id="announcement" role="status"></p>
+  </main>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+</body>
+</html>

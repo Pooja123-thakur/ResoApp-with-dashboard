@@ -1,0 +1,116 @@
+<section id="palace-order-flow" aria-labelledby="palace-flow-title">
+  <h2 id="palace-flow-title">Restaurant order flow</h2>
+  <div class="order-legend" aria-label="Legend">
+    <span>Standard order path</span>
+    <span>Exception and recovery</span>
+  </div>
+
+  <section class="order-stage" aria-labelledby="palace-checkout">
+    <h3 id="palace-checkout">Guest checkout</h3>
+    <div class="order-node"><strong>Your Order bag</strong><span>Choose one restaurant location and pickup or delivery.</span></div>
+    <div class="order-node"><strong>Continue as guest or sign in</strong><span>Collect contact details and fulfillment time or address. Confirm the full total and promised time.</span></div>
+    <div class="order-node order-decision"><strong>Hosted payment</strong><span>The server verifies the result against the order and merchant.</span></div>
+    <div class="order-split">
+      <div class="order-branch">
+        <span class="order-label">Paid or authorized</span>
+        <div class="order-node"><strong>Create one live order</strong><span>Show the order number and send a private tracking link by text or email. Display “Awaiting restaurant acceptance.” Keep the same reference in the owner queue and payment trace.</span></div>
+      </div>
+      <div class="order-branch order-exception">
+        <span class="order-label">Pending or declined</span>
+        <div class="order-node"><strong>Check the existing payment</strong><span>Keep pending payments in verification. For a confirmed decline, keep the bag and offer a retry.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="order-stage" aria-labelledby="palace-restaurant">
+    <h3 id="palace-restaurant">Restaurant acceptance</h3>
+    <div class="order-node"><strong>Queue the order at the selected location</strong><span>Start the acceptance clock and notify the branch. Owners can filter for new orders, kitchen work, handoff, and orders that need attention.</span></div>
+    <div class="order-node order-decision"><strong>Does the location accept in time?</strong><span>Pilot settings · remind staff at 60 seconds and escalate to the on-duty manager at 2 minutes.</span></div>
+    <div class="order-split">
+      <div class="order-branch">
+        <span class="order-label">Accepted</span>
+        <div class="order-node"><strong>Confirm the order</strong><span>Capture the payment if only authorized. Release ASAP orders to the kitchen now and scheduled orders at their planned prep time.</span></div>
+      </div>
+      <div class="order-branch order-exception">
+        <span class="order-label">Rejected or timed out</span>
+        <div class="order-node"><strong>Cancel and notify the guest</strong><span>Release the card hold or refund the charge. Show refund pending until the provider confirms it.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="order-stage" aria-labelledby="palace-fulfillment">
+    <h3 id="palace-fulfillment">Preparation and handoff</h3>
+    <div class="order-node"><strong>Start the prep timer</strong><span>Route items to the location’s stations, such as tandoor, wok, and drinks. Staff assemble and mark the full order ready.</span></div>
+    <div class="order-node order-decision"><strong>Pickup or delivery?</strong><span>The guest follows the same tracking link through handoff.</span></div>
+    <div class="order-split">
+      <div class="order-branch">
+        <span class="order-label">Inside or curbside pickup</span>
+        <div class="order-node"><strong>Ready for pickup → Collected</strong><span>Notify the guest when packed. For curbside, record vehicle and spot at check-in, alert staff, then confirm delivery to the car.</span></div>
+      </div>
+      <div class="order-branch">
+        <span class="order-label">Delivery</span>
+        <div class="order-node"><strong>Out for delivery → Delivered</strong><span>Courier updates confirm pickup and delivery. Notify the guest at dispatch.</span></div>
+      </div>
+    </div>
+    <div class="order-delay order-exception">
+      <span class="order-label">If prep or delivery risks missing the promise</span>
+      <div class="order-node"><strong>Alert the manager and update the guest</strong><span>Record the cause, keep the original promise, and share a revised ETA.</span></div>
+      <div class="order-node order-decision"><strong>Can the order still be fulfilled?</strong></div>
+      <div class="order-split">
+        <div class="order-branch">
+          <span class="order-label">Yes</span>
+          <div class="order-node"><strong>Resume prep or handoff</strong><span>Review a credit, partial refund, or delivery-fee refund under the location’s policy.</span></div>
+        </div>
+        <div class="order-branch">
+          <span class="order-label">No</span>
+          <div class="order-node"><strong>Resolve the exception</strong><span>Offer an approved replacement, or cancel and refund the affected amount. Notify the guest.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</section>
+
+<style>
+  #palace-order-flow {
+    --order-standard: var(--viz-series-1, var(--primary));
+    --order-recovery: var(--viz-series-2, var(--destructive));
+    --order-path: var(--order-standard);
+    color: var(--foreground);
+    padding: 12px 8px;
+  }
+  #palace-order-flow h2 { font-size: 1.4em; }
+  #palace-order-flow h3 { font-size: 1.1em; padding: 10px 0 8px; border-top: 1px solid var(--border); }
+  #palace-order-flow .order-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 16px; }
+  #palace-order-flow .order-legend span { display: inline-flex; align-items: center; gap: 7px; }
+  #palace-order-flow .order-legend span::before { content: ""; width: 18px; border-top: 3px solid var(--order-standard); }
+  #palace-order-flow .order-legend span + span::before { border-top: 3px dashed var(--order-recovery); }
+  #palace-order-flow .order-stage + .order-stage { margin-top: 22px; }
+  #palace-order-flow .order-node {
+    display: grid;
+    gap: 2px;
+    position: relative;
+    padding: 9px 12px;
+    border: 1px solid color-mix(in srgb, var(--order-path) 48%, var(--border));
+    border-inline-start: 3px solid var(--order-path);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--order-path) 8%, var(--background));
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  #palace-order-flow .order-node + .order-node { margin-top: 17px; }
+  #palace-order-flow .order-node + .order-node::before {
+    content: "↓";
+    position: absolute;
+    bottom: 100%;
+    left: calc(50% - .4em);
+    color: var(--order-path);
+    line-height: 17px;
+  }
+  #palace-order-flow .order-decision { background: color-mix(in srgb, var(--order-path) 15%, var(--background)); }
+  #palace-order-flow .order-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #palace-order-flow .order-branch { display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+  #palace-order-flow .order-exception { --order-path: var(--order-recovery); }
+  #palace-order-flow .order-label { display: block; padding: 5px 0; text-align: center; font-weight: 600; }
+  #palace-order-flow .order-label::before { content: "↓ "; color: var(--order-path); }
+  #palace-order-flow .order-delay { padding: 8px 0 0; margin-top: 12px; border-top: 2px dashed var(--order-path); }
+</style>

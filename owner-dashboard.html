@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owner dashboard · Royal India Palace</title>
+<meta name="description" content="Owner dashboard preview for Royal India Palace in Richmond Hill.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="owner-dashboard.css?v=11">
+<script src="restaurant-data.js?v=review-payment"></script>
+<script src="restaurant-review.js?v=owner-notifications" defer></script>
+<script src="owner-dashboard.js?v=9" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="od-app">
+  <aside class="od-side" id="side">
+    <a class="od-brand" href="owner-dashboard.html">
+      <img src="resimages/rip/logo.webp" alt="" width="1400" height="1008">
+      <span>Royal India Palace<small>Owner dashboard</small></span>
+    </a>
+    <p class="od-place">Richmond Hill, NY</p>
+    <nav class="od-nav" aria-label="Owner dashboard" id="nav"></nav>
+    <a class="od-side-link" href="owner-dashboard.html?panel=orders#owner-orders">Open order queue</a>
+  </aside>
+  <div class="od-main">
+    <header class="od-top">
+      <button type="button" class="od-menu" id="menuBtn" aria-expanded="false" aria-controls="side">Menu</button>
+      <div>
+        <p class="od-kicker" id="kicker">Overview</p>
+        <h1 id="title">Owner home</h1>
+      </div>
+      <div class="od-tools">
+        <a class="od-preview" href="index.html">View website</a>
+        <button class="od-alerts" type="button" id="alertsBtn" aria-label="Notifications" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="alertsCount"></span>
+        </button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <section id="ownerSummary" aria-label="Restaurant summary" hidden></section>
+      <div id="ownerContent"></div>
+      <section id="owner-orders" aria-label="Order queue">
+        <iframe id="ownerQueue" title="Order queue and fulfillment" height="760"></iframe>
+      </section>
+    </main>
+  </div>
+</div>
+<dialog id="alertsDialog" aria-labelledby="alertsTitle"></dialog>
+<p class="sr-only" id="live" role="status"></p>
+</body>
+</html>
