@@ -12,6 +12,7 @@
   const sidebar = document.querySelector('#ownerSidebar');
   const suite = window.OwnerSuite;
   const nav = document.querySelector('#ownerNav');
+  const acceptButton0 = document.querySelector('#acceptingBtn');
   const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   for (const slot of document.querySelectorAll('[data-icon]')) slot.innerHTML = overviewUI.icon(slot.dataset.icon);
   const live = document.querySelector('#live');
@@ -27,6 +28,45 @@
   const attentionBoard = queueUrl('&status=attention');
   const localFile = location.protocol === 'file:';
   const queueOrigin = localFile ? '*' : location.origin;
+  /* Orders paid in guest checkout (order-flow.html) wait in an inbox until the restaurant queue opens. */
+  const INBOX = 'palace-restaurant-inbox';
+  function takeInbox() {
+    let incoming = [];
+    try { incoming = JSON.parse(localStorage.getItem(INBOX) || '[]'); } catch { incoming = []; }
+    if (!Array.isArray(incoming) || !incoming.length || !window.RestaurantReview) return false;
+    try { localStorage.removeItem(INBOX); } catch { /* Read again next time. */ }
+    const saved = window.RestaurantReview.readOwnerSession() || { checkout: { orders: [], feed: [], sampleShiftLoaded: true } };
+    const checkout = saved.checkout;
+    checkout.feed = Array.isArray(checkout.feed) ? checkout.feed : [];
+    const now = Number(checkout.now) || 0;
+    checkout.extraDishes = Array.isArray(checkout.extraDishes) ? checkout.extraDishes : [];
+    const stationNames = ['Tandoor', 'Curry', 'Wok', 'Appetizers', 'Packing'];
+    for (const raw of incoming) for (const dish of Array.isArray(raw?.dishes) ? raw.dishes : []) {
+      if (!dish || !/^web-[a-z0-9-]{1,80}$/.test(dish.id) || checkout.extraDishes.some(item => item.id === dish.id)) continue;
+      checkout.extraDishes.push({
+        id: dish.id, name: String(dish.name || 'Menu item').slice(0, 90), description: '', price: Number.isInteger(dish.price) && dish.price >= 0 && dish.price < 100000 ? dish.price : 0,
+        photo: /^[a-z0-9/_-]{0,120}$/i.test(dish.photo || '') ? dish.photo || '' : '', station: 'Kitchen', kds: stationNames.includes(dish.kds) ? dish.kds : 'Packing', extra: true
+      });
+    }
+    const known = new Set([...(window.RestaurantReview.demoDishes || []), ...checkout.extraDishes].map(dish => dish.id));
+    let added = 0;
+    for (const raw of incoming) {
+      if (!raw || typeof raw.id !== 'string' || !/^(?:RH|WEB)-\d{3,6}$/.test(raw.id) || checkout.orders.some(order => order.id === raw.id)) continue;
+      const items = Object.fromEntries(Object.entries(raw.items || {}).filter(([id, qty]) => known.has(id) && Number.isInteger(qty) && qty > 0));
+      const eta = now + Math.max(10, Math.min(240, Number(raw.etaMinutes) || 25));
+      checkout.orders.unshift({
+        id: raw.id, branchId: raw.branchId === 'astoria' ? 'astoria' : 'richmond', method: ['pickup', 'curbside', 'delivery'].includes(raw.method) ? raw.method : 'pickup',
+        payment: raw.payment === 'Pay at pickup' ? 'Pay at pickup' : 'Paid', status: 'received', name: String(raw.name || 'Guest'), phone: String(raw.phone || ''),
+        channel: raw.channel === 'Email' ? 'Email' : 'SMS', address: String(raw.address || ''), vehicle: raw.vehicle || {}, items, spice: String(raw.spice || 'Medium'),
+        cost: raw.cost, eta, promise: eta, createdAt: now, releaseAt: Number.isFinite(raw.scheduledMinutes) ? now + raw.scheduledMinutes : null, events: ['Website order']
+      });
+      checkout.feed.unshift({ audience: 'Staff', title: 'New website order · acceptance timer started', detail: raw.id + ' · ' + (raw.payment || 'Paid'), at: now, orderId: raw.id });
+      added++;
+    }
+    if (added) window.RestaurantReview.saveOwnerSession(saved);
+    return added > 0;
+  }
+  takeInbox();
   let orderSession = window.RestaurantReview?.readOwnerSession()?.checkout;
   const data = window.RestaurantData || {};
   const branch = (data.branches || [])[0] || { name: 'Richmond Hill' };
@@ -43,13 +83,13 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const pages = [
     ['overview','Overview'], ['orders','Live orders'], ['kitchen','Kitchen display'], ['reservations','Reservations'],
-    ['events','Catering & events'], ['venues','Venue availability'], ['offers','Create offer'], ['menu','Menu catalog'],
-    ['website','Website Template Builder'], ['branding','Theme & Branding'], ['site-settings','Pages, languages & domains'], ['app','App readiness'],
+    ['events','Catering & events'], ['venues','Event spaces'], ['offers','Create offer'], ['menu','Menu catalog'],
+    ['website','Website builder'], ['branding','Theme & Branding'], ['site-settings','Pages, languages & domains'], ['app','Mobile app'],
     ['customers','Customer Management'], ['loyalty','Loyalty & Rewards'], ['gifts','Gift Cards & Meal Plans'], ['reviews','Reviews & complaints'],
-    ['marketing','Marketing Campaigns'], ['social','Social Media Calendar'], ['reports','Reports'], ['finance','Payments & reconciliation'],
-    ['locations','Locations'], ['team','Team & permissions'], ['integrations','Integrations'],
-    ['setup','Restaurant setup'], ['settings','Business settings'], ['agents','Agents & automation'],
-    ['platform','Platform administration'], ['help','Help & support']
+    ['marketing','Marketing Campaigns'], ['festivals','Festival planner'], ['social','Social Media Calendar'], ['reports','Reports'], ['finance','Payments & reconciliation'],
+    ['locations','Locations & hours'], ['team','Team & permissions'], ['integrations','Integrations'],
+    ['setup','Restaurant setup'], ['settings','Business settings'], ['agents','Automations'],
+    ['platform','Account & billing'], ['help','Help & support']
   ];
   const clock = value => {
     if (!Number.isFinite(value)) return '';
@@ -75,9 +115,9 @@
       if (raw.status === 'out') continue;
       if (raw.readyAt != null || raw.kdsPacking) { counts.Packing = (counts.Packing || 0) + 1; continue; }
       if (!raw.ticketReleased) continue;
-      for (const dish of window.RestaurantReview?.demoDishes || []) {
+      for (const dish of [...(window.RestaurantReview?.demoDishes || []), ...(orderSession?.extraDishes || [])]) {
         if (!raw.items[dish.id]) continue;
-        const station = {butter:'Curry',samosa:'Appetizers',tandoor:'Tandoor',naan:'Tandoor',noodles:'Wok',paneer:'Wok'}[dish.id] || 'Packing';
+        const station = dish.kds || {butter:'Curry',tikka:'Curry',samosa:'Appetizers',panipuri:'Appetizers',tikki:'Appetizers',tandoor:'Tandoor',naan:'Tandoor',noodles:'Wok',paneer:'Wok'}[dish.id] || 'Packing';
         counts[station] = (counts[station] || 0) + raw.items[dish.id];
       }
     }
@@ -138,7 +178,7 @@
     openInquiries().length && { href:pageUrl('events'), label:`${openInquiries().length} event inquiries`, detail:'Follow up', icon:'people' },
     state.unavailable.length && { href:pageUrl('menu')+'&availability=sold-out', label:`${state.unavailable.length} sold out`, detail:'Review availability', icon:'box' },
     ...orderAlerts().slice(0, 3)
-  ].filter(Boolean);
+  ].filter(item => item && allowedHref(item.href));
   const notificationItems = items => items.map(item => `<li><a href="${esc(item.href)}">${overviewUI.icon(item.icon || 'bell')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${overviewUI.icon('next')}</a></li>`).join('');
   const isPaused = () => state.orderPause;
   function head(title) {
@@ -148,20 +188,115 @@
 
   const navGroups = [
     ['cart','Orders & Operations',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & Curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled Orders',queueUrl('&queue=scheduled')],['Exceptions & Refunds',attentionBoard]]],
-    ['food','Menu & Catalog',[['Menu Items',pageUrl('menu')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Modifiers & Add-ons',pageUrl('menu')+'&item=butter-chicken&section=modifiers'],['Dietary & Allergens',pageUrl('menu')+'&item=butter-chicken&section=dietary'],['Nutrition Information',pageUrl('menu')+'&item=butter-chicken&section=nutrition'],['Multilingual Content',pageUrl('menu')+'&item=butter-chicken&section=translations'],['Import / Export',pageUrl('setup')]]],
+    ['food','Menu & Catalog',[['Menu Items',pageUrl('menu')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Modifiers & Add-ons',pageUrl('menu')+'&item=butter-chicken&section=modifiers'],['Dietary & Allergens',pageUrl('menu')+'&item=butter-chicken&section=dietary'],['Nutrition Information',pageUrl('menu')+'&item=butter-chicken&section=nutrition'],['Multilingual Content',pageUrl('menu')+'&item=butter-chicken&section=translations'],['Import / Export',pageUrl('setup')+'&view=import']]],
     ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Table Management',pageUrl('reservations')+'&view=tables'],['Waitlist',pageUrl('reservations')+'&view=waitlist'],['Reservation Settings',pageUrl('reservations')+'&view=settings']]],
-    ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Packages & Menus',pageUrl('events')+'&view=packages'],['Event Calendar',pageUrl('events')+'&view=calendar'],['Venue availability',pageUrl('venues')]]],
-    ['people','Customers & Loyalty',[['Customer Management',pageUrl('customers')],['Loyalty Program',pageUrl('loyalty')],['Promotions & Offers',pageUrl('offers')],['Gift Cards & Meal Plans',pageUrl('gifts')],['Membership Tiers',pageUrl('loyalty')+'&view=tiers'],['Reviews & Complaints',pageUrl('reviews')]]],
-    ['megaphone','Marketing',[['Marketing Campaigns',pageUrl('marketing')],['Automations & Journeys',pageUrl('marketing')+'&view=automations'],['Audience & Segments',pageUrl('customers')],['Social Media Calendar',pageUrl('social')]]],
+    ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Packages & Menus',pageUrl('events')+'&view=packages'],['Event Calendar',pageUrl('events')+'&view=calendar'],['Event spaces',pageUrl('venues')]]],
     ['monitor','Website & App',[['Website Builder',pageUrl('website')],['Theme & Branding',pageUrl('branding')],['Pages & Content',pageUrl('site-settings')],['SEO & Meta',pageUrl('site-settings')+'&view=seo'],['Domain & Hosting',pageUrl('site-settings')+'&view=domains'],['Languages',pageUrl('site-settings')+'&view=languages'],['Mobile App',pageUrl('app')]]],
+    ['people','Customers & Loyalty',[['Customer Management',pageUrl('customers')],['Loyalty Program',pageUrl('loyalty')],['Promotions & Offers',pageUrl('offers')],['Gift Cards & Meal Plans',pageUrl('gifts')],['Membership Tiers',pageUrl('loyalty')+'&view=tiers'],['Reviews & Complaints',pageUrl('reviews')]]],
+    ['megaphone','Marketing',[['Marketing Campaigns',pageUrl('marketing')],['Automations & Journeys',pageUrl('marketing')+'&view=automations'],['Audience & Segments',pageUrl('customers')],['Festival Planner',pageUrl('festivals')],['Social Media Calendar',pageUrl('social')]]],
     ['report','Reports & Finance',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders'],['Menu Performance',pageUrl('reports')+'&view=menu'],['Customer Reports',pageUrl('reports')+'&view=customers'],['Tax & Payouts',pageUrl('finance')+'&view=settlements'],['Payments & Reconciliation',pageUrl('finance')]]],
     ['building','Locations & Team',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')]]],
-    ['link','Integrations',[['Connection health',pageUrl('integrations')],['Agents & automation',pageUrl('agents')]]],
-    ['gear','Settings',[['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Platform access',pageUrl('platform')]]]
+    ['link','Integrations',[['Connected apps',pageUrl('integrations')],['Automations',pageUrl('agents')]]],
+    ['gear','Settings',[['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Account & billing',pageUrl('platform')]]]
   ];
+
+  /* Role workspaces: one shell and theme for everyone; each role sees only the modules for its job. */
+  const stationUrl = name => pageUrl('kitchen') + (name ? '&station=' + encodeURIComponent(name) : '');
+  const roles = {
+    owner:{ short:'Owner', label:'Owner', person:'Raj Patel', initials:'RP', title:'Restaurant OS', subtitle:'Owner workspace', home:pageUrl('overview'), homeLabel:'Overview', pages:null, ordering:true, assistant:true,
+      mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
+    manager:{ short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
+      pages:['overview','orders','kitchen','menu','reservations','events','venues','customers','reviews','offers','festivals','reports','locations','team','help'],
+      nav:[
+        ['home','Overview',pageUrl('overview')],
+        ['cart','Orders & Operations',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & Curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled Orders',queueUrl('&queue=scheduled')],['Exceptions & Refunds',attentionBoard]]],
+        ['food','Menu',[['Menu Items',pageUrl('menu')],['Sold-out items',pageUrl('menu')+'&availability=sold-out']]],
+        ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Table Management',pageUrl('reservations')+'&view=tables'],['Waitlist',pageUrl('reservations')+'&view=waitlist']]],
+        ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Event Calendar',pageUrl('events')+'&view=calendar'],['Event spaces',pageUrl('venues')]]],
+        ['people','Guests',[['Customers',pageUrl('customers')],['Reviews & Complaints',pageUrl('reviews')],['Offers',pageUrl('offers')],['Festival Planner',pageUrl('festivals')]]],
+        ['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]],
+        ['building','Team & Hours',[['Team schedule',pageUrl('team')+'&view=schedule'],['Locations & hours',pageUrl('locations')]]]
+      ],
+      mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
+    kitchen:{ short:'Kitchen', label:'Kitchen staff', person:'Suresh Kumar', initials:'SK', title:'Kitchen Display', subtitle:'Kitchen workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display',
+      pages:['kitchen','menu','help'],
+      nav:[['monitor','All stations',stationUrl('')],['heat','Tandoor',stationUrl('Tandoor')],['cloche','Curry',stationUrl('Curry')],['bowl','Wok',stationUrl('Wok')],['food','Appetizers',stationUrl('Appetizers')],['box','Packing',stationUrl('Packing')],['warning','Sold-out items',pageUrl('menu')+'&availability=sold-out']],
+      mobile:[['Queue',stationUrl(''),'monitor'],['Packing',stationUrl('Packing'),'box']] },
+    runner:{ short:'Runner', label:'Counter & curbside runner', person:'Kevin Brooks', initials:'KB', title:'Pickup & Curbside', subtitle:'Runner workspace', home:queueUrl('&queue=curbside'), homeLabel:'Pickup & curbside',
+      pages:['orders','help'],
+      nav:[['car','Pickup & Curbside',queueUrl('&queue=curbside')],['clock','Scheduled pickups',queueUrl('&queue=scheduled')]],
+      mobile:[['Handoff',queueUrl('&queue=curbside'),'car'],['Scheduled',queueUrl('&queue=scheduled'),'clock']] },
+    dispatcher:{ short:'Dispatcher', label:'Dispatcher', person:'Fatima Ali', initials:'FA', title:'Delivery', subtitle:'Dispatch workspace', home:queueUrl('&queue=delivery'), homeLabel:'Delivery',
+      pages:['orders','help'],
+      nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['warning','Delivery exceptions',attentionBoard]],
+      mobile:[['Delivery',queueUrl('&queue=delivery'),'truck'],['Exceptions',attentionBoard,'warning']] },
+    finance:{ short:'Finance', label:'Finance', person:'Anita Desai', initials:'AD', title:'Finance', subtitle:'Finance workspace', home:pageUrl('finance'), homeLabel:'Payments',
+      pages:['finance','reports','orders','help'],
+      nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['warning','Exceptions & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
+      mobile:[['Payments',pageUrl('finance'),'card'],['Refunds',attentionBoard,'warning']] }
+  };
+  const ROLE_KEY = 'palace-role';
+  let roleId = 'owner';
+  try { const saved = localStorage.getItem(ROLE_KEY); if (Object.hasOwn(roles, saved)) roleId = saved; } catch { /* Owner preview. */ }
+  {
+    const startUrl = new URL(location.href);
+    const requested = startUrl.searchParams.get('role');
+    if (requested !== null) {
+      if (Object.hasOwn(roles, requested)) {
+        roleId = requested;
+        try { localStorage.setItem(ROLE_KEY, roleId); } catch { /* Role applies to this page. */ }
+      }
+      startUrl.searchParams.delete('role');
+      const target = startUrl.searchParams.has('page') || startUrl.searchParams.has('panel') ? startUrl : new URL(roles[roleId].home, location.href);
+      history.replaceState(null, '', target.href);
+    } else if (!startUrl.searchParams.has('page') && !startUrl.searchParams.has('panel') && roleId !== 'owner') {
+      history.replaceState(null, '', new URL(roles[roleId].home, location.href).href);
+    }
+  }
+  const role = roles[roleId];
+  document.documentElement.dataset.role = roleId;
+  const allowedPage = id => !role.pages || role.pages.includes(id);
+  const allowedHref = href => {
+    const url = new URL(href, location.href);
+    if (url.pathname !== location.pathname) return true;
+    return allowedPage(url.searchParams.get('panel') === 'orders' ? 'orders' : url.searchParams.get('page') || 'overview');
+  };
   const navLink = (label, href, glyph = '') => `<a href="${esc(href)}">${glyph ? overviewUI.icon(glyph) : ''}<span>${esc(label)}</span></a>`;
-  nav.innerHTML = navLink('Overview',pageUrl('overview'),'home') + navGroups.map(([glyph,label,links],i)=>
-    `<details${i===0?' open':''}><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`).join('');
+  const navGroup = ([glyph,label,links],i) =>
+    `<details${i===0?' open':''}><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`;
+  nav.innerHTML = role.nav
+    ? role.nav.map((entry,i)=>Array.isArray(entry[2]) ? navGroup(entry,i) : navLink(entry[1],entry[2],entry[0])).join('')
+    : navLink('Overview',pageUrl('overview'),'home') + navGroups.map(navGroup).join('');
+  nav.classList.toggle('od-nav-flat', Boolean(role.nav) && role.nav.every(entry=>!Array.isArray(entry[2])));
+  {
+    const brand = document.querySelector('.od-brand');
+    brand.href = role.home;
+    brand.querySelector('strong').textContent = role.title;
+    brand.querySelector('small').textContent = role.subtitle;
+    document.querySelector('.od-identity').href = role.home;
+    document.querySelector('#scopeRole').textContent = role.short;
+    document.querySelector('#scopeBranch').textContent = branchName();
+    const account = document.querySelector('.od-account');
+    account.querySelector('summary').setAttribute('aria-label', role.label + ' account');
+    account.querySelector('summary span').textContent = role.initials;
+    const ownerLinks = !role.pages ? `<a href="owner-dashboard.html?page=settings">Business settings</a><a href="owner-dashboard.html?page=team">Team &amp; permissions</a>` : '';
+    account.querySelector('div').innerHTML = `<p class="od-account-who"><strong>${esc(role.person)}</strong><small>${esc(role.label)}</small></p>
+      <a href="index.html">View website</a>${ownerLinks}<a href="owner-dashboard.html?page=help">Help &amp; support</a>
+      <p class="od-account-head">Switch role <small>(demo)</small></p>
+      <div class="od-role-list">${Object.entries(roles).map(([id,item])=>`<button type="button" data-switch-role="${id}" aria-pressed="${id===roleId}">${esc(item.label)}</button>`).join('')}</div>`;
+    acceptButton0.hidden = !role.ordering;
+    document.querySelector('#assistantBtn').hidden = !role.assistant;
+    document.querySelector('#viewSite').hidden = Boolean(role.pages) && !role.ordering;
+    const mobileNav = document.querySelector('.od-mobile-nav');
+    mobileNav.querySelectorAll('a').forEach(link=>link.remove());
+    mobileNav.insertAdjacentHTML('afterbegin', role.mobile.map(([label,href,glyph])=>`<a href="${esc(href)}">${overviewUI.icon(glyph)}${esc(label)}</a>`).join(''));
+  }
+  document.addEventListener('click', event => {
+    const button = event.target.closest('[data-switch-role]');
+    if (!button || !Object.hasOwn(roles, button.dataset.switchRole)) return;
+    try { localStorage.setItem(ROLE_KEY, button.dataset.switchRole); } catch { /* The URL carries the role. */ }
+    location.href = 'owner-dashboard.html?role=' + encodeURIComponent(button.dataset.switchRole);
+  });
 
   let proposal = null;
   let promptText = '';
@@ -172,7 +307,7 @@
   function overview() {
     const fmt = value => clock((Number(value?.slice(0,2)) - 18)*60 + Number(value?.slice(3)));
     return overviewUI.render({
-      branchId, branchName:branchName(), orders:activeOrders(), alerts:actionsNeeded(),
+      branchId, branchName:branchName(), person:role.person, orders:activeOrders(), alerts:actionsNeeded(), festivalTicks:id=>(state.suite?.festivals?.ticks?.[id]||[]).length,
       sampleMode:!orderSession?.orders.some(order=>!order.id.startsWith('SHIFT-')),
       stages:stations(), locations, filter, range, pending:callbacks().length, eventCount:openInquiries().length,
       openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
@@ -199,6 +334,7 @@
     return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   }
 
+  const F_label = fest => window.PalaceFestivals.label(fest, { weekday: 'short' });
   function suggest(prompt) {
     const text = prompt.toLowerCase();
     if (/\bbiryanis?\b/.test(text) && /\b(increase|raise|add)\b/.test(text)) {
@@ -232,6 +368,9 @@
       return { kind: 'draft', page: 'events', draft: { kind: 'events', title: /new year/.test(text) ? 'New Year’s Eve at the Palace' : 'Restaurant event or inquiry', type: /cater/.test(text) ? 'Catering' : 'Public event', notes: 'Add the date, guest count, menu, venue or package, and quote.' }, message: 'Review an event draft. Complete the missing details before publishing or confirming.' };
     }
     if (/\b(campaign|marketing|newsletter|social)\b/.test(text)) {
+      // A festival campaign takes its words from the festival calendar the website shows.
+      const fest = window.PalaceFestivals?.upcoming().find(item => text.includes(item.name.toLowerCase()));
+      if (fest) return { kind: 'draft', page: 'marketing', draft: { kind: 'marketing', title: `${fest.name} at Royal India Palace`, channel: /sms|text/.test(text) ? 'SMS' : 'Email', audience: 'Guests who opted in', copy: `${fest.greet}! ${fest.line} ${fest.cta[0]} on our website.` }, message: `Review this ${fest.name} campaign draft. Send it about ${fest.lead >= 10 ? 'three weeks' : 'ten days'} before ${F_label(fest)}.` };
       return { kind: 'draft', page: 'marketing', draft: { kind: 'marketing', title: 'Restaurant update', channel: /sms|text/.test(text) ? 'SMS' : 'Email', audience: 'Guests who opted in', copy: 'Make plans at Royal India Palace. Explore the menu and upcoming events.' }, message: 'Review a sample campaign draft.' };
     }
     if (/kitchen|preparation times/.test(text)) {
@@ -257,6 +396,71 @@
       message: 'Try changing tomorrow’s hours, increasing biryani prices, drafting a family meal offer, or checking orders.'
     };
   }
+
+  /* ---------- What the assistant can just do ----------
+     Like MenuAssist on the website, the assistant moves the user around and works the controls. Opening a page happens
+     straight away; anything that changes the restaurant still asks first (pause ordering opens its confirm, drafts and
+     price changes go through the proposal below). Only pages this role may see are offered. */
+  const SYNONYMS = [
+    [/\b(kds|kitchen|tickets?|stations?)\b/, 'kitchen display'], [/\b(86|eighty.?six|sold.?out|out of stock|unavailable)\b/, 'sold-out items'],
+    [/\b(live orders?|order board|orders? queue)\b/, 'live orders'], [/\b(late|overdue|problems?|exceptions?|refunds?)\b/, 'exceptions'],
+    [/\b(curbside|arriv(?:ed|als?)|handoff)\b/, 'pickup & curbside'], [/\b(drivers?|couriers?|dispatch)\b/, 'delivery'],
+    [/\b(bookings?|tables?)\b/, 'reservations'], [/\bwait ?list\b/, 'waitlist'], [/\b(banquets?|halls?|parties)\b/, 'catering'],
+    [/\b(colou?rs?|theme|branding|logo)\b/, 'theme & branding'], [/\b(website|site builder|homepage)\b/, 'website builder'],
+    [/\b(payouts?|tax(?:es)?)\b/, 'tax & payouts'], [/\b(reconcil\w*|payments?)\b/, 'payments'], [/\b(sales|revenue)\b/, 'sales reports'],
+    [/\b(staff|schedule|shifts?)\b/, 'team'], [/\b(hours|locations?)\b/, 'locations'], [/\b(guests?|crm)\b/, 'customer'],
+    [/\b(coupons?|promos?|deals?)\b/, 'offers'], [/\b(emails?|sms|campaigns?)\b/, 'marketing campaigns'], [/\b(dashboard|home|overview)\b/, 'overview']
+  ];
+  // Everything in this role's sidebar, plus a few places people ask for by name that live inside other pages.
+  const navTargets = () => [...[...document.querySelectorAll('#ownerNav a')].map(a => ({ label: a.textContent.trim(), href: a.getAttribute('href') })),
+    { label: 'Sold-out items', href: pageUrl('menu') + '&availability=sold-out' }, { label: 'Overview', href: pageUrl('overview') },
+    { label: 'Festival planner', href: pageUrl('festivals') }, { label: 'Help & support', href: pageUrl('help') }]
+    .filter((item, i, all) => item.href && allowedHref(item.href) && all.findIndex(other => other.href === item.href) === i);
+  function findPage(text) {
+    const words = text.replace(/[^a-z0-9& -]/g, ' ').replace(/\b(please|can you|could you|i want to|i'd like to|open|go|to|take me|show( me)?|view|see|the|my|our|page|screen|tab|list|all|for|on)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!words) return null;
+    const targets = navTargets(), plain = label => label.toLowerCase();
+    const exact = targets.find(item => plain(item.label) === words) || targets.find(item => plain(item.label).includes(words));
+    if (exact) return exact;
+    const alias = SYNONYMS.find(([match]) => match.test(text))?.[1];
+    if (alias) { const hit = targets.find(item => plain(item.label).includes(alias)); if (hit) return hit; }
+    const list = words.split(' ').filter(word => word.length > 2);
+    const scored = targets.map(item => ({ item, score: list.filter(word => plain(item.label).includes(word.replace(/s$/, ''))).length })).sort((a, b) => b.score - a.score);
+    return scored[0]?.score ? scored[0].item : null;
+  }
+  function brief() {
+    const needed = actionsNeeded(), fest = window.PalaceFestivals?.upcoming()[0];
+    const days = fest ? window.PalaceFestivals.daysUntil(fest.date) : 0;
+    return { page: 'overview', message: `Here’s ${branchName()} right now.`, rows: [
+      `${activeOrders().length} orders in progress${waiting().length ? ` · ${waiting().length} waiting for you to accept` : ''}`,
+      ...(needed.length ? needed.slice(0, 4).map(item => item.label + ' · ' + item.detail) : ['Nothing needs your attention. You’re all caught up.']),
+      state.orderPause ? 'Online ordering is paused.' : 'Online ordering is open.',
+      ...(fest && allowedPage('festivals') ? [`${fest.name} ${days <= 0 ? 'is today' : days === 1 ? 'is tomorrow' : `is in ${days} days`} · ${fest.plan.lift}`] : [])
+    ] };
+  }
+  function runCommand(request) {
+    const text = request.toLowerCase().trim();
+    if (!text) return false;
+    const go = (href, label) => { say('Opening ' + label + '…'); assistantDialog.open && assistantDialog.close(); location.href = href; return true; };
+    if (/^(?:daily )?brief\b|what needs (?:my )?attention|how are we doing|what'?s (?:going on|happening)|summar(?:y|ise|ize)|catch me up/.test(text)) {
+      promptText = request; proposal = brief(); openAssistant('', '#assistantResult'); return true;
+    }
+    if (role.ordering && /\b(pause|stop|resume|restart|turn (?:off|on)|start)\b.*\b(ordering|online orders?|orders|delivery)\b|\bbusy mode\b/.test(text)) { openOrdering(); return true; }
+    const orderId = text.match(/\b(?:rh|web)-?\d{3,6}\b/);
+    if (orderId) { openSearch(orderId[0].toUpperCase().replace(/^(RH|WEB)-?/, '$1-')); return true; }
+    const making = /^(?:create|draft|make|write|change|increase|raise|lower|add|set|update|send|reply)\b/.test(text);
+    const F = window.PalaceFestivals;
+    if (F && !making && allowedPage('festivals')) {
+      const fest = F.upcoming().find(item => text.includes(item.name.toLowerCase().split(/[ (&]/)[0].replace(/’s$/, '')));
+      if (fest || /\bfestivals?\b|\bholidays?\b|\bnext (?:big )?(?:day|event)\b/.test(text)) return go(pageUrl('festivals') + (fest ? '&fest=' + fest.id : ''), fest ? fest.name + ' plan' : 'the festival planner');
+    }
+    if (!making && (/^(?:open|go to|show|take me to|view|see|find)\b|\b(page|screen)\b/.test(text) || text.split(' ').length <= 3)) {
+      const hit = findPage(text);
+      if (hit && allowedHref(hit.href)) return go(hit.href, hit.label);
+    }
+    return false;
+  }
+  window.OwnerAssistant = Object.freeze({ open: prompt => openAssistant(prompt || ''), run: runCommand });
 
   function assistantPanel() {
     const prompts = ['Change tomorrow’s opening hours to 12 PM to 9 PM', 'Increase all biryani prices by $1', 'Create a weekend family meal offer', 'Show orders needing attention'];
@@ -812,7 +1016,7 @@
       const orders = target.searchParams.get('panel') === 'orders';
       const itemSection = params.get('section');
       const sectionLink = target.searchParams.get('section');
-      const sectionMatch = ['view','setting'].every(key => (params.get(key)||'') === (target.searchParams.get(key)||''));
+      const sectionMatch = ['view','setting','station','availability'].every(key => (params.get(key)||'') === (target.searchParams.get(key)||''));
       const selected = orders ? id === 'orders' &&
         (link.closest('.od-mobile-nav') || ['status','queue'].every(key => (params.get(key) || '') === (target.searchParams.get(key) || '')))
         : target.searchParams.get('page') === id && sectionMatch && (sectionLink||'') === (itemSection||'');
@@ -828,8 +1032,10 @@
 
   function renderOverview() {
     const show = page() === 'overview';
-    main.hidden = !show;
-    if (show) main.innerHTML = overview();
+    if (allowedPage(page())) {
+      main.hidden = !show;
+      if (show) main.innerHTML = overview();
+    }
     const count = actionsNeeded().length;
     alertsCount.textContent = count;
     alertsCount.hidden = !count;
@@ -848,7 +1054,7 @@
     workspace.hidden = ['overview','orders','kitchen'].includes(id);
     workspace.classList.toggle('os-clean',['menu','reservations'].includes(id)||suite.has(id));
     if (!suite.has(id)) suite.leave();
-    if (id === 'overview') document.title = 'Owner dashboard · Royal India Palace';
+    if (id === 'overview') document.title = (roleId === 'owner' ? 'Owner dashboard' : role.subtitle) + ' · Royal India Palace';
     if (id === 'orders' || id === 'kitchen') {
       const params = paramsNow();
       document.querySelector('#orderWorkspaceTitle').textContent = id === 'kitchen' ? 'Kitchen Display (KDS)' : params.get('status') === 'attention' ? 'Exceptions & Refunds'
@@ -863,7 +1069,22 @@
     updateAssistantBar();
   }
 
+  function renderDenied() {
+    renderOverview();
+    queueSection.hidden = true;
+    workspace.hidden = true;
+    suite.leave();
+    main.hidden = false;
+    main.innerHTML = `<section class="od-denied" aria-labelledby="deniedTitle">${overviewUI.icon('warning')}
+      <h1 id="deniedTitle" tabindex="-1">This area isn’t part of your workspace</h1>
+      <p>You’re signed in as <strong>${esc(role.label)}</strong>. Ask the owner to change your access in Team &amp; Permissions if you need it.</p>
+      <a class="btn brass" href="${esc(role.home)}">Go to ${esc(role.homeLabel)}</a></section>`;
+    document.title = 'No access · Royal India Palace';
+    highlightModule();
+  }
+
   function render() {
+    if (!allowedPage(page())) return renderDenied();
     renderOverview();
     renderWorkspace();
   }
@@ -882,7 +1103,7 @@
   function revealQueue(params, focus = true) {
     if (!queueReady) { pendingQueue = params; return; }
     queueFrame.contentWindow.postMessage({
-      type:'palace-open-queue', status:params.get('status'), queue:params.get('page') === 'kitchen' ? 'kds' : params.get('queue'), order:params.get('order'), branch:branchId
+      type:'palace-open-queue', status:params.get('status'), queue:params.get('page') === 'kitchen' ? 'kds' : params.get('queue'), station:params.get('station'), order:params.get('order'), branch:branchId
     }, queueOrigin);
     if (focus) document.querySelector('#orderWorkspaceTitle').focus();
   }
@@ -892,6 +1113,7 @@
     save();
     branchId = id;
     scopePicker.value = id;
+    document.querySelector('#scopeBranch').textContent = scopes[id];
     try { localStorage.setItem(KEY + '-location', id); } catch { /* Scope applies until reload. */ }
     state = load();
     orders = orderRows(orderSession);
@@ -929,6 +1151,7 @@
     render();
     window.scrollTo(0,0);
     if (ordersLink || module === 'kitchen') revealQueue(url.searchParams);
+    else if (!allowedPage(page())) document.querySelector('#deniedTitle')?.focus({preventScroll:true});
     else if (module === 'overview') document.querySelector('#main').focus({preventScroll:true});
     else if (module === 'menu' && url.searchParams.has('section')) {
       const section = url.searchParams.get('section');
@@ -990,7 +1213,7 @@
     ['Increase all biryani prices by $1','Increase all biryani prices by $1','report'],
     ['Show orders needing attention','Show orders needing attention','menu']
   ];
-  assistantBar.innerHTML = `<button class="od-assistant-open" type="button" data-ask>${overviewUI.icon('spark')} AI Assistant</button>
+  assistantBar.innerHTML = `<button class="od-assistant-open" type="button" data-ask>${overviewUI.icon('spark')}<span><b>Ask AI</b><small>Opens pages, does the work</small></span></button>
     <form id="assistantBarForm" class="od-assistant-prompt"><label class="sr-only" for="assistantBarInput">Ask the assistant</label><input type="text" id="assistantBarInput" name="prompt" maxlength="400" placeholder="Ask me to help with your restaurant…"></form>
     ${promptExamples.map(([label,prompt,glyph])=>`<button class="od-assistant-example" type="button" data-start-prompt="${esc(prompt)}">${overviewUI.icon(glyph)}${label}</button>`).join('')}
     <button class="od-assistant-send" type="submit" form="assistantBarForm" aria-label="Send assistant request">${overviewUI.icon('send')}</button>`;
@@ -1033,6 +1256,8 @@
       }
     });
   }
+  document.querySelector('#assistantBtn').addEventListener('click', () => openAssistant(''));
+  document.querySelector('#mobileAsk')?.addEventListener('click', () => openAssistant(''));
   function openAssistant(prompt, focus = '#assistantPrompt') {
     if (prompt) { promptText = prompt; proposal = null; }
     assistantDialog.innerHTML = `<div class="section-head"><span class="chip">${esc(branchName())} · Guided preview</span>${close()}</div>${assistantPanel()}`;
@@ -1041,12 +1266,22 @@
   }
   assistantBar.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (button?.type === 'button') openAssistant(button.dataset.startPrompt);
+    if (button?.type !== 'button') return;
+    if (button.dataset.startPrompt && runCommand(button.dataset.startPrompt)) return;
+    if (role.assistant) openAssistant(button.dataset.startPrompt); else document.querySelector('#assistantBarInput')?.focus();
   });
   assistantBar.addEventListener('submit', event => {
     event.preventDefault();
     const input = document.querySelector('#assistantBarInput');
     const request = input.value.trim();
+    if (request && runCommand(request)) { input.value = ''; return; }
+    if (request && !role.assistant) {
+      // Staff workspaces: the assistant finds pages and does the controls this role has. Say so, and show where it can go.
+      promptText = request; input.value = '';
+      proposal = { message: `I can’t do that from the ${role.title} workspace. I can open any of these for you:`, rows: navTargets().map(item => item.label) };
+      openAssistant('', '#assistantResult');
+      return;
+    }
     if (request) {
       promptText = request;
       proposal = suggest(request);
@@ -1058,6 +1293,7 @@
     if (event.target.id !== 'assistantForm') return;
     event.preventDefault();
     promptText = new FormData(event.target).get('prompt').trim();
+    if (runCommand(promptText)) return;
     proposal = suggest(promptText);
     openAssistant('', '#assistantResult');
   });
@@ -1109,7 +1345,7 @@
       ...pages.map(([id,label])=>({label,detail:'Workspace',href:pageUrl(id),icon:'next'}))
     ];
     const text = query.toLowerCase().trim();
-    const results = text ? records.filter(item=>(item.label+' '+item.detail).toLowerCase().includes(text)).slice(0, 12) : [];
+    const results = text ? records.filter(item=>allowedHref(item.href)&&(item.label+' '+item.detail).toLowerCase().includes(text)).slice(0, 12) : [];
     searchDialog.innerHTML = `<div class="section-head"><h2 id="searchTitle">Search ${esc(branchName())}</h2>${close()}</div>
       <form id="drawerSearch" class="row"><label class="field">Search workspace<input type="search" name="query" value="${esc(query)}" required></label><button class="btn" type="submit">Search</button></form>
       ${results.length ? `<ul class="notification-list">${notificationItems(results)}</ul>` : `<p class="muted" style="margin-top:10px">${text?'No records match your search.':'Search orders, reservations, menu items or a workspace.'}</p>`}`;
@@ -1468,4 +1704,12 @@
   render();
   if(page()==='reservations'&&paramsNow().has('new')) openReservation('request');
   queueFrame.src = 'work/restaurant-ordering-mockups.html?view=dashboard&resume=1&embed=owner&branch=' + encodeURIComponent(branchId);
+  window.addEventListener('storage', event => {
+    if (event.key !== INBOX || !event.newValue || !takeInbox()) return;
+    orderSession = window.RestaurantReview.readOwnerSession()?.checkout;
+    orders = orderRows(orderSession);
+    renderOverview();
+    queueFrame.src = 'work/restaurant-ordering-mockups.html?view=dashboard&resume=1&embed=owner&branch=' + encodeURIComponent(branchId);
+    say('A new website order arrived.');
+  });
 })();

@@ -3,7 +3,7 @@
   const {esc,icon,day,sum,amount,field,form,action,submit,link,pill,panel,page,tabs,metrics,list,image,filters,matches,table,open,choose,tab,ui,store,save,modal,close,csv,locationUrl}=S;
   const {trend}=window.OwnerGrowth;
   const split=(left,right,style='')=>`<div class="suite-split ${style}"><div class="suite-stack">${left}</div><div class="suite-stack">${right}</div></div>`;
-  const colors=['#7229ae','#1473d2','#b45b0d','#18743b'];
+  const colors=['#155b50','#1473d2','#b45b0d','#18743b'];
   const scopes=()=>Object.entries(window.OwnerOverview.sample);
   const typeFields=(values,financial=false)=>field('period','Date Range',values.period||'7 days',['Today','7 days','30 days'])+
     (!financial?field('compare','Compare To',values.compare||'Previous Period',['Previous Period','No Comparison']):'')+
@@ -29,14 +29,19 @@
     const sum=items.reduce((total,[,part])=>total+part,0);
     let offset=0;
     const stops=items.map(([,part],i)=>{const from=offset;offset+=sum?part/sum*100:0;return colors[i]+' '+from+'% '+offset+'%';}).join(',');
-    return `<div class="suite-donut-wrap"><div class="suite-donut" style="--donut:${sum?'conic-gradient('+stops+')':'#e7e0ee'}"><div><b>${esc(asMoney?amount(total):total.toLocaleString())}</b><small>${esc(label)}</small></div></div>
+    return `<div class="suite-donut-wrap"><div class="suite-donut" style="--donut:${sum?'conic-gradient('+stops+')':'#d3e7e3'}"><div><b>${esc(asMoney?amount(total):total.toLocaleString())}</b><small>${esc(label)}</small></div></div>
       <ul class="suite-donut-legend">${items.map(([name,part],i)=>`<li><i style="background:${colors[i]}"></i><span>${esc(name)}</span><b>${sum?(part/sum*100).toFixed(1):0}%</b></li>`).join('')}</ul></div>`;
+  }
+  function chartLabels(period){
+    if(period==='Today') return ['11 AM','1 PM','3 PM','5 PM','7 PM','9 PM','11 PM'];
+    const step=period==='30 days'?5:1, start=period==='30 days'?-30:-6;
+    return Array.from({length:7},(_,i)=>new Date(day(start+i*step)+'T12:00:00').toLocaleDateString('en-US',period==='30 days'?{month:'short',day:'numeric'}:{weekday:'short'}));
   }
   function reports(){
     const numbers=reportNumbers(), {config,detail,sales,orders,reservations,events,ontime,parts,series}=numbers, group=tab();
     const growth=21.9,compare=config.compare!=='No Comparison';
     const chart=panel('Sales Trend',`<div class="suite-trend-legend">${pill('Current Period','purple')}${compare?pill('Previous Period','slate'):''}</div>`+trend(series,compare?series.map(value=>value/1.219):[])+
-      `<div class="suite-date-labels">${['Start','Period 2','Period 3','Period 4','Period 5','Period 6','End'].map(label=>`<small>${label}</small>`).join('')}</div>`);
+      `<div class="suite-date-labels">${chartLabels(config.period).map(label=>`<small>${label}</small>`).join('')}</div>`);
     const channel=panel('Sales by Channel',donut(sales,config.channel==='All Channels'?parts:parts.map(([label,part])=>[label,label===config.channel?part:0]),'Total Sales',true));
     const fulfil=panel('Orders by Fulfillment',donut(orders,[['Dine-In',.364],['Pickup',.281],['Delivery',.237],['Catering',.118]],'Orders'));
     const tops=panel('Top Menu Items (by Revenue)',table(['#','Menu Item','Orders','Revenue','% of Sales'],[['Butter Chicken','sample-butter-chicken',.06],['Chicken Biryani','dishes-wine',.056],
@@ -99,6 +104,18 @@
       `<div class="suite-actions">${link(S.env().queueUrl('&order='+encodeURIComponent(row.id)),'Open Order & Demo Refund')}${action('receipt','View Receipt')}${action('audit','Payment Audit Log')}</div>`,
       pill(row.status,statusColor(row.status))+action('close-detail','×','',{'aria-label':'Close details'})):empty('No transaction selected.');
     const payouts=panel('Payout Schedule (Demo Settlements)',table(['Settlement Date','Orders','Gross Sales','Fees','Net Payout','Status'],dayRows.map(row=>({id:row.id,cells:[esc(row.date),row.orders,amount(row.gross),amount(row.fees),amount(row.net),pill('Sample','blue')]})),{paginate:false}),action('finance-view','View Payouts','',{'data-value':'settlements'}));
+    const scale=config.scope==='astoria'?.78:config.scope==='all'?1.78:1;
+    const earlier=[[74,2312.40,0],[81,2498.75,27.07],[69,2180.30,0],[92,2955.10,18.50],[88,2741.85,0],[77,2390.60,12.95]].map(([orders,gross,back],i)=>{
+      const g=gross*scale,fees=g*data.feeRate/100;
+      return {id:'PO-'+day(-i-1),date:day(-i),orders:Math.round(orders*scale),gross:g,fees,refunds:back,net:g-fees-back,status:'Paid'};
+    });
+    const pending=dayRows.map(row=>({...row,refunds:row.gross-row.fees-row.net,date:day(1),status:'On the way'}));
+    const allPayouts=[...pending,...earlier];
+    const weekGross=sum(allPayouts,row=>row.gross);
+    const settlements=split(panel('Payouts to Your Bank',table(['Arrives','Orders','Card sales','Card fees','Refunds','You receive','Status'],allPayouts.map(row=>({id:row.id,cells:[esc(new Date(row.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})),row.orders,amount(row.gross),'−'+amount(row.fees),row.refunds?'−'+amount(row.refunds):'—','<b>'+amount(row.net)+'</b>',pill(row.status,row.status==='Paid'?'green':'blue')]})),{limit:7}),action('export','Export')),
+      panel('Next Payout',`<div class="suite-info-grid suite-payment-summary">${[['Amount',amount(sum(pending,row=>row.net))],['Arrives','Tomorrow morning'],['To','Checking •••• 6789']].map(([key,value])=>`<div><small>${key}</small><strong>${esc(value)}</strong></div>`).join('')}</div><p class="os-subtle">Card sales are sent to your bank every morning for the day before.</p>`)+
+      panel('Sales Tax Summary · Last 7 Days',list([['Card sales (incl. tax)',amount(weekGross),'coin'],['Sales tax collected (8.875%)',amount(weekGross-weekGross/1.08875),'box'],['Tips passed to staff',amount(weekGross*.052),'people'],['Card processing fees',amount(sum(allPayouts,row=>row.fees)),'card'],['Next sales-tax filing','Quarterly · due Mar 20, 2027','calendar']]),action('export','Download for Accountant'))+
+      panel('Payout Account',list([['Bank account','Business checking •••• 6789','building'],['Schedule','Daily','clock'],['Last payout',amount(earlier[0].net)+' · Paid','coin']]),link(S.locationUrl('settings')+'&view=payments','Change')));
     const discrepancy=panel('Reconciliation Discrepancies ('+exceptions.length+')',table(['Issue','Order','Amount','Status','Action'],exceptions.map(row=>({id:row.id,cells:[esc(row.status),esc(row.id),amount(row.refund),pill(data.reviewed[row.id]?'In Review':'Open',data.reviewed[row.id]?'gold':'red'),action('review','Review','',{'data-value':row.id})]})),{limit:6}),action('finance-view','View All','',{'data-value':'reconciliation'}));
     const audit=panel('Payment Audit Log',table(['Time','Order','Event','Detail'],(S.env().session()?.feed||[]).filter(event=>event.audience==='Payment'&&all.some(row=>row.id===event.orderId)).map((event,index)=>({id:index,cells:[esc(S.env().clock(event.at)),esc(event.orderId),esc(event.title),esc(event.detail)]})),{limit:8}));
     return page('Payments, Settlements & Reconciliation','Track demo payments, review settlements and resolve payment discrepancies.','card',
@@ -107,7 +124,7 @@
       `<div class="suite-fin-filter">${form('finance-filter',typeFields(config,true),submit('Apply'))}${panel('Payment Simulator',pill('Demo Mode','green')+'<p class="os-subtle">No payment or POS provider connected.</p>')}</div>`+
       metrics([['Captured Payments',amount(paid),'coin','green'],['Pending Authorizations',amount(sum(all.filter(row=>row.status==='Verification Pending'),row=>row.amount)),'clock','gold'],
         ['Refunds',amount(returned),'warning','red'],['Processing Fees (Sample)',amount(fee),'gear','purple'],['Net Payouts (Sample)',amount(paid-returned-fee),'building','purple'],['Unresolved Transactions',exceptions.filter(row=>!data.reviewed[row.id]).length,'warning','orange']])+
-      (group==='settlements'?payouts:group==='reconciliation'?discrepancy:group==='audit'?audit:split(listPanel,full)+(group==='overview'?split(payouts,discrepancy,'equal'):'')));
+      (group==='settlements'?settlements:group==='reconciliation'?discrepancy:group==='audit'?audit:split(listPanel,full)+(group==='overview'?split(payouts,discrepancy,'equal'):'')));
   }
   function financeAct(cmd,value){
     const row=transactions().find(item=>item.id===ui().selected);

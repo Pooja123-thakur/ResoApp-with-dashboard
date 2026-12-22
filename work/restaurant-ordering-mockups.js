@@ -26,7 +26,11 @@
     description: Array.isArray(line.options) && line.options.length ? line.options.join(', ') : 'From your website bag',
     photo: /^[a-z0-9/_-]+$/i.test(line.photo || '') ? line.photo : ''
   }));
-  const dishes = [...websiteDishes, ...review.demoDishes];
+  /* Dishes from guest checkout orders (any website menu item), kept with the queue session. */
+  const checkoutDishes = (Array.isArray(resumed?.checkout?.extraDishes) ? resumed.checkout.extraDishes : [])
+    .filter(dish => dish && /^web-[a-z0-9-]{1,80}$/.test(dish.id) && typeof dish.name === 'string' && Number.isInteger(dish.price))
+    .map(dish => ({ ...dish, photo: /^[a-z0-9/_-]*$/i.test(dish.photo || '') ? dish.photo : '', extra: true }));
+  const dishes = [...websiteDishes, ...review.demoDishes, ...checkoutDishes];
   const icons = {
     pickup: '<path d="M4 8h16l-1 13H5L4 8ZM8 8V6a4 4 0 0 1 8 0v2"/>',
     curbside: '<path d="m5 11 2-5h10l2 5m-15 0h16v6H4zm1 6v2m14-2v2M7 14h1m8 0h1"/>',
@@ -158,7 +162,7 @@
       <div><strong>${safe(branch.name)}</strong><p class="sub muted">${methodNames[method]}${order ? ` · ${safe(order.id)}` : ''}</p></div>
       <hr class="line">
       <ul class="items">${dishes.filter(dish => lines[dish.id]).map(dish => `<li class="between"><span>${lines[dish.id]} × ${safe(dish.name)}${dish.id.startsWith('website-') ? `<br><small>${safe(dish.description)}</small>` : ''}</span><strong>${money(lines[dish.id] * dish.price)}</strong></li>`).join('') || '<li class="muted">Your bag is empty.</li>'}</ul>
-      <dl>${detail('Subtotal', money(cost.subtotal))}${detail('Sample tax', money(cost.tax))}${cost.fee ? detail('Delivery fee', money(cost.fee)) : ''}</dl>
+      <dl>${detail('Subtotal', money(cost.subtotal))}${detail('Sample tax', money(cost.tax))}${cost.fee ? detail('Delivery fee', money(cost.fee)) : ''}${cost.tip ? detail('Tip', money(cost.tip)) : ''}</dl>
       <hr class="line">
       <dl>${detail('<strong>Total</strong>', money(cost.total))}</dl>
     </aside>`;
@@ -192,7 +196,7 @@
   function menuScreen() {
     return `${header('Choose your dishes', `${safe(selectedBranch().name)} · ${methodNames[state.method]}`)}
       <div class="layout"><section class="panel stack" aria-label="Demo menu">
-        <ul class="items">${dishes.map(dish => `<li class="dish">
+        <ul class="items">${dishes.filter(dish => !dish.extra).map(dish => `<li class="dish">
           ${dish.photo ? `<img src="../resimages/${safe(dish.photo)}.webp" alt="">` : '<span></span>'}
           <div><p class="meta">${dish.id.startsWith('website-') ? 'From website bag' : 'Demo dish'}</p><h3>${safe(dish.name)}</h3><p class="muted sub">${safe(dish.description)}</p><strong>${money(dish.price)}</strong></div>
           <div class="counter" aria-label="${safe(dish.name)} quantity">
@@ -1198,7 +1202,7 @@
     render();
   });
 
-  function openQueue({ status, queue, order, branch }) {
+  function openQueue({ status, queue, station, order, branch }) {
     state.view = 'dashboard';
     const surface = status === 'attention' ? 'exceptions' : queue === 'curbside' ? 'pickup-handoff' : queue;
     state.dashboardMode = embedded && Object.hasOwn(window.OwnerOperations.views,surface) ? surface
@@ -1214,7 +1218,7 @@
     state.osDriver = 'all';
     state.osDay = 'today';
     state.osZone = 'all';
-    state.osStation = 'all';
+    state.osStation = ['Tandoor', 'Curry', 'Wok', 'Appetizers', 'Packing'].includes(station) ? station : 'all';
     state.osPriority = 'all';
     state.orderSearch = '';
     if (branch === 'all' || Object.hasOwn(state.branches, branch)) state.dashboardBranch = branch;

@@ -308,7 +308,7 @@
         headline: ['Holiday parties,', 'catered by the Palace'], image: 'resimages/rip/dishes-wine.webp', detailImage: 'resimages/rip/buffet.webp', cta: 'Plan catering'
       }
     ], app: null, chefs: [], jobs: [],
-    sections: ['signature', 'rooms', 'upcoming', 'plan-events', 'palace-gallery', 'reviews'],
+    sections: ['signature', 'rooms', 'upcoming', 'festivals', 'plan-events', 'palace-gallery', 'reviews'],
     excludedSections: [],
     style: { palette: 'durbar' }
   };

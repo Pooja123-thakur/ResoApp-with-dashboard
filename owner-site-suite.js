@@ -6,7 +6,7 @@
   const sectionNames=['Hero Banner','About Us','Signature Dishes','Menu Overview','Catering & Events','Locations','Reviews','Offers & Promotions','Gallery','Contact Us'];
   const fonts=['Marcellus','Georgia','System'], bodies=['Mukta','Arial','System'];
   const destinations=[['menu','Menu Page'],['ordering','Online Ordering Demo'],['reservations','Reservations'],['catering','Catering'],['locations','Locations'],['contact','Contact']];
-  const links={menu:'restaurant.html?view=menu',ordering:'work/restaurant-ordering-mockups.html?sample=1',reservations:'restaurant.html?view=reservations',catering:'restaurant.html?view=catering',locations:'restaurant.html?view=locations',contact:'restaurant.html?view=contact'};
+  const links={menu:'restaurant.html?view=menu',ordering:'restaurant.html?view=menu',reservations:'restaurant.html?view=reservations',catering:'restaurant.html?view=catering',locations:'restaurant.html?view=locations',contact:'restaurant.html?view=contact'};
   const defaultTheme=()=>({primary:'#531026',secondary:'#e7b84d',accent:'#712cc0',background:'#fff9f3',text:'#1a1a1a',heading:'Marcellus',body:'Mukta',size:'16',button:'Filled',radius:'8',spacing:'Standard',header:'Richmond Hill',footer:'Visit the Palace',logo:'Palace Crest',darkLogo:'Palace Crest',favicon:'Palace Crest'});
   const initialSections=()=>sectionNames.map((name,i)=>({id:'section-'+i,name,heading:i===0?'A Royal Dining Experience':name,
     description:i===0?'Traditional Indian flavors, fresh ingredients and warm hospitality at Royal India Palace.':'',image:i===0?'sample-butter-chicken':'',
@@ -147,7 +147,7 @@
       (group==='domains'?form('domain',field('domain','Domain Name',data.domain,'text',{required:true,pattern:'[A-Za-z0-9.-]+\\.[A-Za-z]{2,}'}),submit('Save Domain Draft')):''));
     const languages=panel('Language Coverage',`<ul class="suite-language-list">${data.languages.map(lang=>{const n=data.pages.filter(item=>item.language===lang&&item.status==='Published').length;return `<li><b>${esc(lang)}</b><progress max="${Math.max(1,data.pages.length)}" value="${n}"></progress><small>${n}/${data.pages.length} published pages</small></li>`;}).join('')}</ul>${action('language','+ Add Language')}`);
     return page('Website Pages, Domains, Languages & SEO','Manage website pages, search settings, domains and multilingual content.','monitor',
-      action('preview','Preview Website')+link('index.html','Open Live Site')+action('page-publish-all','Publish Demo Changes','os-gold'),
+      link('index.html','Open Live Site')+action('page-publish-all','Publish Demo Changes','os-gold'),
       tabs(pagesTabs,group)+metrics([['Total Pages',data.pages.length,'box','purple'],['Published',data.pages.filter(item=>item.status==='Published').length,'plus','green'],
         ['Drafts',data.pages.filter(item=>item.status==='Draft').length,'food','orange'],['Languages',data.languages.join(', '),'people','purple']])+
       (group==='domains'||group==='languages'?`<div class="suite-split">${domain}${languages}</div>`:
@@ -260,7 +260,6 @@
     });
     if(control.matches('[data-site-preview-page]')){ui().previewPage=control.value;S.env().refresh();}
   }
-  S.register('website',{title:'Website Template Builder',render:builder,act:actions,submit:handle,change:changeControl});
-  S.register('branding',{title:'Theme & Branding',render:branding,act:actions,submit:handle,change:changeControl});
+  /* Website Builder and Theme & Branding live in owner-website-builder.js (real website preview). */
   S.register('site-settings',{title:'Website Pages, Domains, Languages & SEO',render:pagesScreen,act:actions,submit:handle,change:changeControl});
 })();

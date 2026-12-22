@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Royal India Palace</title>
 <script>
+  /* The menu has one look: the Explore Menu book on the homepage. An address for the old menu page opens the book there. */
+  (() => {
+    const url = new URL(location.href), query = url.searchParams;
+    if (query.get('view') !== 'menu') return;
+    const cat = query.get('category') || (query.get('cuisine') ? 'cuisine' : '');
+    ['view', 'category', 'cuisine'].forEach(key => query.delete(key));
+    url.pathname = url.pathname.replace(/[^/]*$/, 'index.html');
+    url.hash = 'menu-book' + (/^[\w-]{1,40}$/.test(cat) ? '=' + cat : '');
+    location.replace(url.href);
+  })();
+</script>
+<script>
   const page = new URL('final-pages.html', location.href);
   page.search = location.search;
   page.hash = location.hash;

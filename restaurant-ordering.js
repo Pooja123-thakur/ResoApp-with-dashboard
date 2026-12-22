@@ -22,7 +22,17 @@
   const orderDetails = $('#orderDetails');
   const orderNotice = $('#orderNotice');
   const orderContinue = $('#orderContinue');
-  if (review) orderContinue.insertAdjacentHTML('afterend', `<a class="rp-btn" href="${review.menuUrl}" data-rpx-pass>Try demo ordering</a>`);
+  /* Without a provider-hosted ordering link, ordering happens on this site: menu → bag → checkout. */
+  orderContinue.insertAdjacentHTML('afterend', '<span class="order-local" hidden></span>');
+  const orderLocal = orderForm.querySelector('.order-local');
+  function paintLocal(show) {
+    orderLocal.hidden = !show;
+    if (!show) return;
+    const items = R.bag.filter(line => line.dishId).reduce((sum, line) => sum + line.quantity, 0);
+    orderLocal.innerHTML = items
+      ? `<a class="rp-btn rp-primary" href="order-flow.html?from=website" data-rpx-pass>Go to checkout · ${items} ${items === 1 ? 'item' : 'items'}</a><a class="rp-btn" href="restaurant.html?view=menu" data-rpx-pass>Add more dishes</a>`
+      : `<a class="rp-btn rp-primary" href="restaurant.html?view=menu" data-rpx-pass>Start your order</a>`;
+  }
   let branch = null;
   let method = '';
 
@@ -42,7 +52,8 @@
   function showDetails(settings) {
     orderContinue.disabled = !settings;
     orderNotice.textContent = settings ? ''
-      : Object.keys(methodsFor(branch)).length ? '' : review ? 'Try a sample order in the demo.' : 'Online ordering is unavailable for this location right now.';
+      : Object.keys(methodsFor(branch)).length ? '' : 'Pick your dishes from the menu, then check out for pickup, curbside or delivery.';
+    paintLocal(!Object.keys(methodsFor(branch)).length);
     if (!settings) { orderDetails.replaceChildren(); return; }
     const pickup = method === 'pickup';
     const hours = settings.schedule.state === 'unknown'
@@ -149,7 +160,7 @@
       const trackingUrl = webUrl(R.branch?.trackingUrl || session()?.links?.tracking);
       if (trackingUrl) { location.assign(trackingUrl); return; }
       const phone = R.branch?.phone;
-      const links = [[review ? 'Review order tracking' : 'Open tracking layout', review ? review.checkoutUrl + '&view=dashboard' : 'order-flow.html?view=track'], ...(phone ? [['Call for order support', 'tel:' + phone]] : [])];
+      const links = [['Track my order', 'order-flow.html?view=track'], ...(phone ? [['Call for order support', 'tel:' + phone]] : [])];
       showAccountDialog('Track Order', 'For an existing order, use the tracking link in your confirmation. For help, have your order number ready.',
         [...links, ['Contact the restaurant', pageRoute]]);
     } else if (event.target.closest('[data-account-access]')) {

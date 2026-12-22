@@ -80,14 +80,15 @@
 #hdr.hd *{box-sizing:border-box}
 #hdr.hd .hdr-in{position:relative;display:grid;align-items:center;max-width:var(--w);margin-inline:auto;padding:0 clamp(16px,2.800vw,44px)}
 #hdr.hd .nav-half,#hdr.hd :is(.hdr-l,.hdr-r){display:contents}
-#hdr.hd :where(.burger,.hdr-loc,.hdr-order,.hdr-signin,.bag,.platform-nav :is(a,button)){
+#hdr.hd :where(.burger,.hdr-loc,.hdr-order,.hdr-dash,.hdr-signin,.bag,.platform-nav :is(a,button)){
   all:unset;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 9px;color:var(--hs);font:500 16px/1.15 var(--f-b);white-space:nowrap;text-align:center;cursor:pointer;transition:color .2s,background-color .2s
 }
-#hdr.hd :is(.burger,.hdr-loc,.hdr-order,.hdr-signin,.bag,.platform-nav :is(a,button)):is(:hover,[aria-expanded="true"]){color:var(--hh)}
+#hdr.hd :is(.burger,.hdr-loc,.hdr-order,.hdr-dash,.hdr-signin,.bag,.platform-nav :is(a,button)):is(:hover,[aria-expanded="true"]){color:var(--hh)}
 #hdr.hd :focus-visible{outline:2px solid var(--spark);outline-offset:-2px;border-radius:4px}
 #hdr.hd .ico{flex:none;width:21px;height:21px;margin:0;color:var(--ha)}
 #hdr.hd summary::-webkit-details-marker{display:none}
-#hdr.hd :is(.burger,.hdr-loc,.hdr-order,.hdr-signin,.bag)>span:not(.burger-icon){font:inherit;color:inherit}
+#hdr.hd :is(.burger,.hdr-loc,.hdr-order,.hdr-dash,.hdr-signin,.bag)>span:not(.burger-icon){font:inherit;color:inherit}
+#hdr.hd .hdr-dash{display:none}
 #hdr.hd .burger{gap:11px;padding-left:0}
 #hdr.hd .burger-icon{flex:none;width:24px;height:14px;margin:0;color:var(--hi)}
 #hdr.hd .hdr-account{position:relative;display:block}
@@ -110,11 +111,11 @@
 
 @media(min-width:1100px){
   :root.final #hdr.hd{border-bottom:1px solid var(--hr)}
-  :root.final #hdr.hd .hdr-in{grid-template:"menu logo loc status . order sign bag" 46px "menu logo nav nav nav nav nav bag" 62px/auto auto auto auto 1fr auto auto auto;max-width:none;padding:0}
+  :root.final #hdr.hd .hdr-in{grid-template:"menu logo loc status . dash order sign bag" 46px "menu logo nav nav nav nav nav nav bag" 62px/auto auto auto auto 1fr auto auto auto auto;max-width:none;padding:0}
   :root.final #hdr.hd .burger{--hi:#f6efe0;grid-area:menu;align-self:stretch;flex-direction:column;gap:13px;width:104px;padding:0;background:var(--wine-2);color:#f6efe0}
   :root.final #hdr.hd .burger:hover{color:var(--spark)}
   :root.final #hdr.hd .logo{grid-area:logo;margin:0 clamp(16px,2vw,32px)}:root.final #hdr.hd .logo img{width:126px}
-  :root.final #hdr.hd .hdr-loc{grid-area:loc}:root.final #hdr.hd .rp-status{grid-area:status}:root.final #hdr.hd .hdr-order{grid-area:order}:root.final #hdr.hd .hdr-account{grid-area:sign;margin-right:10px}
+  :root.final #hdr.hd .hdr-dash{display:flex;grid-area:dash;text-decoration:none}:root.final #hdr.hd .hdr-loc{grid-area:loc}:root.final #hdr.hd .rp-status{grid-area:status}:root.final #hdr.hd .hdr-order{grid-area:order}:root.final #hdr.hd .hdr-account{grid-area:sign;margin-right:10px}
   :root.final #hdr.hd .platform-nav{grid-area:nav;align-self:stretch;justify-content:space-between;margin-right:14px;border-top:1px solid var(--hr)}
   :root.final #hdr.hd .platform-nav :is(a,button){padding-inline:9px}
   :root.final #hdr.hd .bag{grid-area:bag;align-self:stretch;flex-direction:column;width:92px;border-left:1px solid var(--hr)}

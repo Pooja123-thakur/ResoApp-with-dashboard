@@ -468,3 +468,12 @@ body .rpx[data-skin="noir"] :is(.rpx-brand,.rpx-hall-orn) img[src$="/rip/logo.we
 }
 #hdr .hdr-offer-links a::after{display:none}
 #hdr :is(.platform-nav,.nav-half) .hdr-offer-links a:is(:hover,:focus-visible,[aria-current]){background:var(--rose);color:var(--wine)}
+
+/* Dashboard link (restaurant-header-markup.js): opens the owner and staff dashboard in a new tab. In the header on
+   desktop; on phones and tablets it sits in the Menu drawer under "For our team". */
+.hdr-sr,.site-menu-new-tab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hdr-dash{display:none}
+.hdr-dash .hdr-dash-out{width:13px!important;height:13px!important;margin-left:-3px!important;opacity:.75}
+.utility-actions>.hdr-dash{display:inline-flex;align-items:center;gap:7px;min-height:33px;padding:4px 10px;color:inherit;text-decoration:none;font-weight:650}
+.utility-actions>.hdr-dash:hover{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:899px){.utility-actions>.hdr-dash{display:none}}

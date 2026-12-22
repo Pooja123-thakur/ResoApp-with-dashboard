@@ -44,6 +44,9 @@ window.restaurantSiteMenu = ({ servicePage = '' } = {}) => {
         ${page('about', 'Our story', 'nav-story')}
         <li><a href="${branch.careersUrl || R.data.careers}" target="_blank" rel="noopener" ${pass}>${restaurantNavIcon('careers')}Careers</a></li>
       `)}
+      ${group('For our team', 'dashboard', `
+        <li><a class="site-menu-dash" href="owner-dashboard.html" target="_blank" rel="noopener" ${pass}>${restaurantIcon('dashboard')}Restaurant dashboard<span class="site-menu-new-tab"> (opens in a new tab)</span></a></li>
+      `)}
     </div>
   </nav>`;
 };
@@ -90,6 +93,8 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
     </nav>`;
   const status = '<span class="rp-status" id="utilityBranchStatus"><strong>Hours unavailable</strong> <span></span></span>';
   const burger = `<button class="burger" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><span class="burger-icon" aria-hidden="true"></span><span class="burger-label">Menu</span>${one ? '' : '<svg class="ico hdr-inline-icon" aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>'}</button>`;
+  // The owner and staff dashboard, in its own tab so the website stays open behind it.
+  const dash = '<a class="hdr-dash" href="owner-dashboard.html" target="_blank" rel="noopener" data-rpx-pass title="Opens the restaurant dashboard in a new tab"><svg class="ico" aria-hidden="true"><use href="#i-dashboard"/></svg><span>Dashboard</span><svg class="ico hdr-dash-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5h8v8M17.5 6.5l-11 11"/></svg><span class="hdr-sr"> (opens in a new tab)</span></a>';
   const order = `<button type="button" class="hdr-order" id="orderOnline" aria-label="Order online" aria-haspopup="dialog" aria-controls="orderDialog"><svg class="ico" aria-hidden="true"><use href="#i-${one ? 'delivery' : 'bag'}"/></svg><span>Order<span class="hdr-order-more"> online</span></span></button>`;
   const layoutChoice = `<details class="hdr-layout-picker">
           <summary aria-label="Choose header design" title="Choose header design"><svg class="ico" aria-hidden="true"><use href="#i-header-layout"/></svg><span>${one ? 'Header layout' : 'Layout'}</span></summary>
@@ -110,7 +115,7 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
     </div>
     ${logo}
     ${fullNav}
-    <div class="hdr-r">${order}${account}${bag}${floatingReserve ? '' : reserve}</div>
+    <div class="hdr-r">${dash}${order}${account}${bag}${floatingReserve ? '' : reserve}</div>
   </div>` : `<div class="utility-bar">
     <div class="utility-inner">
       <div class="utility-branch">
@@ -118,6 +123,7 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
         ${status}
       </div>
       <nav class="utility-actions" aria-label="Ordering and header layout">
+        ${dash}
         ${order}
         ${full ? account : ''}
         ${layoutChoice}
@@ -238,6 +244,7 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
   <symbol id="i-email" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20v-1.5a5.5 5.5 0 0 1 5.5-5.5h3a5.5 5.5 0 0 1 5.5 5.5V20"/></symbol>
   <symbol id="i-delivery" viewBox="0 0 24 24"><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="19" cy="17.5" r="2.5"/><path d="M8 17.5h5.5l3-6-1.5-6h3M16.5 11.5h2l2 3.5M3 15l2-4h5l1 6.5M3.5 7H9v4H3.5z"/></symbol>
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/></symbol>
   <symbol id="i-header-layout" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-12 0v9"/></symbol>
   <symbol id="i-nav-menu" viewBox="0 0 24 24"><path d="M12 6a7 7 0 0 0-9-1v14a7 7 0 0 1 9 1 7 7 0 0 1 9-1V5a7 7 0 0 0-9 1v14M6 9l3 1m-3 3 3 1m6-4 3-1m-3 5 3-1"/></symbol>
   <symbol id="i-nav-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10M10 19.5V15h4v4.5"/></symbol>

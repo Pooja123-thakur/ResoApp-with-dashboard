@@ -16,7 +16,7 @@
   ];
   const formatMode = order => ({pickup:'Pickup',curbside:'Curbside',delivery:'Delivery'})[order.method];
   const orderCount = order => Object.values(order.items).reduce((sum,count)=>sum+count,0);
-  const stationFor = dish => ({butter:'Curry',tandoor:'Tandoor',naan:'Tandoor',samosa:'Appetizers',noodles:'Wok',paneer:'Wok',lassi:'Packing'})[dish.id] || 'Packing';
+  const stationFor = dish => ({butter:'Curry',tikka:'Curry',tandoor:'Tandoor',naan:'Tandoor',samosa:'Appetizers',panipuri:'Appetizers',tikki:'Appetizers',noodles:'Wok',paneer:'Wok',lassi:'Packing',chai:'Packing',jamun:'Packing'})[dish.id] || (['Tandoor','Curry','Wok','Appetizers','Packing'].includes(dish.kds) ? dish.kds : 'Packing');
   function render(context) {
     const { state, dishes, safe:e, clock, money, active, priority, statusLabel, flowActions, button, select, queueStage } = context;
     const mode = Object.hasOwn(views,state.dashboardMode) ? state.dashboardMode : 'orders';

@@ -1,0 +1,601 @@
+# Royal India Palace · Restaurant OS: flows, screens and roles
+
+How a guest goes from the website to a paid order, how that order moves through the restaurant, and what each staff profile sees on the dashboard. Use it to check that design, build and the restaurant team are describing the same thing.
+
+> **Viewing the charts.** The charts are written in Mermaid. They show as diagrams on GitHub and GitLab, and in VS Code with the "Markdown Preview Mermaid Support" extension. Anywhere else, paste a chart into mermaid.live.
+
+**Contents**
+
+1. [The whole journey on one page](#1-the-whole-journey-on-one-page)
+2. [Guest: browsing and the menu](#2-guest-browsing-and-the-menu)
+3. [Guest: bag to checkout](#3-guest-bag-to-checkout)
+4. [Guest: the four checkout steps](#4-guest-the-four-checkout-steps)
+5. [Guest: payment and what it costs](#5-guest-payment-and-what-it-costs)
+6. [Guest: ordering by chat with MenuAssist](#6-guest-ordering-by-chat-with-menuassist)
+7. [The order inside the restaurant](#7-the-order-inside-the-restaurant)
+8. [Kitchen stations](#8-kitchen-stations)
+9. [The dashboard shell, shared by every profile](#9-the-dashboard-shell-shared-by-every-profile)
+10. [Each profile: sections and a typical shift](#10-each-profile-sections-and-a-typical-shift)
+11. [Ask AI on the dashboard](#11-ask-ai-on-the-dashboard)
+12. [Website Builder, festivals and colors](#12-website-builder-festivals-and-colors)
+13. [Statuses: what staff see and what guests see](#13-statuses-what-staff-see-and-what-guests-see)
+14. [Known gaps in this demo](#14-known-gaps-in-this-demo)
+15. [Where each part lives (for developers)](#15-where-each-part-lives-for-developers)
+
+---
+
+## 1. The whole journey on one page
+
+```mermaid
+flowchart LR
+  subgraph GUEST["Guest (website)"]
+    A["Homepage"] --> B["Explore Menu book"]
+    B --> C["Bag"]
+    A --> M["MenuAssist chat"]
+    B --> M
+    M --> C
+    C --> D["Checkout:<br/>type, bag, details, payment"]
+    M -- "answers already filled in" --> D
+    D --> E["Confirmation RH-1234"]
+    E --> T["Track order"]
+  end
+
+  subgraph RESTAURANT["Restaurant (dashboard)"]
+    Q["Live orders:<br/>Awaiting acceptance"] --> K["Kitchen stations"]
+    K --> H{"How is it handed over?"}
+    H -- Pickup --> P["Counter"]
+    H -- Curbside --> R["Runner to the car"]
+    H -- Delivery --> X["Dispatcher and courier"]
+    P --> F["Finance:<br/>payments and payouts"]
+    R --> F
+    X --> F
+  end
+
+  E -- "same order number" --> Q
+
+  subgraph OWNER["Owner tools"]
+    W["Website Builder"] -- Publish --> A
+    FP["Festival planner"] -- "festival calendar, snowfall" --> A
+  end
+```
+
+**In one sentence.** The guest builds an order from the menu book, or by chatting with MenuAssist, and pays at checkout. The order arrives in Live orders under the same RH number, goes through the kitchen stations, is handed over by pickup, curbside or delivery, and is settled in Finance.
+
+---
+
+## 2. Guest: browsing and the menu
+
+The website has **one menu: the Explore Menu book**. Every menu link opens it, including links from the bag, the chat and checkout.
+
+```mermaid
+flowchart TD
+  L1["Explore Menu button"] --> BOOK
+  L2["View full menu, Browse menu,<br/>Start your order"] --> BOOK
+  L3["Checkout: Menu, Add more dishes"] --> BOOK
+  L4["Old link restaurant.html?view=menu"] -- "redirects" --> BOOK
+  L5["View Drinks Menu"] -- "opens at Bar" --> BOOK
+  BOOK["Explore Menu book<br/>tabs: Signatures, Regular, Cuisine, Kids,<br/>Bar, Platters, Combos and Offers, Sunrise to Supper"]
+  BOOK --> ADD["Add to order<br/>(options first, if the dish has them)"]
+  ADD --> BAG["Bag count updates"]
+  BOOK -- "Back or X" --> PREV["Page the guest came from"]
+```
+
+| What the guest does | What happens |
+|---|---|
+| Taps a dish | The details panel opens: photo, heat, allergens and nutrition |
+| Taps **Add to order** | The dish goes into the bag, which is saved in the browser |
+| Opens the menu from checkout and presses Back | They return to checkout with the bag unchanged |
+
+---
+
+## 3. Guest: bag to checkout
+
+```mermaid
+flowchart TD
+  BAG["Your Order (bag)"] --> HAS{"Anything in the bag?"}
+  HAS -- No --> EMPTY["Add dishes from the menu<br/>Browse menu opens the book"]
+  HAS -- Yes --> ACT["Bag actions"]
+  ACT --> GO["Go to checkout"]
+  ACT --> KEEP["Keep browsing"]
+  ACT --> CHAT["Prefer to chat?<br/>Order with MenuAssist"]
+  ACT --> NOTE["Note for the kitchen<br/>(passed on at checkout)"]
+  GO --> CO["Checkout opens with the same dishes,<br/>at step 1: order type"]
+  CHAT --> MA["MenuAssist, see section 6"]
+```
+
+The bag and checkout are the **same list**. When the guest changes a quantity or adds a side at checkout, the website bag changes too. After payment the bag empties.
+
+---
+
+## 4. Guest: the four checkout steps
+
+```mermaid
+flowchart TD
+  S1["1. Order type"] --> S1a{"How?"}
+  S1a -- "Pickup (25 to 35 min)" --> S1b
+  S1a -- "Curbside (30 to 40 min)" --> S1b
+  S1a -- "Delivery (45 to 55 min, $3.99 fee)" --> S1b
+  S1b{"When?"} -- "As soon as possible" --> S2
+  S1b -- "Schedule for later<br/>(6:30 to 9:30 PM slots)" --> S2
+
+  S2["2. Your bag<br/>change quantities, add sides<br/>(Pani Puri, Aloo Tikki, Masala Chai),<br/>special requests"] --> S3
+
+  S3["3. Your details<br/>name, mobile, email,<br/>updates by text, email or tracking page"] --> S3a{"Order type?"}
+  S3a -- Curbside --> CAR["Car make, model, color, plate"]
+  S3a -- Delivery --> ADR["Street, apartment,<br/>note for the driver"]
+  S3a -- Pickup --> LOC["Pickup address shown"]
+  CAR --> S4
+  ADR --> S4
+  LOC --> S4
+
+  S4["4. Payment<br/>review, tip, promo code, pay"] --> PAY["See section 5"]
+```
+
+- The guest can go **back** to any earlier step from the step bar at the top.
+- On Payment, a **Your order** box shows how, when, where and who, each with a **Change** link.
+
+---
+
+## 5. Guest: payment and what it costs
+
+```mermaid
+flowchart TD
+  P0["Payment step"] --> TIP["Tip: 15%, 18% (default), 20%,<br/>other amount, or no tip"]
+  TIP --> PROMO{"Promo code?"}
+  PROMO -- "WELCOME10: 10% off" --> HOW
+  PROMO -- "PALACE5: $5 off $40 or more" --> HOW
+  PROMO -- "None or invalid<br/>(message shown, try again)" --> HOW
+  HOW{"How to pay?"} --> CARD["Card"]
+  HOW --> APPLE["Apple Pay"]
+  HOW --> GOOGLE["Google Pay"]
+  HOW --> COUNTER["Pay at pickup<br/>(not offered for delivery)"]
+
+  CARD --> RES{"Result"}
+  APPLE --> RES
+  GOOGLE --> RES
+  COUNTER --> OK
+
+  RES -- Approved --> OK["Order placed<br/>Thank you! Your order is in. RH-1234"]
+  RES -- Declined --> DEC["Card declined. Nothing charged,<br/>bag kept. Try again or pay another way."]
+  RES -- "Still checking" --> CHK["Confirming with your bank.<br/>Not charged twice."]
+  DEC --> HOW
+  CHK --> OK
+  OK --> SEND["Sent to the restaurant:<br/>payment Paid or Pay at pickup"]
+  OK --> CLEAR["Website bag emptied"]
+```
+
+**The bill**
+
+| Line | Rule |
+|---|---|
+| Subtotal | Sum of dishes × quantity |
+| Promo | WELCOME10: 10% off. PALACE5: $5 off when the subtotal is $40 or more |
+| Delivery fee | $3.99, delivery only |
+| Tax | 8.875% of the subtotal after the promo |
+| Tip | Percentage of the subtotal, or the guest's own amount |
+| **Total** | Subtotal − promo + delivery fee + tax + tip |
+
+---
+
+## 6. Guest: ordering by chat with MenuAssist
+
+MenuAssist asks **only for what is still missing**. A guest can answer several questions at once, for example "2 butter chicken for pickup at 7 pm". They can also ask a question at any point; MenuAssist answers it, then goes back to where it was.
+
+```mermaid
+flowchart TD
+  Q1["What would you like to eat?"] --> Q2["How spicy?<br/>(mains only)"]
+  Q2 --> Q3["Anything else?<br/>(suggests naan, a drink or a dessert)"]
+  Q3 --> Q4["How many are eating?<br/>(checks there is enough food)"]
+  Q4 --> Q5["Any allergies?"]
+  Q5 --> Q6{"How would you like it?"}
+  Q6 -- Pickup --> Q8
+  Q6 -- Curbside --> Q8
+  Q6 -- Delivery --> Q7["Street, apartment and ZIP"] --> Q8
+  Q6 -- "Eat at the Palace" --> Q8
+  Q8["When?"] --> Q9["Name"] --> Q10["Phone"] --> REV["Here is your whole order.<br/>Place order"]
+
+  REV --> WHO{"How does it finish?"}
+  WHO -- "Pickup or delivery" --> PAY["Checkout opens on Payment,<br/>everything filled in"]
+  WHO -- Curbside --> DET["Checkout opens on Your details,<br/>to add the car"]
+  WHO -- "Eat at the Palace, or a sharing table" --> PHONE["Call the restaurant<br/>(ticket to copy or read out)"]
+```
+
+What MenuAssist passes to checkout:
+
+| From the chat | Into checkout |
+|---|---|
+| Pickup, curbside or delivery | Order type |
+| "As soon as possible" or a time | ASAP, or a scheduled slot that keeps its day |
+| Street and ZIP | Delivery address |
+| Name and phone | Your details |
+| Heat per dish, allergies, notes | The kitchen note, e.g. "Allergies: nuts. Butter Chicken: medium" |
+
+---
+
+## 7. The order inside the restaurant
+
+### 7.1 Order life cycle (staff view)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Awaiting: Guest pays
+  Awaiting: Awaiting acceptance
+  Awaiting --> Confirmed: Accept order
+  Awaiting --> Cancelled: Reject, with a reason
+  Awaiting --> Cancelled: Not accepted in 5 min (auto)
+
+  Confirmed --> Preparing: Start preparing
+  Confirmed --> Preparing: Scheduled release time (auto)
+  Preparing --> PickupReady: Mark packed and ready (pickup)
+  Preparing --> CurbsideReady: Mark packed and ready (curbside)
+  Preparing --> DeliveryReady: Mark packed and ready (delivery)
+  PickupReady: Ready for pickup
+  CurbsideReady: Ready for curbside pickup
+  DeliveryReady: Ready for courier pickup
+  CheckedIn: Checked in
+  Bringing: Runner on the way
+  OutForDelivery: Out for delivery
+
+  PickupReady --> Collected: Confirm handoff
+  CurbsideReady --> CheckedIn: Guest taps I am here
+  CheckedIn --> Acknowledged: Acknowledge arrival
+  Acknowledged --> Bringing: Bringing order to customer
+  Bringing --> Collected: Confirm handoff
+  DeliveryReady --> OutForDelivery: Courier picks up
+  OutForDelivery --> Delivered: Delivered
+
+  Collected --> [*]
+  Delivered --> [*]
+  Cancelled --> [*]: Refund pending, then Finance
+```
+
+### 7.2 Automatic rules (so nothing waits silently)
+
+| When | What happens | Who sees it |
+|---|---|---|
+| An order has waited 1 minute | "Acceptance reminder" | Live orders |
+| An order has waited 2 minutes | "Acceptance escalated": the on-duty manager is notified; the order shows **Acceptance overdue** | Manager, Owner |
+| An order has waited 5 minutes | Cancelled automatically, payment **Refund pending** | Finance |
+| A scheduled order reaches its release time | The ticket goes to the kitchen by itself | Kitchen |
+| A curbside guest waits past the handoff time | "Arrival needs acknowledgement", then "Handoff overdue", then escalated | Runner, Manager |
+| The current ETA has passed | "Past current ETA": review the timing and message the guest | Everyone on the order |
+
+### 7.3 Where a new order shows up
+
+```mermaid
+flowchart LR
+  PAID["Guest pays at checkout"] --> INBOX["Restaurant inbox"]
+  INBOX --> LIVE["Live orders: Awaiting acceptance"]
+  LIVE --> BELL["Bell count and Needs your attention<br/>on the Overview"]
+  LIVE --> KDS["After Accept and Start:<br/>each dish on its station"]
+```
+
+---
+
+## 8. Kitchen stations
+
+Each dish goes to the station that cooks it. Website dishes carry their station with them.
+
+```mermaid
+flowchart LR
+  T["Tandoor and breads"] --> ST1["Tandoor"]
+  C["Curries, vegetarian, biryani"] --> ST2["Curry"]
+  W["Indo-Chinese"] --> ST3["Wok"]
+  A["Appetizers, chaat, soups"] --> ST4["Appetizers"]
+  O["Drinks, desserts, anything else"] --> ST5["Packing"]
+  ST1 --> PK["Packing: checks the order,<br/>bags it, marks Ready"]
+  ST2 --> PK
+  ST3 --> PK
+  ST4 --> PK
+  ST5 --> PK
+```
+
+---
+
+## 9. The dashboard shell, shared by every profile
+
+Every profile uses **the same layout**, so moving between roles never means learning a new screen. Only what is inside changes.
+
+```mermaid
+flowchart TB
+  subgraph SHELL["One shell for every profile"]
+    direction TB
+    SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>this profile's sections"]
+    TOP["Top bar: branch, Accepting orders,<br/>search, View site, Assistant, bell, account"]
+    MAIN["Page content"]
+    DOCK["Ask AI bar at the bottom"]
+  end
+  PHONE["On a phone: bottom tabs.<br/>Two role tabs, then Ask AI, then More"]
+  SHELL -. "narrow screen" .-> PHONE
+```
+
+| Profile | Lands on | Sidebar sections | Phone tabs | Ask AI can… |
+|---|---|---|---|---|
+| **Owner** | Overview | Everything (section 10.1) | Home · Orders · Ask AI · More | Open any page, run controls, draft changes |
+| **Manager** | Overview | Orders, Menu, Reservations, Catering, Guests, Reports, Team | Home · Orders · Ask AI · More | Open their pages, run controls, draft changes |
+| **Kitchen** | Kitchen display | Stations and sold-out items | Queue · Packing · Ask AI · More | Open stations and sold-out items |
+| **Runner** | Pickup & Curbside | Pickup & Curbside, Scheduled pickups | Handoff · Scheduled · Ask AI · More | Open their two queues |
+| **Dispatcher** | Delivery | Delivery dispatch, Scheduled, Exceptions | Delivery · Exceptions · Ask AI · More | Open their queues |
+| **Finance** | Payments | Payments, Tax & payouts, Refunds, Reports | Payments · Refunds · Ask AI · More | Open their pages |
+
+To switch profile, use the account menu (initials, top right) and choose **Switch role**. A profile only sees, searches and gets alerts for its own pages. Anything else shows a "not available for this role" page.
+
+---
+
+## 10. Each profile: sections and a typical shift
+
+### 10.1 Owner
+
+**Sections**
+
+| Group | Pages |
+|---|---|
+| Overview | Welcome, next festival, numbers, Needs your attention, Quick actions, live orders, kitchen, reservations, sales, top dishes, branches |
+| Orders & Operations | Live orders · Kitchen display · Pickup & Curbside · Delivery · Scheduled Orders · Exceptions & Refunds |
+| Menu & Catalog | Menu Items · Categories · Menus · Modifiers & Add-ons · Dietary & Allergens · Nutrition · Multilingual Content · Import / Export |
+| Reservations | Reservations · Table Management · Waitlist · Reservation Settings |
+| Catering & Events | Catering & Banquet · Packages & Menus · Event Calendar · Event spaces |
+| Website & App | Website Builder · Theme & Branding · Pages & Content · SEO & Meta · Domain & Hosting · Languages · Mobile App |
+| Customers & Loyalty | Customer Management · Loyalty Program · Promotions & Offers · Gift Cards & Meal Plans · Membership Tiers · Reviews & Complaints |
+| Marketing | Marketing Campaigns · Automations & Journeys · Audience & Segments · **Festival Planner** · Social Media Calendar |
+| Reports & Finance | Reports & Analytics · Sales · Orders · Menu Performance · Customers · Tax & Payouts · Payments & Reconciliation |
+| Locations & Team | Locations & hours · Team & permissions |
+| Integrations | Connected apps · Automations |
+| Settings | Business settings · Restaurant setup · Account & billing |
+
+**A typical day**
+
+```mermaid
+flowchart TD
+  O1["Open Overview"] --> O2["Read the festival strip<br/>(e.g. Christmas in 2 days, 0 of 4 ready)"]
+  O2 --> O3["Needs your attention:<br/>orders waiting, requests, payments, sold-out items"]
+  O3 --> O4{"Anything urgent?"}
+  O4 -- Yes --> O5["Tap the item: it opens the right page"]
+  O4 -- No --> O6["Quick actions: add a dish, create an offer,<br/>add a reservation, pause ordering, edit website"]
+  O5 --> O7["Ask AI: brief, to check again"]
+  O6 --> O8["Weekly: Website Builder, Festival planner,<br/>Reports, Marketing"]
+```
+
+### 10.2 Manager
+
+| Group | Pages |
+|---|---|
+| Overview | Same as the owner, for their branch |
+| Orders & Operations | Live orders · Kitchen display · Pickup & Curbside · Delivery · Scheduled Orders · Exceptions & Refunds |
+| Menu | Menu Items · Sold-out items |
+| Reservations | Reservations · Table Management · Waitlist |
+| Catering & Events | Catering & Banquet · Event Calendar · Event spaces |
+| Guests | Customers · Reviews & Complaints · Offers · Festival Planner |
+| Reports | Reports & Analytics · Sales Reports · Order Reports |
+| Team & Hours | Team schedule · Locations & hours |
+
+```mermaid
+flowchart TD
+  M1["Start of shift: Overview"] --> M2["Live orders: accept new orders<br/>within 2 minutes"]
+  M2 --> M3{"Kitchen falling behind?"}
+  M3 -- Yes --> M4["Pause ordering, or mark dishes sold out"]
+  M3 -- No --> M5["Reservations: requests and waitlist"]
+  M4 --> M5
+  M5 --> M6["Exceptions & Refunds: late orders, rejected orders"]
+  M6 --> M7["End of shift: Reports, sales and orders"]
+```
+
+### 10.3 Kitchen
+
+| Section | What it is for |
+|---|---|
+| All stations | Every ticket, side by side by station |
+| Tandoor · Curry · Wok · Appetizers · Packing | One station's tickets only |
+| Sold-out items | Mark a dish unavailable, so guests can't order it |
+
+```mermaid
+flowchart TD
+  K1["Ticket appears on the station<br/>(after Accept and Start preparing)"] --> K2["Cook the station's dishes"]
+  K2 --> K3["Packing collects all stations"]
+  K3 --> K4["Mark packed and ready"]
+  K4 --> K5{"Order type"}
+  K5 -- Pickup --> K6["Counter"]
+  K5 -- Curbside --> K7["Runner"]
+  K5 -- Delivery --> K8["Dispatcher"]
+  K2 -. "ran out?" .-> K9["Sold-out items: turn the dish off"]
+```
+
+### 10.4 Runner (counter and curbside)
+
+| Section | What it is for |
+|---|---|
+| Pickup & Curbside | Ready orders, arrived cars, handoff |
+| Scheduled pickups | Orders for later today |
+
+```mermaid
+flowchart TD
+  R1["Order is Ready"] --> R2{"Pickup or curbside?"}
+  R2 -- Pickup --> R3["Guest at the counter<br/>gives name or order number"] --> R6["Confirm handoff: Collected"]
+  R2 -- Curbside --> R4["Guest taps I am here:<br/>Checked in, car and spot shown"]
+  R4 --> R5["Acknowledge arrival"] --> R5b["Bringing order to customer"] --> R6
+```
+
+### 10.5 Dispatcher (delivery)
+
+| Section | What it is for |
+|---|---|
+| Delivery dispatch | Ready for courier, out for delivery |
+| Scheduled orders | Deliveries for later |
+| Delivery exceptions | Late, cancelled or refund-pending deliveries |
+
+```mermaid
+flowchart TD
+  D1["Order Ready for courier pickup"] --> D2["Courier collects: Out for delivery"]
+  D2 --> D3["Delivered"]
+  D2 -. "past ETA" .-> D4["Delivery exceptions:<br/>message the guest, update the ETA"]
+```
+
+### 10.6 Finance
+
+| Section | What it is for |
+|---|---|
+| Payments & reconciliation | Every payment: Paid, Pay at pickup, Refund pending, Refunded |
+| Tax & payouts | Sales tax and processor payouts |
+| Exceptions & refunds | Cancelled orders waiting for a refund |
+| Reports | Reports & Analytics · Sales · Orders |
+
+```mermaid
+flowchart TD
+  F1["Order paid at checkout"] --> F2{"Completed?"}
+  F2 -- "Collected or delivered" --> F3["Settled in Payments"]
+  F2 -- Cancelled --> F4["Refund pending"] --> F5["Issue refund: Refunded"]
+  F3 --> F6["Tax & payouts: match the payout"]
+  F5 --> F6
+```
+
+---
+
+## 11. Ask AI on the dashboard
+
+Ask AI is the bar at the bottom of every page, or the **Ask AI** tab on a phone. It works like MenuAssist on the website: it **does things**, not just answers.
+
+```mermaid
+flowchart TD
+  IN["User types or taps a suggestion"] --> A1{"What kind of request?"}
+  A1 -- "brief, what needs attention" --> B1["Summary: orders in progress,<br/>attention items, ordering open or paused,<br/>next festival"]
+  A1 -- "pause or resume ordering" --> B2["Opens the confirm box<br/>(nothing changes until Yes)"]
+  A1 -- "an order number, e.g. RH-1842" --> B3["Opens that order"]
+  A1 -- "a festival, e.g. plan Diwali" --> B4["Festival planner at that festival"]
+  A1 -- "a page, e.g. kitchen, 86 list, tables" --> B5{"Allowed for this profile?"}
+  B5 -- Yes --> B6["Opens the page"]
+  B5 -- No --> B7["Lists the pages it can open"]
+  A1 -- "a change, e.g. create a weekend offer,<br/>raise biryani by $1, change tomorrow's hours" --> B8{"Owner or Manager?"}
+  B8 -- Yes --> B9["Prepares a draft or proposal:<br/>Save draft or Apply, or Dismiss"]
+  B8 -- No --> B7
+```
+
+**Rule:** opening pages happens straight away. **Anything that changes the restaurant always asks first.**
+
+---
+
+## 12. Website Builder, festivals and colors
+
+### 12.1 Changing the website
+
+```mermaid
+flowchart TD
+  W1["Website Builder"] --> W2["Pick one of 10 color sets"]
+  W1 --> W3["Homepage sections: move up or down, show or hide<br/>(Signature dishes, Dining rooms, Offers and events,<br/>Festival calendar, Plan an event, Photo gallery, Reviews)"]
+  W2 --> W4["Live preview: the real website,<br/>desktop, tablet and phone"]
+  W3 --> W4
+  W4 --> W5{"Happy?"}
+  W5 -- No --> W6["Discard changes"]
+  W5 -- Yes --> W7["Publish: confirm the list of changes"]
+  W7 --> W8["Live for guests. Saved in Published versions<br/>(Use again to roll back)"]
+```
+
+### 12.2 Which colors the website wears today
+
+The website and checkout always use the same colors: the published house colors, all year. Festivals do not change them unless the owner turns **Change the website colors for festivals** on in the Website Builder (it is off).
+
+```mermaid
+flowchart TD
+  C0["A guest opens the website or checkout"] --> C1{"Preview link with look=...?"}
+  C1 -- Yes --> C2["Those colors (preview only)"]
+  C1 -- No --> C3{"Owner turned festival colors on,<br/>and it is a festival week?"}
+  C3 -- "No (the usual case)" --> C5["The published house colors"]
+  C3 -- Yes --> C4{"Did the guest pick their own colors this visit?"}
+  C4 -- Yes --> C6["The guest's colors"]
+  C4 -- No --> C7["The festival's colors"]
+```
+
+### 12.2a Festival touches that leave the colors alone
+
+```mermaid
+flowchart TD
+  T0["A guest opens the website"] --> T1{"Festival week?"}
+  T1 -- Yes --> T2["Greeting in the top bar<br/>(e.g. Merry Christmas from the Palace)"]
+  T1 -- No --> T3["No greeting"]
+  T0 --> S1{"Christmas or New Year<br/>(Dec 10 to Jan 1) and Snowfall on?"}
+  S1 -- No --> S4["No snow"]
+  S1 -- Yes --> S2{"Guest turned motion off, or menu book or chat open?"}
+  S2 -- Yes --> S4
+  S2 -- No --> S3["A few slow gold and silver flakes<br/>(24 on desktop, 12 on phones; never block a tap)"]
+```
+
+### 12.2b Opening the dashboard from the website
+
+- **Desktop (1100 px and wider):** a **Dashboard** link in the top bar, beside Order online. It opens the dashboard in a new tab, so the website stays open.
+- **Phones and tablets:** Menu → **For our team** → **Restaurant dashboard** (also a new tab).
+- **Back again:** the dashboard's **View site** link opens the website in a new tab.
+
+### 12.3 Festival planner
+
+```mermaid
+flowchart LR
+  FL["Festival list<br/>(Indian and American, next 12 months)"] --> FD["Chosen festival:<br/>date, what usually changes"]
+  FD --> FC["Get ready checklist:<br/>prep, staffing, campaign"]
+  FD --> FG["What guests see:<br/>website calendar, snowfall, button<br/>(colors only if switched on)"]
+  FD --> FA["Draft the campaign with AI"]
+  FD --> FW["Mark date confirmed<br/>(moon or disputed dates)"]
+  FC --> OV["Overview strip: 2 of 5 ready"]
+```
+
+---
+
+## 13. Statuses: what staff see and what guests see
+
+| Staff status | Guest message | Next action, and who does it |
+|---|---|---|
+| Awaiting acceptance | Waiting for the restaurant to accept | Accept or Reject · Manager |
+| Confirmed | Order confirmed, with the estimated time | Start preparing · Manager or Kitchen |
+| Preparing | Being prepared | Mark packed and ready · Kitchen |
+| Ready (pickup) | Ready for pickup | Confirm handoff · Counter |
+| Ready (curbside) | Ready for curbside pickup | Wait for check-in · Runner |
+| Checked in | You're checked in, please stay in your vehicle | Acknowledge arrival · Runner |
+| Acknowledged | We'll bring your order out shortly | Bringing order to customer · Runner |
+| Runner on the way | Bringing your order to your car | Confirm handoff · Runner |
+| Ready for courier pickup | — | Courier pickup · Dispatcher |
+| Out for delivery | Out for delivery | Delivered · Dispatcher |
+| Collected or Delivered | Receipt on the tracking page | Settle · Finance |
+| Cancelled | Cancelled, refund on its way | Refund · Finance |
+
+| Payment label | Meaning |
+|---|---|
+| Paid | Card, Apple Pay or Google Pay approved at checkout |
+| Pay at pickup | Guest pays at the counter or curbside (not for delivery) |
+| Refund pending | The order was cancelled after payment |
+| Refunded | Finance has returned the money |
+
+---
+
+## 14. Known gaps in this demo
+
+- **Tracking does not update when staff act yet.** When staff accept or mark an order ready, the guest's Track order page doesn't change. The curbside "I'm here" on the tracking page doesn't reach the Runner queue either. A shared order service would fix both.
+- **No real payments.** A sample card is filled in and nothing is charged. "Declined" and "Still checking" are previews of those outcomes.
+- **One browser only.** Orders, website changes and festival settings are saved in the browser, not on a server. They are visible only in the browser where they were made.
+- **Moon-dependent dates.** Eid dates are expected dates. Janmashtami, Sankranti and Gurpurab differ by a day between calendars. Confirm them in the Festival planner.
+
+---
+
+## 15. Where each part lives (for developers)
+
+| Part | Files |
+|---|---|
+| Website homepage, menu book, colors | `index.html`, `final-pages.html`, `final.js`, `palace.js`, `website-looks.js` |
+| Bag and ordering buttons | `restaurant-bag.js`, `restaurant-ordering.js`, `restaurant-core.js` |
+| MenuAssist | `restaurant-order-agent.js` (questions, handoff), `restaurant-chat.js` (chat panel, ticket, Continue to payment) |
+| Checkout and tracking | `order-flow.html`, `order-flow.js`, `order-flow.css`, `order-flow-look.js` |
+| Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
+| Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `runCommand`, inbox), `owner-dashboard.css` |
+| Overview | `owner-overview.js` |
+| Live orders, kitchen, handoff | `work/restaurant-ordering-mockups.js`, `work/os-operations.js` (stations) |
+| Website Builder | `owner-website-builder.js`, `owner-admin.css` |
+| Spec coverage and market review | `work/restaurant-os-spec-coverage.md`, `work/restaurant-os-market-review.md` |
+
+**Browser storage keys**
+
+| Key | What it holds |
+|---|---|
+| `restaurant:royal-india-palace:bag` | The website bag |
+| `palace-restaurant-inbox` | Paid orders waiting to be picked up by the dashboard |
+| `palace-checkout-handoff` (this tab only) | MenuAssist answers for checkout |
+| `royal-india-final-colors` | The published color set |
+| `royal-india-festival-looks` | `on` only when the owner turns festival colors on (off by default) |
+| `royal-india-festival-decor` | `off` when the owner turns the Christmas and New Year snowfall off (on by default) |
+| `palace-role` | The dashboard profile in use |

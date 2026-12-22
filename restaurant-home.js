@@ -434,7 +434,7 @@
       campaigns: activeOffers.filter(offer => offer.featureInHero !== false).map(offer => ({ ...offer, url: activeOfferUrl(offer, branch) })) });
     if (!offersSection.hidden) paintOffers(branch, activeOffers, R.upcomingOffers(data.offers, branch, now).filter(offer => offer.kind !== 'combo'), events, combos);
   }
-  const editable = ['signature','rooms','upcoming','plan-events','palace-gallery','reviews'];
+  const editable = ['signature','rooms','upcoming','festivals','plan-events','palace-gallery','reviews'];
   const sectionId = id => ({ about: 'plan-events', 'restaurant-services': 'palace-gallery' })[id] || id;
   const excluded = (data.excludedSections || []).map(sectionId);
   const configuredOrder = (R.branch?.sections || data.sections || []).map(sectionId);

@@ -14,6 +14,7 @@ function design() {
     document: { documentElement: root, querySelector: () => null, querySelectorAll: () => [] }
   });
   context.window = context;
+  vm.runInContext(source('website-looks.js'), context); // the color sets final.js wears
   vm.runInContext(source('final.js'), context);
   return context.final;
 }

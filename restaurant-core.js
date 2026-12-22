@@ -9,7 +9,13 @@
     try { localStorage.setItem(prefix + key, JSON.stringify(value)); } catch { /* Browser storage is optional. */ }
   }
   const draft = new URLSearchParams(location.search).get('preview') === '1' ? read('draft', null) : null;
-  const data = draft ? { ...config, ...draft, id: config.id } : config;
+  /* The owner's website builder publishes only the homepage section order and hidden sections. */
+  const published = read('published', null);
+  const live = published && typeof published === 'object' ? Object.fromEntries(['sections', 'excludedSections']
+    .filter(key => Array.isArray(published[key]) && published[key].every(id => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)))
+    .map(key => [key, published[key]])) : {};
+  const base = { ...config, ...live };
+  const data = draft ? { ...base, ...draft, id: config.id } : base;
   const branchKey = draft ? 'preview-branch' : 'branch';
   const bagKey = draft ? 'preview-bag' : 'bag';
   const branches = data.branches.filter(branch => branch.active !== false);

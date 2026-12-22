@@ -1,8 +1,10 @@
 :root{
-  --wine:#821738;--wine-deep:#32111f;--wine-dark:#230d17;--gold:#edc05e;--gold-dark:#925e18;
-  --ink:#192033;--text:#22283a;--muted:#535d70;--line:#dddfe8;--ivory:#f6f6fa;--card:#fff;
+  /* Restaurant OS admin theme: one neutral palette for the owner and every staff role. */
+  --wine:#1f7064;--wine-deep:#17293d;--wine-dark:#12212f;--gold:#8fd3c7;--gold-dark:#1f7064;
+  --nav-active:#34506b;--action:#1f7064;--action-dark:#175a50;--action-soft:#e4f2ef;
+  --ink:#14263a;--text:#1d2c3c;--muted:#4f5f70;--line:#d3dce4;--ivory:#eef2f5;--card:#fff;
   --navy:var(--wine);--brass:var(--gold);--brass-2:var(--gold-dark);--good:#126221;--warn:#973c05;
-  --shadow:0 1px 2px #2c1f3414;--side:clamp(224px,16.75vw,280px);--bar:56px;
+  --shadow:0 1px 2px #14263a14;--side:clamp(224px,16vw,256px);--bar:0px;
   --f-b:"Mukta",system-ui,sans-serif;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -20,10 +22,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .sr-only,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .skip:focus{position:fixed;inset:8px auto auto 8px;z-index:20;background:var(--gold);color:var(--ink);padding:10px}
 .od-app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100dvh;padding-bottom:var(--bar)}
-.od-side{position:sticky;top:0;height:calc(100dvh - var(--bar));overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:14px;padding:10px 15px 14px;color:#fff1f1;background:radial-gradient(ellipse at 110% 30%,#5f213a 0,transparent 58%),linear-gradient(145deg,var(--wine-deep),var(--wine-dark));z-index:4}
+.od-side{position:sticky;top:0;height:calc(100dvh - var(--bar));overflow:auto;scrollbar-width:thin;display:flex;flex-direction:column;gap:14px;padding:10px 15px 14px;color:#e9eff5;background:var(--wine-deep);z-index:4}
 .od-brand,.od-support{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none}
 .od-brand{padding:0 5px 5px}
-.od-brand svg{width:43px;height:43px;color:#ffc22f}
+.od-brand svg{width:36px;height:36px;color:#8fd3c7}
 .od-brand strong{display:block;white-space:nowrap;font-size:clamp(23px,1.76vw,29px);line-height:1.04;font-weight:800}
 .od-brand small,.od-support small{display:block;font-size:13px;line-height:1.22}
 #ownerNav{display:grid;gap:3px}
@@ -35,19 +37,19 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 #ownerNav details[open] summary svg:last-child{rotate:180deg}
 #ownerNav details div a{margin-left:33px;padding-left:11px;min-height:31px;line-height:1.2}
 #ownerNav a:hover,#ownerNav summary:hover,#ownerNav details:has(a[aria-current]) summary{background:#ffffff16}
-#ownerNav a[aria-current]{background:linear-gradient(105deg,#e2ad42,#fbcd66);color:#2b140a;font-weight:800}
+#ownerNav a[aria-current]{background:var(--nav-active);color:#fff;font-weight:800;box-shadow:inset 3px 0 0 #8fd3c7}
 #ownerNav a:focus-visible,#ownerNav summary:focus-visible,.od-support:focus-visible{outline-color:var(--gold)}
 .od-support{margin-top:auto;padding:10px 12px;border:1px solid #ffffff2e;border-radius:11px;background:#ffffff0d}
 .od-support svg{width:30px;height:30px}
 .od-main{min-width:0}
 .od-top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:clamp(8px,1.35vw,22px);min-height:60px;padding:8px clamp(12px,1.6vw,28px);background:#fff;border-bottom:1px solid var(--line)}
 .od-identity{display:flex;gap:9px;align-items:center;color:var(--ink);text-decoration:none;flex:none}
-.od-identity img{width:48px;height:40px;object-fit:contain;background:#71102c;border-radius:6px}
+.od-identity img{width:52px;height:38px;object-fit:contain;filter:url(#logo-ink)}
 .od-identity strong,.od-identity small{display:block;line-height:1.16}
 .od-identity strong{font-size:20px;font-weight:800}
 .od-identity small{font-size:13px}
 .od-context,.od-accepting,.od-search{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;min-height:41px;padding:4px 10px;background:#fafafd}
-.od-context{border-color:#ead4d3;flex:none;color:#9d1532}
+.od-context{border-color:var(--line);flex:none;color:var(--action)}
 .od-context select{border:0;background:transparent;color:var(--ink);font-weight:700;min-width:98px}
 .od-context svg,.od-search svg,.od-accepting svg{width:18px;height:18px}
 .od-accepting{background:#e7f7e7;border-color:#b6e0b7;color:#145a25;white-space:nowrap}
@@ -64,7 +66,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;strok
 .od-alerts #alertsCount{position:absolute;right:0;top:0;min-width:19px;padding:0 4px;border-radius:15px;background:#be152d;color:white;font-size:12px;font-weight:800;line-height:19px}
 .od-account{position:relative}
 .od-account summary{display:flex;gap:5px;align-items:center;list-style:none}
-.od-account summary span{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#eee3f3;font-weight:800}
+.od-account summary span{display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:#d3ece7;font-weight:800}
 .od-account summary svg{width:15px;height:15px}
 .od-account>div{position:absolute;right:0;top:49px;z-index:4;width:180px;padding:10px;display:grid;gap:6px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 10px 25px #30152124}
 .od-account:not([open])>div{display:none}
@@ -89,7 +91,7 @@ main{min-width:0}
 .od-grid-secondary{grid-template-columns:minmax(0,1.23fr) minmax(0,1fr) minmax(0,1.05fr)}
 .od-grid-bottom{grid-template-columns:minmax(0,1.36fr) minmax(0,1fr)}
 .tone-green{--tone:#137a2b;--tint:#e7f6e8}.tone-blue{--tone:#145bba;--tint:#e8f3ff}
-.tone-orange{--tone:#a83b0d;--tint:#fff0e8}.tone-purple{--tone:#6133a3;--tint:#f3edfc}
+.tone-orange{--tone:#a83b0d;--tint:#fff0e8}.tone-purple{--tone:#1b574e;--tint:#e3f3f0}
 .tone-gold{--tone:#936009;--tint:#fff6dd}.tone-red{--tone:#a4132a;--tint:#fce7eb}
 .od-stat{position:relative;min-width:0;min-height:87px;display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid color-mix(in srgb,var(--tone) 21%,white);border-radius:12px;background:linear-gradient(150deg,var(--card),var(--tint));color:var(--ink);text-decoration:none;overflow:hidden}
 .od-stat:hover{border-color:var(--tone)}
@@ -134,7 +136,7 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
 .od-trend-chart{width:100%;height:auto;min-height:140px;overflow:visible;stroke-width:1}
 .od-trend-chart text{fill:var(--ink);stroke:none;font:700 13px var(--f-b)}
 .od-trend-chart .chart-grid path{stroke:#d3d6e2}
-.od-trend-chart .chart-bars rect{fill:#b79bdc;stroke:none}
+.od-trend-chart .chart-bars rect{fill:#41b9a7;stroke:none}
 .od-trend-chart polyline{stroke:var(--wine);stroke-width:3}
 .od-trend-chart circle{fill:var(--wine);stroke:var(--wine)}
 .od-sales-detail dl{min-width:0;margin:0;padding:0 0 0 7px;display:grid;gap:5px;border-left:1px solid var(--line);overflow-wrap:anywhere}
@@ -161,7 +163,7 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
 .od-attention a svg:first-child{width:17px;height:17px;color:#a51632}
 .od-attention a svg:last-child{width:12px;height:12px;margin-left:auto}
 .od-attention small,.notification-list small{display:block;color:var(--muted);margin-top:4px}
-.od-quick{background:#fbf9ff}
+.od-quick{background:#f6fbfa}
 .od-quick-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .od-quick-grid :is(a,button){display:grid;align-content:center;justify-items:center;gap:3px;min-height:52px;padding:4px 2px;border:1px solid color-mix(in srgb,var(--tone) 22%,#fff);border-radius:9px;color:var(--ink);background:var(--tint);font-size:12px;font-weight:800;line-height:1.05;text-align:center;text-decoration:none}
 .od-quick-grid :is(a,button):hover{border-color:var(--tone)}
@@ -169,13 +171,13 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
 .od-empty,.sample-note{color:var(--muted);font-size:13px;padding:5px 0}
 .od-mobile-orders{display:none}
 .sample-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold-dark);margin-right:6px}
-.od-assistant-bar{position:fixed;z-index:5;inset:auto 0 0;display:flex;align-items:center;gap:7px;min-height:var(--bar);padding:6px 12px;background:#f9f7fc;border-top:1px solid #dfd7eb;box-shadow:0 -2px 14px #3e22541a}
-.od-assistant-open,.od-assistant-prompt,.od-assistant-example{min-height:39px;border:1px solid #ded4e9;border-radius:999px;background:white;text-align:left;font-weight:700}
-.od-assistant-open{display:flex;align-items:center;justify-content:center;gap:8px;width:min(216px,19vw);background:linear-gradient(100deg,#6725a2,#481978);color:#fff;border:0;font-size:19px;white-space:nowrap}
+.od-assistant-bar{position:fixed;z-index:5;inset:auto 0 0;display:flex;align-items:center;gap:7px;min-height:var(--bar);padding:6px 12px;background:#f2f9f8;border-top:1px solid #c2e1db;box-shadow:0 -2px 14px #3e22541a}
+.od-assistant-open,.od-assistant-prompt,.od-assistant-example{min-height:39px;border:1px solid #bfdeda;border-radius:999px;background:white;text-align:left;font-weight:700}
+.od-assistant-open{display:flex;align-items:center;justify-content:center;gap:8px;width:min(216px,19vw);background:linear-gradient(100deg,#135349,#0e3b34);color:#fff;border:0;font-size:19px;white-space:nowrap}
 .od-assistant-prompt{flex:1;min-width:128px;padding-inline:14px;color:var(--muted);font-size:15px;font-weight:500}
 .od-assistant-example{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;white-space:nowrap;font-size:13px}
-.od-assistant-example svg{width:16px;height:16px;color:#6330a0}
-.od-assistant-send{display:grid;place-items:center;border:0;border-radius:50%;width:39px;height:39px;background:#5e258e;color:#fff;flex:none}
+.od-assistant-example svg{width:16px;height:16px;color:#1a554c}
+.od-assistant-send{display:grid;place-items:center;border:0;border-radius:50%;width:39px;height:39px;background:#144c43;color:#fff;flex:none}
 #owner-orders,#ownerWorkspace{margin:16px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px}
 #ownerWorkspace{padding:clamp(14px,2vw,24px)}
 .workspace-header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}
@@ -222,14 +224,14 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
 .od-dialog .section-head{margin-bottom:12px}
 .od-drawer{margin:0 0 0 auto;max-height:100%;height:100%;width:min(525px,100%);border-radius:10px 0 0 10px;padding:clamp(16px,3vw,26px)}
 .notification-list{display:grid;gap:6px}
-.notification-list a{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#faf8fb;text-decoration:none;color:var(--ink)}
+.notification-list a{display:flex;align-items:center;gap:8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#f5faf9;text-decoration:none;color:var(--ink)}
 .notification-list a:hover{border-color:var(--wine)}
 .notification-list a svg{color:var(--wine)}
 .notification-list a svg:last-child{margin-left:auto}
 .assistant-actions,.assistant-prompts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .assistant-actions{justify-content:space-between;align-items:center}
 .assistant-actions span{color:var(--muted);font-size:13px}
-.assistant-prompts button{padding:5px 9px;border:1px solid #ded4e9;border-radius:8px;background:#f9f3fc;color:#4e2872}
+.assistant-prompts button{padding:5px 9px;border:1px solid #bfdeda;border-radius:8px;background:#edf7f5;color:#17423b}
 #assistantPrompt{display:block;width:100%;min-height:75px;padding:8px;border:1px solid var(--line);border-radius:8px;resize:vertical}
 .assistant-result{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:8px}
 .assistant-result .row{margin-top:8px}
@@ -255,7 +257,7 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
   .od-grid-bottom{grid-template-columns:1fr}
 }
 @media(max-width:920px){
-  :root{--bar:58px}
+  :root{--bar:0px}
   .od-app{display:block;padding-bottom:calc(var(--bar) + 54px)}
   .od-side{display:none;position:fixed;inset:0 auto 0 0;width:min(290px,86vw);height:100dvh;z-index:10;box-shadow:0 0 0 100vmax #241019a6;padding-bottom:16px}
   .od-side.open{display:flex}
@@ -266,7 +268,7 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
   #mobileSearch{margin-left:auto}
   .od-mobile-nav{position:fixed;z-index:5;inset:auto 0 0;height:54px;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--line)}
   .od-mobile-nav :is(a,button){display:grid;place-items:center;align-content:center;gap:1px;border:0;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;font-weight:700}
-  .od-mobile-nav a[aria-current]{color:var(--wine);background:#fbecf0}
+  .od-mobile-nav a[aria-current]{color:var(--action);background:var(--action-soft)}
   .od-mobile-nav svg{width:19px;height:19px}
   .od-assistant-bar{bottom:54px}
   .od-assistant-open{width:auto;padding-inline:12px}
@@ -340,3 +342,122 @@ button.od-card-link{padding:0;background:none;border:0;text-decoration:underline
 .od-assistant-prompt:focus-within{outline:2px solid var(--gold-dark);outline-offset:2px}
 .od-close-nav{display:none}
 @media(max-width:920px){.od-close-nav{display:block;align-self:end;padding:5px 12px;border:1px solid #ffffff64;border-radius:8px;background:transparent;color:#fff}}
+
+/* Restaurant OS shell: shared by the owner and every staff role (spec UX01 shell). */
+.od-brand small{color:#a9bccd}
+.od-scope{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;background:#ffffff12;border:1px solid #ffffff1f}
+.od-scope img{width:40px;height:34px;object-fit:contain;border-radius:6px;background:#0e1a27}
+.od-scope strong{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.od-scope small{display:block;font-size:13px;color:#b8c8d6;line-height:1.25}
+.od-scope span{min-width:0}
+#ownerNav{gap:2px}
+#ownerNav a,#ownerNav summary{color:#dbe5ee}
+#ownerNav a:hover,#ownerNav summary:hover{background:#ffffff14;color:#fff}
+#ownerNav details div a{color:#c3d1dd}
+#ownerNav.od-nav-flat a{min-height:46px;font-size:17px}
+.od-support{color:#dbe5ee}
+.od-top-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font-weight:700;text-decoration:none;white-space:nowrap;flex:none}
+.od-top-link svg{width:18px;height:18px;color:var(--action)}
+.od-top-link:hover{background:var(--ivory);border-color:var(--line)}
+.od-account>div{width:238px;gap:2px;padding:8px}
+.od-account>div>a{padding:7px 8px;border-radius:7px;text-decoration:none;color:var(--ink);font-weight:600}
+.od-account>div>a:hover{background:var(--ivory)}
+.od-account-who{padding:4px 8px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.od-account-who strong,.od-account-who small{display:block}
+.od-account-who small{color:var(--muted)}
+.od-account-head{margin-top:6px!important;padding:8px 8px 4px;border-top:1px solid var(--line);font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.od-account-head small{text-transform:none;letter-spacing:0;font-weight:600}
+.od-role-list{display:grid;gap:2px}
+.od-role-list button{display:flex;justify-content:space-between;align-items:center;min-height:36px;padding:5px 8px;border:0;border-radius:7px;background:none;text-align:left;font-weight:600}
+.od-role-list button:hover{background:var(--ivory)}
+.od-role-list button[aria-pressed="true"]{background:var(--action-soft);color:var(--action-dark);font-weight:800}
+.od-role-list button[aria-pressed="true"]::after{content:"✓"}
+.od-denied{display:grid;justify-items:center;gap:12px;max-width:560px;margin:clamp(30px,8vh,90px) auto;padding:32px 24px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px}
+.od-denied>svg{width:40px;height:40px;color:#9a5b0c}
+.od-denied h1{font-size:clamp(22px,2vw,28px);color:var(--ink)}
+.od-denied p{color:var(--muted)}
+.btn.brass,.btn.brass:hover{color:#fff}
+.btn.brass:hover{background:var(--action-dark);border-color:var(--action-dark)}
+@media(max-width:1180px){.od-top-link span:last-child{display:none}.od-top-link{padding-inline:8px}}
+@media(max-width:920px){
+  .od-top-link{display:none}
+  #assistantBtn:not([hidden]){display:inline-flex}
+  .od-mobile-nav{grid-template-columns:repeat(3,1fr)}
+}
+/* Calm overview header and KPI cards (spec: neutral admin palette, one main action). */
+.od-welcome{color:var(--ink);background:#fff;background-image:none;border-bottom:1px solid var(--line);min-height:96px}
+.od-welcome p{color:var(--muted)}
+.od-welcome-details{color:var(--text)}
+.od-welcome-details span:not(.chip){border-left-color:var(--line)}
+.od-welcome-details svg{color:var(--action)}
+.od-welcome-actions{display:flex;align-items:center;gap:12px;flex:none}
+.od-weather{border-color:var(--line);background:var(--ivory);color:var(--ink)}
+.od-weather svg{color:#b7791f}
+.od-primary-action{gap:8px;min-height:46px;padding-inline:18px;font-size:16px}
+.od-primary-action svg{width:20px;height:20px}
+.od-stat{background:#fff;border-color:var(--line)}
+@media(max-width:760px){.od-welcome{background:#fff}.od-welcome-actions .od-primary-action{display:none}}
+.od-identity{display:none!important}
+.od-brand strong{font-size:clamp(19px,1.45vw,24px);white-space:normal}
+.od-brand svg{width:32px;height:32px}
+@media(max-width:480px){
+  #assistantBtn:not([hidden]){padding-inline:5px;min-height:36px}
+  .od-top .od-icon-button{width:36px;height:38px}
+  .od-account summary i{display:none}
+  .od-top{gap:3px}
+  .od-context select{min-width:0;max-width:112px;font-size:15px}
+}
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* The restaurant's own logo, in the website's gold, heads the sidebar. Restaurant OS and the workspace sit under it. */
+.od-defs{position:absolute;width:0;height:0;overflow:hidden}
+.od-brand{flex-direction:column;align-items:flex-start;gap:8px;padding:2px 6px 10px}
+.od-brand .od-logo{display:block;width:clamp(132px,10vw,164px);height:auto;filter:url(#logo-gold)}
+.od-side .od-brand strong{display:block;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#d9e4ee;white-space:nowrap}
+.od-side .od-brand small{display:block;margin-top:2px;font-size:13px;color:#a9bccd}
+.od-scope>[data-icon]{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#ffffff14;color:#8fd3c7}
+.od-scope>[data-icon] svg{width:18px;height:18px}
+
+/* Ask AI: the assistant docked at the bottom of every workspace, like the website's "Hungry? Let me help!" bar.
+   It opens pages and works controls straight away, and asks before changing anything (owner-dashboard.js runCommand). */
+.od-main{padding-bottom:96px}
+.od-assistant-bar{position:fixed;z-index:6;left:calc(var(--side) + 24px);right:24px;bottom:14px;max-width:1040px;margin-inline:auto;min-height:0;display:flex;align-items:center;gap:8px;padding:7px;
+  border:1px solid #2c4560;border-radius:18px;background:#17293d;box-shadow:0 16px 40px #0d1b2a47,0 2px 6px #0d1b2a2e}
+.od-assistant-bar .od-assistant-open{display:flex;align-items:center;gap:9px;width:auto;min-height:46px;padding:0 16px 0 10px;border:0;border-radius:13px;background:linear-gradient(120deg,#1f7064,#175a50);color:#fff;text-align:left;white-space:nowrap;cursor:pointer}
+.od-assistant-bar .od-assistant-open svg{width:26px;height:26px;padding:4px;border-radius:50%;background:#ffffff26;color:#d8f3ee}
+.od-assistant-open b{display:block;font-size:17px;line-height:1.1}
+.od-assistant-open small{display:block;font-size:12px;font-weight:500;color:#cfeee8}
+.od-assistant-bar .od-assistant-prompt{flex:1;min-width:160px;min-height:46px;padding-inline:16px;border:0;border-radius:13px;background:#fff;color:var(--ink);font-size:15px;font-weight:500}
+.od-assistant-bar .od-assistant-prompt input{font-size:15px;color:var(--ink)}
+.od-assistant-bar .od-assistant-prompt input::placeholder{color:#5d6e80}
+.od-assistant-bar .od-assistant-prompt:focus-within{outline:3px solid #8fd3c7;outline-offset:1px}
+.od-assistant-bar .od-assistant-send{width:46px;height:46px;border-radius:13px;background:#8fd3c7;color:#12212f;cursor:pointer}
+.od-assistant-bar .od-assistant-example{min-height:38px;padding:0 12px;border:1px solid #3b5672;border-radius:999px;background:transparent;color:#dbe5ee;font-size:13px;font-weight:600;cursor:pointer}
+.od-assistant-bar .od-assistant-example svg{color:#8fd3c7}
+.od-assistant-bar .od-assistant-example:hover,.od-assistant-bar .od-assistant-open:hover{filter:brightness(1.08)}
+.od-assistant-bar :focus-visible{outline:3px solid #8fd3c7;outline-offset:2px}
+.od-assistant-bar .od-assistant-send{order:3}
+.od-assistant-bar .od-assistant-example{order:4}
+.od-assistant-bar .od-assistant-prompt{flex:1 1 300px}
+.od-assistant-bar .od-assistant-example{flex:none}
+.od-assistant-bar .od-assistant-example:nth-child(n+5){display:none}
+@media(max-width:1430px){.od-assistant-bar .od-assistant-example:nth-child(n+4){display:none}}
+@media(max-width:1190px){.od-assistant-bar .od-assistant-example{display:none}.od-assistant-open small{display:none}}
+.od-mobile-ask{display:none}
+@media(max-width:920px){
+  .od-main{padding-bottom:0}
+  .od-assistant-bar{display:none}
+  .od-mobile-nav,.od-mobile-nav[class]{grid-template-columns:repeat(4,1fr)}
+  .od-mobile-nav .od-mobile-ask{display:grid;color:#fff;background:linear-gradient(120deg,#1f7064,#175a50)}
+  .od-mobile-nav .od-mobile-ask svg{color:#d8f3ee}
+}
+/* Overview: the next festival, in its colors (Festival planner). */
+.od-fest{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:10px 16px 10px 10px;border-radius:14px;background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--fest-gold) 28%,transparent),transparent 62%),var(--fest-deep);color:#fff;text-decoration:none;box-shadow:var(--shadow)}
+.od-fest-date{display:grid;place-items:center;align-content:center;flex:none;width:50px;height:54px;border-radius:10px;background:var(--fest-gold);color:var(--fest-deep);font-size:22px;font-weight:800;line-height:1}
+.od-fest-date b{font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.od-fest-text{flex:1;min-width:0}
+.od-fest-text strong{display:block;font-size:17px}
+.od-fest-text small{display:block;color:#f1e8d6;font-size:13.5px}
+.od-fest-go{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 14px;border-radius:999px;background:#ffffff1f;font-weight:700;white-space:nowrap}
+.od-fest-go svg{width:16px;height:16px}
+.od-fest:hover .od-fest-go{background:#ffffff33}
+@media(max-width:640px){.od-fest-go{display:none}.od-fest-text strong{font-size:15.5px}}

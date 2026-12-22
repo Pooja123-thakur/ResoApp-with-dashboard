@@ -34,6 +34,20 @@
   };
   const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id] || paths.next}"/></svg>`;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+  /* The next festival, a week or three out, with how ready the team is (Festival planner, festivals.js). */
+  function festivalStrip(pageUrl, ticksFor) {
+    const F = window.PalaceFestivals, looks = window.WebsiteLooks || {};
+    if (!F || !document.querySelector('#ownerNav a[href*="page=festivals"]')) return '';
+    const next = F.current() || F.upcoming()[0];
+    if (!next) return '';
+    const ticks = ticksFor ? ticksFor(next.id) : 0;
+    const total = next.plan.prep.length + 2, days = F.daysUntil(next.date), c = looks[next.look] || {};
+    const when = days <= 0 ? 'is on now' : days === 1 ? 'is tomorrow' : `is in ${days} days`;
+    return `<a class="od-fest" href="${esc(pageUrl('festivals') + '&fest=' + next.id)}" style="--fest-deep:${c.deep};--fest-gold:${c.gold}">
+      <span class="od-fest-date" aria-hidden="true"><b>${esc(new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short' }).format(new Date(next.date + 'T12:00:00Z')))}</b>${Number(next.date.slice(8))}</span>
+      <span class="od-fest-text"><strong>${esc(next.name)} ${when}</strong><small>${esc(next.plan.lift)} · ${ticks} of ${total} ready${F.followsFestivals() && F.current() === next ? ' · website in festival colors' : ''}</small></span>
+      <span class="od-fest-go">Plan it ${icon('arrow')}</span></a>`;
+  }
   const sample = {
     richmond: { name: 'Richmond Hill', sales: 248000, orders: 86, reservations: 18, events: 6, bookings: 14, waitlist: 3, tables: '6 / 20', temperature: '2°C', series: [1700,1920,2200,2470,2780,3290,2820], ontime: 94 },
     astoria: { name: 'Astoria', sales: 192000, orders: 72, reservations: 10, events: 3, bookings: 8, waitlist: 1, tables: '4 / 12', temperature: '3°C', series: [1300,1450,1630,1790,2100,2670,2210], ontime: 91 }
@@ -60,7 +74,7 @@
   const statusTone = order => order.tone === 'warn' ? 'red' : ['Ready','Checked in','Acknowledged'].includes(order.status) ? 'green' : 'blue';
   const stat = (label,value,detail,glyph,tone,url,index) => `<a class="od-stat tone-${tone}" href="${esc(url)}"><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span>${spark(index)}</a>`;
   function render(context) {
-    const { branchId, branchName, orders, alerts, sampleMode, locations, filter, range, pending, eventCount, money, pageUrl, queueUrl, openingHours, paused, stages } = context;
+    const { branchId, branchName, person, orders, alerts, sampleMode, locations, filter, range, pending, eventCount, money, pageUrl, queueUrl, openingHours, paused, stages } = context;
     const snapshot = sample[branchId];
     const total = snapshot?.sales || 0;
     const count = snapshot?.orders || 0;
@@ -86,11 +100,17 @@
     ];
     const featured = [['Butter Chicken','sample-butter-chicken',128,179200],['Chicken Biryani','dishes-wine',96,134400],['Tandoori Chicken','tandoori-chicken',74,118400],['Vegetable Samosa','samosa',62,31000],['Mango Lassi','sample-mango-lassi',58,8700]];
     const quick = [['menu','Add menu item','plus','purple'],['offers','Create offer','tag','gold'],['reservations','Add reservation','calendar','purple'],['events','New catering inquiry','people','green'],['pause','Pause ordering','pause','orange'],['website','Edit website','monitor','blue']];
-    return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">Good morning, Restaurant Owner</h1><p>Here’s what’s happening at Royal India Palace · ${esc(branchName)}.</p><div class="od-welcome-details">${icon('calendar')} <time>${date}</time><span>${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Paused' : 'Accepting orders'}</small></div></div>
-        <div class="od-weather">${icon('sun')}<div><strong>${esc(snapshot?.temperature || '—')}</strong><small>${snapshot ? 'Sample weather' : 'Weather unavailable'}</small></div></div></section>
+    return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">Good morning, ${esc(person || 'Restaurant Owner')}</h1><p>Here’s what’s happening at Royal India Palace · ${esc(branchName)}.</p><div class="od-welcome-details">${icon('calendar')} <time>${date}</time><span>${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Paused' : 'Accepting orders'}</small></div></div>
+        <div class="od-welcome-actions"><div class="od-weather">${icon('sun')}<div><strong>${esc(snapshot?.temperature || '—')}</strong><small>${snapshot ? 'Sample weather' : 'Weather unavailable'}</small></div></div><a class="btn brass od-primary-action" href="${esc(queueUrl())}">${icon('cart')}View live orders</a></div></section>
       <div class="od-overview">
         <a class="od-mobile-orders" href="${esc(queueUrl())}">${icon('cart')} View live orders</a>
+        ${festivalStrip(pageUrl, context.festivalTicks)}
         <div class="od-metrics">${overviewMetrics.map((row,index)=>stat(...row,index)).join('')}</div>
+        <!-- What needs a decision now sits right under the numbers, before the live boards (action first, like Toast and Owner.com). -->
+        <div class="od-grid-bottom">
+          ${card('od-attention',icon('warning')+title(`Needs Your Attention (${alerts.length})`)+`<button type="button" class="od-card-link" data-open-alerts>View all</button>`,alerts.length ? `<ul>${alerts.slice(0,5).map(item=>`<li><a href="${esc(item.href)}">${icon(item.icon||'warning')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">You’re all caught up.</p>')}
+          ${card('od-quick',icon('spark')+title('Quick Actions'),`<div class="od-quick-grid">${quick.map(([id,label,glyph,tone])=>id==='pause' ? `<button type="button" data-ordering class="tone-${tone}">${icon(glyph)}${paused?'Resume ordering':label}</button>` : `<a data-owner-module="${id}" href="${esc(pageUrl(id)+(id==='menu'?'&new=1':id==='reservations'?'&new=1':''))}" class="tone-${tone}">${icon(glyph)}${label}</a>`).join('')}</div>`)}
+        </div>
         <div class="od-grid-primary">
           ${card('od-orders-card',title('Live Orders',sampleMode ? '(Demo shift)' : '(Review session)')+link(queueUrl(),'View all orders'),
             `<div class="od-filter-bar" aria-label="Order method">${filters.map(name=>`<button type="button" data-overview-filter="${name}" aria-pressed="${filter===name}">${name} (${matching(name)})</button>`).join('')}</div>
@@ -107,10 +127,6 @@
             `<ul class="od-compact-list">${snapshot ? featured.map(([name,photo,orders,sales])=>`<li><img src="resimages/rip/${photo}.webp" alt="" width="52" height="35"><strong>${name}</strong><small>${Math.round(orders*(branchId==='richmond'?1:.73))} orders</small><b>${money(sales*(branchId==='richmond'?1:.73)).split('.')[0]}</b></li>`).join('') : ''}</ul>`)}
           ${card('od-branch-card',title('Branch Performance')+`<label><span class="sr-only">Branch performance scope</span><select id="performanceRange"><option>All branches</option><option${locations==='Current branch'?' selected':''}>Current branch</option></select></label>`,
             `<table class="od-branch-table"><thead><tr><th>Location</th><th>Sales</th><th>Orders</th></tr></thead><tbody>${Object.entries(sample).filter(([id])=>locations!=='Current branch'||id===branchId).map(([id,item])=>`<tr${id===branchId?' class="current"':''}><th scope="row"><button type="button" data-branch-select="${id}">${icon('pin')}${item.name}</button></th><td>${money(item.sales).split('.')[0]}</td><td>${item.orders}</td></tr>`).join('')}</tbody></table>`)}
-        </div>
-        <div class="od-grid-bottom">
-          ${card('od-attention',icon('warning')+title(`Needs Your Attention (${alerts.length})`)+`<button type="button" class="od-card-link" data-open-alerts>View all</button>`,alerts.length ? `<ul>${alerts.slice(0,5).map(item=>`<li><a href="${esc(item.href)}">${icon(item.icon||'warning')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">You’re all caught up.</p>')}
-          ${card('od-quick',icon('spark')+title('Quick Actions'),`<div class="od-quick-grid">${quick.map(([id,label,glyph,tone])=>id==='pause' ? `<button type="button" data-ordering class="tone-${tone}">${icon(glyph)}${paused?'Resume ordering':label}</button>` : `<a data-owner-module="${id}" href="${esc(pageUrl(id)+(id==='menu'?'&new=1':id==='reservations'?'&new=1':''))}" class="tone-${tone}">${icon(glyph)}${label}</a>`).join('')}</div>`)}
         </div>
         <p class="sample-note"><span class="sample-dot"></span> Demo workspace · Sample metrics and weather · No live provider connection</p>
       </div>`;

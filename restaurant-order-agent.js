@@ -6,8 +6,9 @@
    point. It answers, then returns to the step it was on.
 
    General questions go to the Palace host (restaurant-concierge.js), so both give the same answers.
-   This is a preview: no order is sent and nothing is charged. The last step hands the guest to the Palace's
-   ordering page or phone.
+   When the Palace takes orders on this website, the last step hands the guest to the checkout
+   (order-flow.html?from=assist) with the answers already filled in, so they only review and pay. With an outside
+   ordering page, it hands them to that page or the phone. Dine-in and sharing tables are always by phone.
 
    This file has no page code, so it can be tested on its own. restaurant-chat.js draws the conversation.
 
@@ -89,7 +90,11 @@
     const portions = () => R.bag.reduce((sum, line) => sum + line.quantity * (line.feastId ? feastOf(line.feastId)?.serves || 4 : MAINS.includes(category(line)) ? 1 : ['appetizers', 'chaat'].includes(category(line)) ? .5 : 0), 0);
 
     const ideas = () => [...(has('curries') || has('veg') || has('tandoor') ? has('breads') ? [] : ['Add garlic naan'] : []), ...(has('bar') ? [] : ['Add a drink']), ...(has('desserts') ? [] : ['Add a dessert'])].slice(0, 2);
-    const methods = () => Object.keys(R.orderingMethods(branch()));
+    // With no outside ordering page, orders go through this website's own checkout, which offers all three.
+    const outside = () => Object.keys(R.orderingMethods(branch()));
+    const ownCheckout = () => !branch()?.orderUrl && !outside().length;
+    const methods = () => ownCheckout() ? ['pickup', 'curbside', 'delivery'] : outside();
+    const METHOD_NAMES = { pickup: 'pickup', curbside: 'curbside pickup', delivery: 'delivery', 'dine-in': 'eating at the Palace' };
 
     // The next thing to ask. Only what is still missing.
     function next() {
@@ -101,10 +106,10 @@
       if (!state.done) return ask('more', 'What else would you like?', [...ideas(), 'That’s everything']);
       if (!state.people) return ask('people', 'How many are eating? I’ll check there’s enough.', ['Just me', '2 people', '4 people', '6 people']);
       if (!state.allergies) return ask('allergies', 'Any allergies I should check for?', ['No allergies', 'Nuts', 'Dairy', 'Gluten', 'Shellfish']);
-      if (!state.method) return ask('method', 'How would you like it?', [...(methods().includes('pickup') ? ['Pickup'] : []), ...(methods().includes('delivery') ? ['Delivery'] : []), 'Eat at the Palace']);
+      if (!state.method) return ask('method', 'How would you like it?', [...(methods().includes('pickup') ? ['Pickup'] : []), ...(methods().includes('curbside') ? ['Curbside'] : []), ...(methods().includes('delivery') ? ['Delivery'] : []), 'Eat at the Palace']);
       if (state.method === 'delivery' && !state.street) return ask('street', state.zip ? `What’s the street address in ${state.zip}?` : 'Where should it go? Include the apartment and ZIP code.', ['Pick it up instead']);
       if (state.method === 'delivery' && !state.zip) return ask('zip', 'And the ZIP code?');
-      if (!state.when) return ask('when', state.method === 'dine-in' ? 'When are you coming in?' : `When would you like ${state.method === 'pickup' ? 'to pick it up' : 'it delivered'}?`, timeChips());
+      if (!state.when) return ask('when', state.method === 'dine-in' ? 'When are you coming in?' : `When would you like ${state.method === 'delivery' ? 'it delivered' : 'to pick it up'}?`, timeChips());
       if (state.when.date && state.when.minutes == null) return ask('when', `What time ${dayName(state.when.date)}?`, ['6 PM', '7 PM', '8 PM']);
       if (!state.name) return ask('name', 'What name should the order be under?');
       if (!state.phone) return ask('phone', `Thanks, ${state.name.split(' ')[0]}. What phone number can the Palace reach you on?`);
@@ -298,7 +303,7 @@
     const countIn = text => { const match = text.match(new RegExp(`\\b(${COUNT})\\b`)); return match ? toNumber(match[1]) : 0; };
 
     /* ---------- reading details ---------- */
-    const methodIn = text => /\bdeliver(?:y|ed)?\b(?! (?:fee|charge|cost|time|area|minimum))|bring it to (?:me|us)|send it to/.test(text) ? 'delivery' : /\bpick(?:ed|ing)?.?(?:it )?.?up\b|\btake ?-?(?:out|away)\b|\bcollect\b|\bto go\b|\bcarry ?-?out\b/.test(text) ? 'pickup'
+    const methodIn = text => /\bcurb ?-?side\b|\b(?:in|from) (?:my|the|our) car\b|\bbring it (?:out )?to (?:my|the|our) car\b/.test(text) ? 'curbside' : /\bdeliver(?:y|ed)?\b(?! (?:fee|charge|cost|time|area|minimum))|bring it to (?:me|us)|send it to/.test(text) ? 'delivery' : /\bpick(?:ed|ing)?.?(?:it )?.?up\b|\btake ?-?(?:out|away)\b|\bcollect\b|\bto go\b|\bcarry ?-?out\b/.test(text) ? 'pickup'
       : /\b(?:dine|dining).?in\b|\beat(?:ing)? (?:in|here|there|at the palace)\b|at the restaurant/.test(text) ? 'dine-in' : '';
     const streetIn = raw => raw.match(/\b\d{1,5}(?:-\d{1,4})?\s+(?:[A-Za-z0-9.'-]+\s+){0,5}(?:st(?:reet)?|ave(?:nue)?|rd|road|blvd|boulevard|dr(?:ive)?|ln|lane|pl(?:ace)?|ct|court|pkwy|parkway|ter(?:race)?|way|hwy|turnpike|tpke)\b\.?(?:[ ,]+(?:apt|apartment|unit|suite|ste|fl|floor|#)\.?\s*[\w-]+)?/i)?.[0];
     function setStreet(raw) {
@@ -317,7 +322,7 @@
         state.street = [street.replace(/[ ,]+$/, ''), town?.[1]].filter(Boolean).join(', ');
         state.zip = town?.[2] || after.match(/\b\d{5}\b/)?.[0] || '';
         noted.push(`delivery to ${state.street}${state.zip ? ', ' + state.zip : ''}`); }
-      else if (method && (method === 'dine-in' || methods().includes(method))) { if (method !== state.method) noted.push({ pickup: 'pickup', delivery: 'delivery', 'dine-in': 'eating at the Palace' }[method]); state.method = method; }
+      else if (method && (method === 'dine-in' || methods().includes(method))) { if (method !== state.method) noted.push(METHOD_NAMES[method]); state.method = method; }
       const when = whenIn(text, raw.replace(street || '\u0000', ' '), false);
       if (when) { const problem = setWhen(when); if (problem) return { noted, problem }; noted.push(whenLabel().toLowerCase().replace(/\b([ap])m\b/g, (_, letter) => letter.toUpperCase() + 'M')); }
       const people = peopleIn(text);
@@ -345,9 +350,9 @@
 
     /* ---------- questions about ordering ---------- */
     const QUESTIONS = [
-      [/\bdelivery (?:fee|charge|cost)|\bhow much (?:is|for|to) (?:the )?deliver|\bfree delivery\b|\bminimum\b|\bservice (?:fee|charge)/, () => 'Delivery fees and minimums aren’t listed here. The ordering page shows them before you pay.'],
+      [/\bdelivery (?:fee|charge|cost)|\bhow much (?:is|for|to) (?:the )?deliver|\bfree delivery\b|\bminimum\b|\bservice (?:fee|charge)/, () => ownCheckout() ? 'Delivery is $3.99, with no minimum. Checkout shows tax, the fee and your total before you pay.' : 'Delivery fees and minimums aren’t listed here. The ordering page shows them before you pay.'],
       [/\bhow (?:long|soon|quick|fast)\b|\bwhen will (?:it|my)|\bready in\b|\bdelivery time\b|\bwait time\b|\btake long\b/, () => 'The Palace doesn’t list a time here. It confirms one when you place the order, and it can tell you on the phone.'],
-      [/\bdo you (?:deliver|delivery)\b|\bdeliver(?:y)? (?:to|area|zone|near)\b|\bhow far\b/, () => methods().includes('delivery') ? 'Yes, the Palace delivers. The ordering page checks your exact address.' : 'Delivery is paused right now. You can pick it up instead.'],
+      [/\bdo you (?:deliver|delivery)\b|\bdeliver(?:y)? (?:to|area|zone|near)\b|\bhow far\b/, () => methods().includes('delivery') ? `Yes, the Palace delivers. ${ownCheckout() ? 'Checkout' : 'The ordering page'} checks your exact address.` : 'Delivery is paused right now. You can pick it up instead.'],
       [/\b(?:pay|payment|credit|debit|card|cash|apple pay|venmo)\b(?!.*\bgift\b)/, () => 'You pay on the Palace’s ordering page, or at the restaurant when you order by phone. I don’t take any payment here.'],
       [/\btax\b|\btip\b|\bgratuity\b/, () => `The ${money(total())} is before tax and tip. Both are added when you pay.`],
       [/\b(?:utensils?|cutlery|napkins?|plates and|forks?|spoons?)\b/, () => 'I can’t promise those here. Ask when the Palace confirms your order.'],
@@ -372,6 +377,7 @@
       state.placed = true;
       save();
       const byPhone = state.method === 'dine-in' || hasTable();
+      if (!byPhone && ownCheckout()) return { text: `Your order is ready, ${state.name.split(' ')[0]}. The last step is payment, so I’m taking you to checkout. Everything you told me is already filled in.`, ticket: true, checkout: true, asks: ['Change something'] };
       return { text: `Your order is written up, ${state.name.split(' ')[0]}. One last step: ${byPhone ? `call the Palace and read it out${hasTable() ? ', because sharing tables are ordered by phone' : ' to book your table'}.` : 'enter it on the Palace’s ordering page, or read it out by phone.'}`, ticket: true, asks: ['Change something', 'Start a new order'] };
     }
 
@@ -729,7 +735,7 @@
       get order() {
         tidy();
         const rows = [];
-        if (state.method) rows.push(['How', { pickup: `Pickup at ${branch().street}`, delivery: 'Delivery', 'dine-in': `Eating at the Palace, ${branch().street}` }[state.method], 'Pickup or delivery']);
+        if (state.method) rows.push(['How', { pickup: `Pickup at ${branch().street}`, curbside: `Curbside pickup at ${branch().street}`, delivery: 'Delivery', 'dine-in': `Eating at the Palace, ${branch().street}` }[state.method], 'Pickup or delivery']);
         if (state.method === 'delivery' && state.street) rows.push(['To', state.street + (state.zip ? ', ' + state.zip : ''), 'Change the address']);
         if (state.when) rows.push(['When', whenLabel(), 'Change the time']);
         if (state.name) rows.push(['Name', state.name + (state.phone ? ', ' + state.phone : ''), 'Name and phone']);
@@ -740,7 +746,19 @@
             const dish = line.dishId && dishOf(line.dishId), photo = line.feastId ? line.image : dish?.dishPhoto ? dish.image : dish?.samplePhoto;
             return { key: line.key, name: lineName(line), quantity: line.quantity, price: line.unit * line.quantity, photo: photo ? `resimages/${photo}.webp` : '', note: [state.heat[line.key] && state.heat[line.key] !== 'chef' ? HEATS[state.heat[line.key]] : '', ...(state.notes[line.key] || [])].filter(Boolean).join(', ') };
           }),
-          rows, total: total(), count: R.quantity(), done: state.done, placed: state.placed, byPhone: state.method === 'dine-in' || hasTable(), orderUrl: orderUrl(), phone: branch()?.phone, phoneLabel: phone()
+          rows, total: total(), count: R.quantity(), done: state.done, placed: state.placed, byPhone: state.method === 'dine-in' || hasTable(), checkout: ownCheckout() && state.method !== 'dine-in' && !hasTable(), orderUrl: orderUrl(), phone: branch()?.phone, phoneLabel: phone()
+        };
+      },
+      /* What the checkout needs to pick up where MenuAssist left off. The dishes are already in the shared bag;
+         this carries the rest: how, when, who, and the heat and allergy notes for the kitchen. */
+      handoff() {
+        const heat = R.bag.filter(line => state.heat[line.key] && state.heat[line.key] !== 'chef').map(line => `${lineName(line)}: ${HEATS[state.heat[line.key]].toLowerCase()}`);
+        const extra = R.bag.filter(line => state.notes[line.key]?.length).map(line => `${lineName(line)}: ${state.notes[line.key].join(', ')}`);
+        const allergies = state.allergies?.length ? 'Allergies: ' + list(state.allergies) : state.other ? 'Allergies: ' + state.other : '';
+        return {
+          method: state.method, address: [state.street, state.zip].filter(Boolean).join(', '),
+          when: state.when?.asap ? { asap: true } : state.when?.date && state.when.minutes != null ? { date: state.when.date, minutes: state.when.minutes, label: whenLabel() } : null,
+          name: state.name, phone: state.phone, notes: [allergies, ...heat, ...extra, R.note.trim()].filter(Boolean).join('. ').slice(0, 200), at: Date.now()
         };
       },
       // The order as plain words, to copy or read out.

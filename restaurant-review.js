@@ -11,7 +11,13 @@ window.RestaurantReview = (() => {
     { id: 'naan', name: 'Garlic Naan', description: 'Tandoor-baked bread with garlic.', price: 425, photo: 'rip/sample-garlic-naan', station: 'Tandoor' },
     { id: 'noodles', name: 'Veg Hakka Noodles', description: 'Wok-tossed noodles with vegetables.', price: 1200, photo: 'plates/indo-chinese-table-small', station: 'Wok' },
     { id: 'paneer', name: 'Chili Paneer', description: 'Paneer tossed with peppers and onions.', price: 1400, photo: 'plates/indo-chinese-table-small', station: 'Wok' },
-    { id: 'lassi', name: 'Mango Lassi', description: 'Chilled mango and yogurt.', price: 495, photo: 'rip/sample-mango-lassi', station: 'Drinks' }
+    { id: 'lassi', name: 'Mango Lassi', description: 'Chilled mango and yogurt.', price: 495, photo: 'rip/sample-mango-lassi', station: 'Drinks' },
+    /* Checkout-only dishes: shown on tickets that arrive from guest checkout, never offered as demo menu cards. */
+    { id: 'tikka', name: 'Chicken Tikka Masala', description: 'Grilled chicken in a spiced tomato sauce.', price: 1695, photo: 'rip/tandoori-chicken', station: 'Hot kitchen', extra: true },
+    { id: 'jamun', name: 'Gulab Jamun (2)', description: 'Warm milk dumplings in syrup.', price: 595, photo: '', station: 'Desserts', extra: true },
+    { id: 'panipuri', name: 'Pani Puri (6)', description: 'Crisp puris with spiced water.', price: 695, photo: '', station: 'Chaat counter', extra: true },
+    { id: 'tikki', name: 'Aloo Tikki', description: 'Spiced potato patties.', price: 595, photo: '', station: 'Hot kitchen', extra: true },
+    { id: 'chai', name: 'Masala Chai', description: 'Spiced milk tea.', price: 350, photo: '', station: 'Drinks', extra: true }
   ];
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -80,7 +86,7 @@ window.RestaurantReview = (() => {
         <a class="rp-btn" href="${checkoutUrl}&amp;view=flow" data-rpx-pass>Review order flow</a>
         <a class="rp-btn" href="final-pages.html?view=menu" data-rpx-pass>Restaurant menu</a>
       </div></div>
-      <section class="rp-cols" aria-label="Demo dishes">${demoDishes.map(dish => `<article class="rp-card">
+      <section class="rp-cols" aria-label="Demo dishes">${demoDishes.filter(dish => !dish.extra).map(dish => `<article class="rp-card">
         <img src="resimages/${dish.photo}.webp" alt="" loading="lazy" width="800" height="800">
         <p class="rp-kicker">Demo dish</p><h2>${dish.name}</h2><p>${dish.description}</p>
         <div class="rp-actions"><strong>${escape(R.money(dish.price))}</strong>

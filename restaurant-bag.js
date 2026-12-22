@@ -6,6 +6,8 @@ window.RestaurantBag = (() => {
   const money = value => escape(R.money(value));
   const menuUrl = 'restaurant.html?view=menu' + (R.preview ? '&amp;preview=1' : '');
   const menuLink = label => `<a class="rp-btn" href="${menuUrl}" data-rpx-pass>${label}</a>`;
+  /* One checkout for website orders: the bag travels with the customer (order-flow.html reads the same bag). */
+  const checkoutUrl = 'order-flow.html?from=website';
 
   function orderLink(label, value) {
     if (typeof value !== 'string' || !/^(?:https?:\/\/|tel:)/i.test(value)) return '';
@@ -21,7 +23,7 @@ window.RestaurantBag = (() => {
     return `<section class="bag-note">
       <label for="${id}">Special notes</label>
       <textarea id="${id}" data-bag-note rows="3" maxlength="${R.NOTE_LENGTH}" placeholder="Extra napkins, sauce on the side, ring the bell" aria-describedby="${id}Hint">${escape(R.note)}</textarea>
-      <p id="${id}Hint">MenuAssist keeps this with your order. Ordering online? Add it there too. For an allergy, please ${phone}.</p>
+      <p id="${id}Hint">We pass this note to the kitchen when you check out. For an allergy, please ${phone}.</p>
     </section>`;
   }
 
@@ -47,12 +49,12 @@ window.RestaurantBag = (() => {
           }).join('')}
           ${noteHTML(branch)}</div><section class="rp-card bag-summary" aria-label="Order summary">${closeButton ? '' : `<h2>Order summary</h2><p>${escape(branch?.name)}</p>`}
             <p class="bag-subtotal" aria-live="polite">Subtotal <strong data-bag-subtotal></strong></p>
-            <p class="rp-note">Final prices, taxes, fees and fulfillment availability are confirmed in the official checkout.</p>
+            <p class="rp-note">Choose pickup, curbside or delivery, and see tax and the final total, at checkout.</p>
             ${lines.some(line => line.feastId) ? '<p class="rp-note">Sharing tables are ordered by phone.</p>' : ''}
-            <div class="rp-actions">${window.RestaurantOrder ? '<button type="button" class="rp-btn rp-primary" data-order-start>Finish with MenuAssist</button>' : ''}${orderLink('Order online', branch?.orderUrl)}${review && lines.some(line => line.dishId) ? '<button type="button" class="rp-btn" data-review-checkout>Try this bag in demo checkout</button>' : `<a class="rp-btn" href="${review?.menuUrl || 'order-flow.html?view=guest'}" data-rpx-pass>${review ? 'Try demo ordering' : 'Checkout layout'}</a>`}${lines.some(line => line.feastId) ? orderLink('Call to order your table', branch?.phone && 'tel:' + branch.phone) : ''}${closeButton ? '<button type="button" class="rp-btn" data-bag-close>Keep browsing</button>' : menuLink('Keep browsing')}</div>
+            <div class="rp-actions">${branch?.orderUrl ? orderLink('Order online', branch.orderUrl) : lines.some(line => line.dishId) ? `<a class="rp-btn rp-primary bag-checkout" href="${checkoutUrl}" data-rpx-pass>Go to checkout</a>` : ''}${lines.some(line => line.feastId) ? orderLink('Call to order your table', branch?.phone && 'tel:' + branch.phone) : ''}${closeButton ? '<button type="button" class="rp-btn" data-bag-close>Keep browsing</button>' : menuLink('Keep browsing')}${window.RestaurantOrder ? '<button type="button" class="bag-assist" data-order-start>Prefer to chat? Order with MenuAssist</button>' : ''}</div>
           </section></div>` : closeButton ? `<div class="bag-empty">
               <span class="bag-empty-mark"><svg class="ico" aria-hidden="true"><use href="#${window.RestaurantOrder ? 'i-takeout' : 'i-bag'}"/></svg></span>
-              <h3>Add dishes from the menu to get started.</h3>${menuLink('Browse menu')}${review ? `<a class="rp-btn" href="${review.menuUrl}" data-rpx-pass>Try demo ordering</a>` : ''}
+              <h3>Add dishes from the menu to get started.</h3>${menuLink('Browse menu')}
             </div>` : `<p class="rp-tools">Add dishes from the menu to get started.</p>${menuLink('Browse menu')}`;
         if (focusedRemove !== undefined) {
           const buttons = host.querySelectorAll('[data-bag-remove]');
@@ -83,10 +85,6 @@ window.RestaurantBag = (() => {
       if (field && field.value !== R.note) field.value = R.note;
     });
     host.addEventListener('click', event => {
-      if (review && event.target.closest('[data-review-checkout]')) {
-        location.assign(review.passBag(R) ? review.checkoutUrl + '&bag=1' : review.menuUrl);
-        return;
-      }
       const remove = event.target.closest('[data-bag-remove]');
       if (!remove) return;
       const line = R.bag[Number(remove.dataset.bagRemove)];

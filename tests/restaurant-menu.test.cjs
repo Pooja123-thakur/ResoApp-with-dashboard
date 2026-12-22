@@ -26,7 +26,8 @@ test('every category has a round photo that exists', () => {
 test('the site drawer groups destinations and opens the full menu on both kinds of page', () => {
   const home = w.restaurantSiteMenu(), service = w.restaurantSiteMenu({ servicePage: 'catering' });
   for (const menu of [home, service]) {
-    assert.equal((menu.match(/<details>/g) || []).length, 4);
+    assert.equal((menu.match(/<details>/g) || []).length, 5); // Dine, Celebrate, Offers, Visit, For our team
+    assert.match(menu, /href="owner-dashboard\.html" target="_blank" rel="noopener"/);
     assert.match(menu, /Open the full menu/);
     assert.match(menu, /view=reservations/);
     assert.match(menu, /view=catering/);

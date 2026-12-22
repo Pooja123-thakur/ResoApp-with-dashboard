@@ -1,5 +1,5 @@
 /* Shared surfaces for the operational and catalog workspaces. */
-:root{--os-ink:#151429;--os-muted:#53566e;--os-rule:#e0e0ee;--os-card:#fff;--os-paper:#f7f7fb;--os-purple:#64279e;--os-gold:#9f651a;--os-font:"Mukta",system-ui,sans-serif}
+:root{--os-ink:#14263a;--os-muted:#4f5f70;--os-rule:#d6dee5;--os-card:#fff;--os-paper:#f3f6f8;--os-purple:#1f7064;--os-gold:#9f651a;--os-font:"Mukta",system-ui,sans-serif}
 .os-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .os-ops svg,.os-workspace svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .os-ops,.os-workspace{color:var(--os-ink);font:400 15px/1.3 var(--os-font);min-width:0}
@@ -19,7 +19,7 @@
 }
 .os-ops .btn:hover,.os-workspace .btn:hover,.os-tabs :is(a,button):hover{border-color:var(--os-purple)}
 .os-tabs [aria-pressed="true"],.os-tabs [aria-current],.os-ops .primary,.os-workspace .os-primary{background:var(--os-purple);border-color:var(--os-purple);color:white}
-.os-ops .os-gold,.os-workspace .os-gold{background:var(--os-gold);border-color:var(--os-gold);color:white}
+.os-ops .os-gold,.os-workspace .os-gold{background:var(--os-purple);border-color:var(--os-purple);color:white}
 .os-ops .os-success,.os-workspace .os-success{background:#277246;border-color:#277246;color:white}
 .os-ops .btn[disabled]{opacity:.56;cursor:default}
 .os-page-actions svg,.os-toolbar svg{width:17px;height:17px}
@@ -32,7 +32,7 @@
 .os-kpi strong{font-weight:800;font-size:clamp(20px,2vw,28px)}
 .os-kpi small{font-size:13px;color:#32334c;font-weight:600;margin-top:3px}
 .tone-red{--os-tone:#ad253c;--os-tint:#fce9ec}.tone-orange{--os-tone:#ab4e09;--os-tint:#fff0da}.tone-gold{--os-tone:#8f580a;--os-tint:#faf1df}
-.tone-blue{--os-tone:#1d5ea8;--os-tint:#e8f2fd}.tone-green{--os-tone:#165d34;--os-tint:#e8f5e9}.tone-purple{--os-tone:#64279e;--os-tint:#f0e8fb}.tone-slate{--os-tone:#454766;--os-tint:#f0eff7}
+.tone-blue{--os-tone:#1d5ea8;--os-tint:#e8f2fd}.tone-green{--os-tone:#165d34;--os-tint:#e8f5e9}.tone-purple{--os-tone:#145249;--os-tint:#dbf0ec}.tone-slate{--os-tone:#454766;--os-tint:#f0eff7}
 .os-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
 .os-tabs a,.os-tabs button{white-space:nowrap}
 .os-page-actions .os-tabs,.os-record>.os-tabs{margin:0}
@@ -57,13 +57,13 @@
 .os-lane h3 small{display:block;font-size:11px;font-weight:500}
 .os-lane>div{display:grid;gap:7px;padding:6px;align-content:start}
 .os-ticket{min-width:0;background:var(--os-card);border:1px solid var(--os-rule);border-radius:9px;box-shadow:0 2px 4px #1d12440d;overflow:hidden}
-.os-ticket.selected,.os-table tr.selected{border-color:#a580d0;background:#fbf7ff}
+.os-ticket.selected,.os-table tr.selected{border-color:#3ba091;background:#f3faf9}
 .os-ticket-main{display:grid;gap:4px;width:100%;border:0;background:transparent;color:var(--os-ink);text-align:left;padding:7px;font:600 13px/1.2 var(--os-font)}
 .os-ticket-main>span:not(.os-badge){display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .os-ticket-main ul,.os-items,.os-history,.os-driver-list{list-style:none;padding:0;margin:0}
 .os-ticket-main small{color:var(--os-muted)}
 .os-ticket-main progress,.os-ticket progress{width:calc(100% - 14px);height:6px;margin:2px 7px 6px;accent-color:#4177c3}
-.os-badge{display:inline-flex;align-items:center;max-width:100%;padding:2px 5px;border-radius:6px;background:var(--os-tint,#f0eef7);color:var(--os-tone,#454766);font-size:12px;font-weight:800;line-height:1.15}
+.os-badge{display:inline-flex;align-items:center;max-width:100%;padding:2px 5px;border-radius:6px;background:var(--os-tint,#e4f2f0);color:var(--os-tone,#454766);font-size:12px;font-weight:800;line-height:1.15}
 .os-card-actions{display:flex;flex-wrap:wrap;gap:4px;padding:0 6px 7px}
 .os-ticket .btn{min-height:30px;padding:3px 4px;font-size:12px}
 .os-card-actions .btn{flex:1 1 45%}
@@ -105,8 +105,8 @@
 .os-table :is(th,td){padding:7px 5px;border-bottom:1px solid #ececf4;text-align:left;vertical-align:middle;overflow-wrap:anywhere}
 .os-table thead{background:#f4f3fa}
 .os-table tbody tr:nth-child(even):not(.selected){background:#fafafe}
-.os-table tbody tr:hover{background:#f7f1fc}
-.os-sheet-title{padding:9px;background:#ede5fa}
+.os-table tbody tr:hover{background:#eaf6f4}
+.os-sheet-title{padding:9px;background:#d6ede9}
 .os-handoff-tables .os-sheet:nth-child(2) .os-sheet-title{background:#ddebfc}
 .os-sheet footer{padding:8px;color:var(--os-muted);font-size:13px}
 .os-dispatch-map{display:grid;gap:9px}
@@ -124,8 +124,8 @@
 .os-host .workspace-header,.os-clean>.workspace-header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;border:0}
 #ownerWorkspace.os-clean{margin:0;padding:16px;border:0;border-radius:0;background:var(--os-paper)}
 .os-clean #workspaceContent{margin:0}
-#ownerNav details:has(a[aria-current])>summary{background:#87551f;color:white}
-#ownerNav a[aria-current]{background:#a9702c;color:white}
+#ownerNav details:has(a[aria-current])>summary{background:#ffffff14;color:white}
+#ownerNav a[aria-current]{background:var(--nav-active,#34506b);color:white;box-shadow:inset 3px 0 0 #8fd3c7}
 @media(max-width:1180px){
   .os-ops-grid,.os-layout{grid-template-columns:minmax(0,2fr) minmax(225px,1fr)}
   .os-board{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -211,7 +211,7 @@
 .os-check{display:flex;align-items:center;gap:4px;font-size:13px;margin:4px 0}
 .os-checkbox-row{display:flex;flex-wrap:wrap;gap:5px 9px}
 .os-quick-stack{display:grid;gap:5px}
-.os-quick-stack .btn{justify-content:flex-start;background:#f3ecfc;color:#4e247d}
+.os-quick-stack .btn{justify-content:flex-start;background:#e2f2ef;color:#13423b}
 .os-res-layout{grid-template-columns:minmax(0,2.25fr) minmax(240px,1fr)}
 .os-res-contact{display:grid;gap:2px;padding:9px 0;border-block:1px solid var(--os-rule)}
 .os-res-date{margin-left:auto}
@@ -250,3 +250,5 @@
 @media(max-width:760px){.os-basic-fields .owner-form{grid-template-columns:1fr}}
 .os-grouping{margin-bottom:10px}
 .os-grouping .os-tabs{margin:7px 0 0}
+/* Table headings never break inside a word. */
+.os-table th,.os-host th,table th{overflow-wrap:normal;word-break:normal;hyphens:none}

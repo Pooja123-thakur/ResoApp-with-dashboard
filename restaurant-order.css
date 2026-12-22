@@ -111,3 +111,9 @@ html.book-open .oa-note{z-index:97}
 
 @media(prefers-reduced-motion:reduce){.chat.has-ask .chat-button,.chat.has-ask .chat-button::after,.chat.has-ask .ask-a i,.oa-note,.oa-card,.oa-note.is-on>img{animation:none;transition:none}}
 :root[data-motion="off"] :is(.oa-note,.oa-card,.oa-note>img,.chat.has-ask .chat-button,.chat.has-ask .chat-button::after,.chat.has-ask .ask-a i){animation:none;transition:none}
+
+/* Website ordering path: Go to checkout is the one main action; MenuAssist is offered as a quiet alternative. */
+.bag-summary .rp-actions .bag-checkout{font-size:1.05em}
+.bag-assist{justify-self:center;align-self:center;margin-top:2px;padding:6px 4px;border:0;background:none;color:inherit;font:inherit;font-size:.92em;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.order-local{display:contents}
+.order-local[hidden]{display:none}

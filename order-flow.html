@@ -8,34 +8,38 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="order-flow.css?v=14">
-<script src="restaurant-data.js?v=review-payment"></script>
-<script src="restaurant-core.js"></script>
-<script src="order-flow.js?v=15" defer></script>
+<link rel="stylesheet" href="order-flow.css?v=20">
+<script src="website-looks.js?v=1"></script>
+<script src="festivals.js?v=2"></script>
+<script src="order-flow-look.js?v=3"></script>
+<script src="restaurant-data.js?v=fest1"></script>
+<script src="restaurant-core.js?v=3"></script>
+<script src="order-flow.js?v=19" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<!-- Same gold lettering as the website header (restaurant-header-markup.js, #header-gold). -->
+<svg class="of-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><filter id="logo-gold" color-interpolation-filters="sRGB"><feColorMatrix type="luminanceToAlpha" result="logo-alpha"/><feFlood flood-color="#f4d18a"/><feComposite in2="logo-alpha" operator="in"/></filter></svg>
 <header class="of-header">
   <div class="of-wrap of-header-in">
-    <a class="of-brand" href="new3.html">
+    <a class="of-brand" href="index.html">
       <img src="resimages/rip/logo.webp" alt="" width="1400" height="1008">
       <span>Royal India Palace<small>Richmond Hill</small></span>
     </a>
     <nav class="of-nav" aria-label="Order layout">
-      <a href="new3-pages.html?view=menu">Menu</a>
+      <a href="index.html">Home</a>
+      <a href="index.html#menu-book">Menu</a>
       <a href="order-flow.html?view=guest" data-nav="guest">Checkout</a>
       <a href="order-flow.html?view=track" data-nav="track">Track order</a>
-      <a href="order-flow.html?view=staff" data-nav="staff">Staff dashboard</a>
-      <a href="owner-dashboard.html">Owner dashboard</a>
     </nav>
   </div>
 </header>
-<p class="of-banner" role="note"><span>Preview layout</span> Sample orders only. No card is charged and no kitchen ticket is sent.</p>
+<p class="of-banner" role="note"><span>Demo checkout</span> No card is charged. Orders go to the restaurant’s demo dashboard.</p>
 <main id="main" class="of-wrap" tabindex="-1"></main>
 <footer class="of-footer">
   <div class="of-wrap of-footer-in">
     <p>Royal India Palace · 118-06 Atlantic Ave, South Richmond Hill, NY 11419</p>
-    <p><a href="tel:+17188461800">(718) 846-1800</a></p>
+    <p><a href="tel:+17188461800">(718) 846-1800</a> · <a href="owner-dashboard.html">Staff sign-in</a></p>
   </div>
 </footer>
 <p class="sr-only" id="live" role="status"></p>

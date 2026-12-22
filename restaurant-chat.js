@@ -248,6 +248,8 @@ window.RestaurantChat = (() => {
       bubble(said.then, 'agent-line', view);
     }
     if (said.ticket) drawTicket(log); else if (said.bill) drawBill(log);
+    // Placing the order moves on to payment by itself, after a moment to read the ticket.
+    if (said.checkout && agent.order.checkout) { toCheckout(false); setTimeout(() => { if (agent.order.placed && view.isConnected && chat.classList.contains('is-open')) toCheckout(); }, calm() ? 900 : 2200); }
     const links = (said.links || []).filter(link => !(link.menu && root.classList.contains('book-open')));
     reply.innerHTML = (said.total == null ? '' : `<button type="button" class="sx-btn sx-solid chat-all" data-chat-say="Add it all to my order">Add it all · ${money(said.total)}</button>`) + drawLinks(links) + drawAsks(said.asks) + drawServices(said.services)
       + (agent && view === views.host && R.bag.length && links.some(link => /view=bag/.test(link.url)) ? '<button type="button" class="sx-chip" data-order-start>Finish with MenuAssist</button>' : '');
@@ -391,8 +393,20 @@ window.RestaurantChat = (() => {
       <p class="oa-total"><span>Total before tax</span><b>${money(order.total)}</b></p>
       ${agent.step === 'review' ? `<button type="button" class="sx-btn sx-solid" data-chat-say="Place order">Place order · ${money(order.total)}</button>` : ''}`;
   const drawBill = log => card(log, 'oa-bill', billHTML(agent.order));
+  /* The website's own checkout. MenuAssist leaves its answers for it in this tab, so the guest only reviews and pays. */
+  const CHECKOUT = 'order-flow.html?from=assist';
+  function toCheckout(go = true) {
+    try { sessionStorage.setItem('palace-checkout-handoff', JSON.stringify(agent.handoff())); } catch { /* Checkout then asks again. */ }
+    if (go) location.assign(CHECKOUT);
+  }
   function drawTicket(log) {
     const order = agent.order;
+    if (order.checkout) return card(log, 'oa-ticket', `<p class="oa-ticket-title">${e(R.data.name)}</p>
+      <ul>${order.lines.map(line => `<li><span>${line.quantity} × ${e(line.name)}${line.note ? `<small>${e(line.note)}</small>` : ''}</span><em>${money(line.price)}</em></li>`).join('')}</ul>
+      <dl>${billRows(order)}</dl>
+      <p class="oa-total"><span>Total before tax</span><b>${money(order.total)}</b></p>
+      <p class="oa-honest">Next: tip, tax and payment at checkout. Nothing is charged until you press Pay.</p>
+      <div class="oa-hand"><a class="sx-btn sx-solid" href="${CHECKOUT}" data-oa-checkout data-rpx-pass>Continue to payment</a></div>`);
     card(log, 'oa-ticket', `<p class="oa-ticket-title">${e(R.data.name)}</p>
       <ul>${order.lines.map(line => `<li><span>${line.quantity} × ${e(line.name)}${line.note ? `<small>${e(line.note)}</small>` : ''}</span><em>${money(line.price)}</em></li>`).join('')}</ul>
       <dl>${billRows(order)}</dl>
@@ -507,6 +521,7 @@ window.RestaurantChat = (() => {
         target.classList.toggle('done', Boolean(done));
         setTimeout(() => { target.textContent = words; target.classList.remove('done'); }, 1600);
       } else if (orderAsk) openOrder(orderAsk);
+      else if (target.hasAttribute('data-oa-checkout')) toCheckout(false); // the link itself goes on to checkout
       else if (target.hasAttribute('data-order-start')) { target.closest('dialog[open]')?.close(); openOrder('Finish my order'); }
       else if (target.classList.contains('oa-note-x')) { dismissed++; hideNote(); button.focus({ preventScroll: true }); }
       else if (oaStep) {

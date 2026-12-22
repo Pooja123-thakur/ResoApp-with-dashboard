@@ -1008,6 +1008,28 @@
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy)) return;
     goSpread(spread + (dx < 0 ? 1 : -1));
   });
+  /* The menu has one look: this book. A link to the old menu page (restaurant.html?view=menu, with or without a
+     category) or to #menu-book opens the book here instead, at the same place. */
+  const HOMES = /^(?:(?:index|new3|final-pages|new3-pages|restaurant)\.html)?$/;
+  function menuWanted(href) {
+    let url;
+    try { url = new URL(href, location.href); } catch { return null; }
+    const file = url.pathname.split('/').pop();
+    if (url.origin !== location.origin || !HOMES.test(file)) return null;
+    const hash = url.hash.match(/^#menu-book(?:[=/]([\w-]{1,40}))?$/);
+    if (url.searchParams.get('view') === 'menu') return { cat: url.searchParams.get('category') || (url.searchParams.get('cuisine') ? 'cuisine' : '') };
+    return hash ? { cat: hash[1] || '' } : null;
+  }
+  addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const link = e.target.closest?.('a[href]:not([data-open-menu]):not([target="_blank"])'), want = link && menuWanted(link.href);
+    if (!want) return;
+    e.preventDefault();
+    e.stopPropagation();
+    link.closest('dialog[open]')?.close();
+    if (link.closest('#palaceChat')) window.RestaurantChat?.close();
+    openMenuPop(want.cat || null, null, link);
+  }, true);
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-open-menu]');
     if (!btn || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -1041,13 +1063,21 @@
   mob.addEventListener('change', () => {
     if (root.classList.contains('book-open') && cur) showInfo(wideBook());
   });
+  // Already on this page: an address change to #menu-book opens the book too.
+  addEventListener('hashchange', () => {
+    const asked = location.hash.match(/^#menu-book(?:[=/]([\w-]{1,40}))?$/);
+    if (!asked) return;
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* Framed page. */ }
+    openMenuPop(asked[1] || null, null, document.querySelector('[data-open-menu]'));
+  });
   document.addEventListener('DOMContentLoaded', () => {
-    fromLink = location.hash === '#menu-book' && !inHistory();
+    const asked = location.hash.match(/^#menu-book(?:[=/]([\w-]{1,40}))?$/);
+    fromLink = Boolean(asked) && !inHistory();
     if (!fromLink && !inHistory()) return;
-    const trigger = hdr?.querySelector('[data-open-menu]');
-    if (!trigger) return;
-    trigger.focus({ preventScroll: true });
-    trigger.click();
+    // The address loses #menu-book, so a reload later shows the page and not the book again.
+    if (asked) try { history.replaceState(history.state, '', location.pathname + location.search); } catch { /* Framed page. */ }
+    const trigger = hdr?.querySelector('[data-open-menu]') || document.querySelector('[data-open-menu]');
+    openMenuPop(asked?.[1] || null, null, trigger);
   }, { once: true });
 
   /* signature track */
