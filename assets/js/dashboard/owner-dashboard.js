@@ -178,11 +178,11 @@
   const orderAlerts = () => (orderSession?.feed || []).filter(event => event.audience === 'Staff' && orders.some(order => order.id === event.orderId))
     .slice(0, 12).map(event => ({href:queueUrl('&order='+encodeURIComponent(event.orderId)), label:event.title, detail:event.orderId, icon:'cart'}));
   const actionsNeeded = () => [
-    waiting().length && { href:queueUrl('&status=new'), label:`${waiting().length} awaiting acceptance`, detail:'Review orders', icon:'cart' },
+    waiting().length && { href:queueUrl('&status=new'), label:`${waiting().length} ${waiting().length===1?'order':'orders'} waiting to be accepted`, detail:'Review orders', icon:'cart' },
     callbacks().length && { href:pageUrl('reservations')+'&view=requests', label:`${callbacks().length} reservation requests`, detail:'Review requests', icon:'calendar' },
     unreadPayments().length && { href:pageUrl('finance'), label:`${unreadPayments().length} payment to review`, detail:'Reconcile payment', icon:'card' },
     openInquiries().length && { href:pageUrl('events'), label:`${openInquiries().length} event inquiries`, detail:'Follow up', icon:'people' },
-    state.unavailable.length && { href:pageUrl('menu')+'&availability=sold-out', label:`${state.unavailable.length} sold out`, detail:'Review availability', icon:'box' },
+    state.unavailable.length && { href:pageUrl('menu')+'&availability=sold-out', label:`${state.unavailable.length} ${state.unavailable.length===1?'dish':'dishes'} sold out`, detail:'Review availability', icon:'box' },
     ...orderAlerts().slice(0, 3)
   ].filter(item => item && allowedHref(item.href));
   const notificationItems = items => items.map(item => `<li><a href="${esc(item.href)}">${overviewUI.icon(item.icon || 'bell')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${overviewUI.icon('next')}</a></li>`).join('');
@@ -315,12 +315,25 @@
   let insightsOpen = false; // "More insights" on the overview stays as the owner left it when the numbers refresh
   let locations = 'All branches';
 
+  // Today's bookings for the Overview: everyone still expected, soonest first.
+  const minutesOf = value => {
+    const match = String(value||'').match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+    if (!match) return 9999;
+    let hour = Number(match[1]) % 12;
+    if (!match[3] ? Number(match[1]) >= 12 : /pm/i.test(match[3])) hour += 12;
+    return hour * 60 + Number(match[2]);
+  };
+  const todayBookings = () => allReservations().filter(record=>resDate(record)===reservationToday()&&!['Cancelled','No Show','Waitlist'].includes(statusFor(record)));
+  const nextReservations = () => todayBookings().filter(record=>!['Completed','Seated'].includes(statusFor(record)))
+    .sort((a,b)=>minutesOf(resTime(a))-minutesOf(resTime(b))).slice(0,4)
+    .map(record=>{ const table = resTable(record); return { id:record.id, time:resTime(record), name:record.name, party:record.party, table:table ? 'Table '+table.replace(/^T0?/,'') : '', status:statusFor(record)==='Callback needed'?'To confirm':statusFor(record), tone:resTone(statusFor(record)) }; });
   function overview() {
     const fmt = value => clock((Number(value?.slice(0,2)) - 18)*60 + Number(value?.slice(3)));
     return overviewUI.render({
       branchId, branchName:branchName(), person:role.person, orders:activeOrders(), alerts:actionsNeeded(), festivalTicks:id=>(state.suite?.festivals?.ticks?.[id]||[]).length, festivals:allowedPage('festivals'),
       sampleMode:!orderSession?.orders.some(order=>!order.id.startsWith('SHIFT-')),
       stages:stations(), locations, range, pending:callbacks().length, insightsOpen,
+      bookings:todayBookings(), nextReservations:nextReservations(),
       openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
       money, pageUrl, queueUrl
     });
@@ -567,8 +580,12 @@
   };
   const resTone = status => ({Seated:'green',Confirmed:'blue','Arriving Soon':'gold','Callback needed':'orange',Waitlist:'purple','No Show':'red',Cancelled:'red',Completed:'green'})[status]||'slate';
   const occupancy = id => allReservations().find(record=>resDate(record)===reservationDate&&resTable(record)===id&&['Confirmed','Seated','Arriving Soon'].includes(statusFor(record)));
+  let askedReservation = '';
   function reservationsPage() {
     head('Reservations');
+    // A link such as the Overview's "Next reservations" opens that booking once (× still closes it).
+    const asked = paramsNow().get('res') || '';
+    if (asked !== askedReservation) { askedReservation = asked; if (asked) reservationSelection = asked; }
     const requested = paramsNow().get('view');
     const view = ['requests','waitlist','tables','settings'].includes(requested) ? requested : reservationView;
     const records = allReservations();

@@ -28,7 +28,7 @@
     bowl: 'M3 11h18a9 9 0 0 1-18 0zm14-1 4-6M8 20h8', box: 'm3 7 9-4 9 4v10l-9 4-9-4zm0 0 9 4 9-4m-9 4v10',
     warning: 'm12 3 10 18H2zM12 9v5m0 3h.01', card: 'M3 5h18v14H3zm0 5h18m-15 5h4',
     tag: 'M3 4h8l9 9-7 7-10-9zm4 4h.01', plus: 'M12 7v10M7 12h10m5 0a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
-    pause: 'M9 8v8m6-8v8m7-4a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    pause: 'M9 8v8m6-8v8m7-4a10 10 0 1 1-20 0 10 10 0 0 1 20 0', play: 'M10 8.5v7l6-3.5zM22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8',
     send: 'm3 4 19 8-19 8 4-8zm4 8h15', clock: 'M12 7v5l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     sun: 'M12 4V2M5 6 3 4m16 2 2-2M4 12H2m20 0h-2m-4 0a4 4 0 1 0-8 0m10 3a3 3 0 0 0-5-2 4 4 0 1 0-5 6h10a2 2 0 0 0 0-4'
@@ -86,34 +86,52 @@
       : range === 'Last 30 days' ? days.map(value=>Math.round(value * 4.1)) : days;
     const sum = series.reduce((all,value)=>all+value,0);
     const periodOrders = range === 'Today' ? count : snapshot ? Math.round(sum / (total / count / 100)) : 0;
-    const date = new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'America/New_York'}).format(new Date());
+    const now = new Date(), zone = { timeZone: 'America/New_York' };
+    const date = new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',...zone}).format(now);
+    const weekday = new Intl.DateTimeFormat('en-US',{weekday:'short',...zone}).format(now);
+    const hour = Number(new Intl.DateTimeFormat('en-US',{hour:'numeric',hourCycle:'h23',...zone}).format(now));
+    const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    const first = String(person || 'there').split(' ')[0];
+    // Today against the same day last week (sample week in `sample`), the comparison an owner checks first.
+    const lastWeek = (days[(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(weekday) + 7) % 7] || 0) * 100;
+    const average = count ? total / count : 0;
+    const change = (today, before) => {
+      if (!before) return '';
+      const pct = Math.round((today - before) / before * 100);
+      return `<b class="${pct >= 0 ? 'up' : 'down'}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}%</b> vs last ${weekday}`;
+    };
+    const booked = context.bookings || [];
+    const covers = booked.reduce((all, item) => all + Number(item.party || 0), 0);
     const overviewMetrics = [
-      ['Net sales (today)',money(total),'Sample reporting','coin','green',pageUrl('reports')],
-      ['Orders (today)',count,`${orders.length} active in demo`,'bag','blue',queueUrl()],
-      ['Reservations',reservationCount,`${pending} requests to review`,'table','orange',pageUrl('reservations')],
-      ['Avg. order value',money(count ? total/count : 0),'Across today’s sample orders','star','gold',pageUrl('reports')]
+      ['Net sales',money(total),change(total,lastWeek),'coin','teal',pageUrl('reports')],
+      ['Orders',count,change(count,average ? Math.round(lastWeek / average) : 0),'bag','teal',queueUrl()],
+      ['Guests booked',covers,`${booked.length} reservations${pending ? ` · ${pending} to confirm` : ''}`,'people','teal',pageUrl('reservations')],
+      ['Avg. order',money(average),`${snapshot?.ontime || 0}% of orders on time`,'star','teal',pageUrl('reports')]
     ];
     const featured = [['Butter Chicken','sample-butter-chicken',128,179200],['Chicken Biryani','dishes-wine',96,134400],['Tandoori Chicken','tandoori-chicken',74,118400],['Vegetable Samosa','samosa',62,31000],['Mango Lassi','sample-mango-lassi',58,8700]];
-    // Four everyday actions; catering and the website are one click away in the sidebar and the Ask AI bar.
-    const quick = [['menu','Add menu item','plus','purple'],['offers','Create offer','tag','gold'],['reservations','Add reservation','calendar','purple'],['pause','Pause ordering','pause','orange']];
-    return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">Good morning, ${esc(person || 'Restaurant Owner')}</h1><p>Here’s what’s happening at Royal India Palace · ${esc(branchName)}.</p><div class="od-welcome-details">${icon('calendar')} <time>${date}</time><span>${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Paused' : 'Accepting orders'}</small></div></div>
+    // Four everyday actions, as one quiet row under the greeting; everything else is in the sidebar.
+    const quick = [['menu','Menu item','plus'],['offers','Offer','tag'],['reservations','Reservation','calendar'],['pause','Pause ordering','pause']];
+    const next = context.nextReservations || [];
+    return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">${greeting}, ${esc(first)}</h1>
+          <p class="od-welcome-details"><time>${date}</time><span>Open ${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Ordering paused' : 'Accepting orders'}</small></p>
+          <div class="od-quick-grid" aria-label="Quick actions">${quick.map(([id,label,glyph])=>id==='pause' ? `<button type="button" data-ordering>${icon(paused?'play':glyph)}${paused?'Resume ordering':label}</button>` : `<a data-owner-module="${id}" href="${esc(pageUrl(id)+(id==='menu'||id==='reservations'?'&new=1':''))}">${icon(glyph)}${label}</a>`).join('')}</div></div>
         <div class="od-welcome-actions"><a class="btn brass od-primary-action" href="${esc(queueUrl())}">${icon('cart')}View live orders</a></div></section>
       <div class="od-overview">
         <a class="od-mobile-orders" href="${esc(queueUrl())}">${icon('cart')} View live orders</a>
         ${festivalStrip(pageUrl, context.festivalTicks, context.festivals)}
+        <h2 class="od-section-title">Today so far</h2>
         <div class="od-metrics">${overviewMetrics.map(row=>stat(...row)).join('')}</div>
-        <!-- What needs a decision now sits right under the numbers, before the live boards (action first, like Toast and Owner.com). -->
+        <!-- What needs a decision now, and who is arriving next, before the live boards. -->
         <div class="od-grid-bottom">
-          ${card('od-attention',icon('warning')+title(`Needs Your Attention (${alerts.length})`)+`<button type="button" class="od-card-link" data-open-alerts>View all</button>`,alerts.length ? `<ul>${alerts.slice(0,5).map(item=>`<li><a href="${esc(item.href)}">${icon(item.icon||'warning')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">You’re all caught up.</p>')}
-          ${card('od-quick',icon('spark')+title('Quick Actions'),`<div class="od-quick-grid">${quick.map(([id,label,glyph,tone])=>id==='pause' ? `<button type="button" data-ordering class="tone-${tone}">${icon(glyph)}${paused?'Resume ordering':label}</button>` : `<a data-owner-module="${id}" href="${esc(pageUrl(id)+(id==='menu'?'&new=1':id==='reservations'?'&new=1':''))}" class="tone-${tone}">${icon(glyph)}${label}</a>`).join('')}</div>`)}
+          ${card('od-attention',title(`Needs you now`)+(alerts.length?`<span class="od-count">${alerts.length}</span>`:'')+`<button type="button" class="od-card-link" data-open-alerts>All alerts</button>`,alerts.length ? `<ul>${alerts.slice(0,5).map(item=>`<li><a href="${esc(item.href)}">${icon(item.icon||'warning')}<strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">All clear. Nothing is waiting for you.</p>')}
+          ${card('od-next-card',title('Next reservations')+link(pageUrl('reservations'),'All reservations'),
+            next.length ? `<ul class="od-next-list">${next.map(item=>`<li><a href="${esc(pageUrl('reservations')+'&res='+encodeURIComponent(item.id))}"><time>${esc(item.time)}</time><strong>${esc(item.name)}</strong><small>${esc(item.party)} guests${item.table ? ' · ' + esc(item.table) : ''}</small><span class="od-status tone-${esc(item.tone)}">${esc(item.status)}</span></a></li>`).join('')}</ul>` : '<p class="od-empty">No more reservations today.</p>')}
         </div>
         <div class="od-grid-primary">
-          ${card('od-orders-card',title('Live Orders',sampleMode ? '(Demo shift)' : '(Review session)')+link(queueUrl(),'View all orders'),
-            `${orders.length ? `<ul class="od-board-rows">${orders.slice(0,3).map(order=>`<li><a href="${esc(queueUrl('&order='+encodeURIComponent(order.id)))}"><span><strong>#${esc(order.id)}</strong><small>${esc(order.created)}</small></span><span class="od-order-guest tone-${order.method==='Delivery'?'blue':order.method==='Curbside'?'green':'gold'}">${icon(methodIcon[order.method])}<b>${esc(order.guest)}</b></span><span class="od-order-method">${esc(order.method)}</span><strong>${money(order.amount)}</strong><span class="od-status tone-${statusTone(order)}">${esc(order.status)}${order.timer ? `<small>${esc(order.timer)}</small>` : ''}</span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">No orders in progress.</p>'}`)}
-          ${card('od-kitchen-card',title('Kitchen Status')+link(pageUrl('kitchen'),'View kitchen'),
-            `<ul class="od-station-list">${stations.map(([name,glyph,tone])=>`<li class="tone-${tone}">${icon(glyph)}<strong>${name}</strong><progress max="${Math.max(4,stationCounts[name])}" value="${stationCounts[name]}" aria-label="${name} workload"></progress><small>${stationCounts[name]} ${name==='Packing'?'ready':'in progress'}</small></li>`).join('')}</ul>`)}
-          ${card('od-res-card',title('Reservations')+link(pageUrl('reservations'),'View calendar'),
-            `<ul class="od-compact-list">${[['Today',(snapshot?.bookings||0)+' bookings','calendar'],['Pending requests',pending,'calendar'],['Waitlist',snapshot?.waitlist||0,'people'],['Available tables',snapshot?.tables||'—','table']].map(([name,value,glyph])=>`<li>${icon(glyph)}<strong>${name}</strong><b>${value}</b></li>`).join('')}</ul><img src="resimages/rip/tables-mural.webp" alt="Royal India Palace dining room" width="900" height="180">`)}
+          ${card('od-orders-card',title('Live orders',sampleMode ? '(Demo shift)' : '(Review session)')+link(queueUrl(),'All orders'),
+            `${orders.length ? `<ul class="od-board-rows">${orders.slice(0,4).map(order=>`<li><a href="${esc(queueUrl('&order='+encodeURIComponent(order.id)))}"><span><strong>#${esc(order.id)}</strong><small>${esc(order.created)}</small></span><span class="od-order-guest">${icon(methodIcon[order.method])}<b>${esc(order.guest)}</b></span><span class="od-order-method">${esc(order.method)}</span><strong>${money(order.amount)}</strong><span class="od-status tone-${statusTone(order)}">${esc(order.status)}${order.timer ? `<small>${esc(order.timer)}</small>` : ''}</span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">No orders in progress.</p>'}`)}
+          ${card('od-kitchen-card',title('Kitchen')+link(pageUrl('kitchen'),'Kitchen display'),
+            `<ul class="od-station-list">${stations.map(([name,glyph])=>`<li>${icon(glyph)}<strong>${name}</strong><progress max="${Math.max(4,stationCounts[name])}" value="${stationCounts[name]}" aria-label="${name} workload"></progress><small>${stationCounts[name]} ${name==='Packing'?'ready':'cooking'}</small></li>`).join('')}</ul>`)}
         </div>
         <!-- Sales, top dishes and branch numbers fold away; Reports has the full picture. -->
         <details class="od-insights" id="odInsights"${insightsOpen ? ' open' : ''}><summary>${icon('report')}<span><strong>More insights</strong><small>Sales trend · Top dishes · Branch performance</small></span></summary>

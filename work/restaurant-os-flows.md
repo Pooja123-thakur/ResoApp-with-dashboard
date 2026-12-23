@@ -320,7 +320,7 @@ flowchart TB
 - A row of number tiles shows the **four** that matter; **+N more** shows the rest.
 - Dropdown filters fold behind a **Filters** button next to search. It stays open while a filter is in use and shows how many are set.
 - Each order screen has **one main action** (for example **+ Create Order**). Print, settings and other occasional buttons sit under **More**.
-- The order detail panel opens only when an order is clicked. It shows the next step, and the rest is under **More actions**.
+- The order detail panel opens only when an order is clicked. It slides in from the right over the board, so the lanes keep their full width, and it closes with × or Escape. The next step (for example **Accept order**) sits at the top, and the rest is under **More actions**.
 
 | Profile | Lands on | Sidebar sections | Phone tabs | Ask AI can… |
 |---|---|---|---|---|
@@ -343,7 +343,7 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 
 | Area (sidebar) | Pages it lists |
 |---|---|
-| Overview | Welcome, next festival, 4 numbers, Needs your attention, 4 Quick actions, live orders, kitchen, reservations. **More insights** (folded): sales trend, top dishes, branches |
+| Overview | Greeting with date, hours and ordering status; quick add (menu item, offer, reservation) and Pause ordering; next festival; **Today so far** (net sales and orders against the same day last week, guests booked, average order); **Needs you now**; **Next reservations** (click one to open it); live orders; kitchen. **More insights** (folded): sales trend, top dishes, branches |
 | Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Issues & refunds |
 | Reservations | Reservations (Today, Upcoming, Waitlist, Completed, Requests; floor plan below) · Booking rules · Table QR ordering |
 | Menu | Menu items (categories, menus and menu settings on the page; click a dish for its details; **Edit dish** opens one section at a time) · Menu versions |

@@ -313,3 +313,19 @@
 .os-tabs.is-trim:not(.is-open)>.os-tab-extra:not([aria-pressed="true"]):not([aria-current]){display:none}
 .os-tabs-more{flex:none;border:1px dashed var(--line,#dde4ea);border-radius:999px;background:#fff;color:var(--action-dark,#235f56);font:inherit;font-size:14px;font-weight:700;padding:6px 12px;cursor:pointer}
 .os-tabs-more:hover{border-color:var(--action,#2f7d70)}
+
+/* Order details slide in from the right over the board, so the lanes keep their full width.
+   The panel scrolls on its own; × or Escape closes it. On narrow screens it sits below the board. */
+@media(min-width:901px){
+  .os-ops-grid{position:relative;grid-template-columns:minmax(0,1fr)!important}
+  .os-ops-grid:has(>#dashboard-order){min-height:600px}
+  .os-ops-grid>.os-record{position:absolute;z-index:5;inset:0 0 0 auto;align-content:start;width:min(420px,46%);overflow:auto;overscroll-behavior:contain;
+    border-color:var(--os-rule,#dde4ea);border-radius:14px 0 0 14px;box-shadow:-12px 0 32px #14263a2e,-2px 0 6px #14263a14}
+  .os-ops-grid>.os-record.is-fresh{animation:os-drawer-in .18s ease-out}
+  .os-ops-grid>.os-record>header{position:sticky;top:-11px;z-index:1;margin:-11px -11px 0;padding:11px;background:var(--os-card,#fff);border-bottom:1px solid var(--os-rule,#dde4ea)}
+  .os-ops-grid>.os-record .os-close{width:36px;min-height:36px;border:1px solid var(--os-rule,#dde4ea);border-radius:9px;background:#fff}
+}
+@keyframes os-drawer-in{from{transform:translateX(28px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.os-ops-grid>.os-record{animation:none}}
+.os-record>.os-next-step{border-top:0;padding-top:0}
+.os-record>.os-next-step .btn{min-height:38px;font-size:14px}

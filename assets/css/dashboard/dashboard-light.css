@@ -91,3 +91,63 @@ body{background:var(--ivory)}
 .suite-split:has(>.suite-stack:last-child:empty){grid-template-columns:minmax(0,1fr)}
 .os-res-table button.od-table-dish{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .os-res-table button.od-table-dish:hover{color:var(--action);text-decoration:underline}
+
+/* Overview: how today is going, what needs you, who is next, then the live boards. One calm color. */
+.od-welcome{min-height:0;padding:18px clamp(16px,2.2vw,36px) 16px;align-items:flex-end}
+.od-welcome h1{font-size:clamp(26px,2.2vw,34px)}
+.od-welcome .od-welcome-details{margin:6px 0 0;color:var(--muted);font-size:15px}
+.od-welcome .od-welcome-details time{color:var(--ink);font-weight:700}
+.od-welcome .od-quick-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.od-welcome .od-quick-grid :is(a,button){display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer}
+.od-welcome .od-quick-grid :is(a,button):hover{border-color:var(--action);color:var(--action-dark)}
+.od-welcome .od-quick-grid svg{width:18px;height:18px;color:var(--action)}
+.od-welcome .od-quick-grid button svg{color:var(--muted)}
+.od-section-title{margin:2px 0 8px;color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.od-stat{--tone:var(--action);--tint:var(--action-soft,#e4f2ef);min-height:96px;padding:14px;border-color:var(--line);background:#fff}
+.od-stat:hover{border-color:var(--action);box-shadow:0 4px 14px #14263a14}
+.od-stat-icon{width:40px;height:40px}
+.od-stat-icon svg{width:22px;height:22px}
+.od-stat small{color:var(--muted);font-size:14px;font-weight:700}
+.od-stat strong{color:var(--ink);font-size:clamp(24px,2vw,30px)}
+.od-stat em{color:var(--muted);font-size:13px;font-weight:600}
+.od-stat em b.up{color:#167333}
+.od-stat em b.down{color:#b42318}
+.od-card{padding:14px 16px;border-radius:14px}
+.od-card>header{margin-bottom:8px}
+.od-card h2{font-size:19px}
+.od-count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#fde8e8;color:#b42318;font-size:13px;font-weight:800}
+.od-attention{background:#fff;border-color:var(--line)}
+.od-attention header{color:var(--ink)}
+.od-attention ul{display:grid;grid-template-columns:1fr;gap:0}
+.od-attention li+li{border-left:0;border-top:1px solid #eef1f4}
+.od-attention a{display:grid;grid-template-columns:22px minmax(0,1fr) auto 14px;align-items:center;gap:10px;min-height:46px;padding:4px 6px;border-radius:8px;font-size:15px}
+.od-attention a:hover{background:#f6f9fb}
+.od-attention a svg:first-child{width:20px;height:20px;color:#c2410c}
+.od-attention a strong{font-weight:700}
+.od-attention a small{margin:0;color:var(--action-dark);font-weight:700;font-size:13.5px;white-space:nowrap}
+.od-attention a svg:last-child{width:14px;height:14px;color:var(--muted)}
+.od-next-list{display:grid}
+.od-next-list li+li{border-top:1px solid #eef1f4}
+.od-next-list a{display:grid;grid-template-columns:74px minmax(0,1fr) auto;grid-template-areas:"time name status" "time meta status";align-items:center;column-gap:10px;min-height:52px;padding:5px 6px;border-radius:8px;color:var(--ink);text-decoration:none}
+.od-next-list a:hover{background:#f6f9fb}
+.od-next-list time{grid-area:time;font-weight:800;font-variant-numeric:tabular-nums}
+.od-next-list strong{grid-area:name;font-size:15px;line-height:1.2}
+.od-next-list small{grid-area:meta;color:var(--muted);font-size:13px}
+.od-next-list .od-status{grid-area:status}
+.od-grid-primary{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.od-grid-bottom{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.od-order-guest{color:var(--ink)}
+.od-order-guest svg,.od-station-list svg{color:var(--action)!important}
+.od-station-list progress{accent-color:var(--action)}
+.od-station-list progress::-webkit-progress-value{background:var(--action)}
+.od-station-list progress::-moz-progress-bar{background:var(--action)}
+.od-empty{padding:14px 6px;color:var(--muted)}
+@media(max-width:1180px){.od-grid-primary{grid-template-columns:1fr 1fr}}
+@media(max-width:920px){.od-grid-bottom,.od-grid-primary{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .od-welcome{padding:14px 12px}
+  .od-welcome .od-quick-grid{display:grid;grid-template-columns:1fr 1fr}
+  .od-welcome .od-quick-grid :is(a,button){justify-content:center}
+  .od-attention ul{grid-template-columns:1fr}
+  .od-attention a small{display:none}
+}

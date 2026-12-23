@@ -176,6 +176,9 @@
     };
     const itemMarkup = order => `<ul class="os-items">${itemLines(order).map(dish=>`<li>${dish.photo?`<img src="../resimages/${e(dish.photo)}.webp" alt="" width="44" height="36">`:''}<span><strong>${order.items[dish.id]} × ${e(dish.name)}</strong><small>${e(stationFor(dish))}</small></span><b>${money(dish.price*order.items[dish.id])}</b></li>`).join('')}</ul>`;
     function details(order) {
+      // Slide in only when a different order opens, not on every redraw of the board.
+      const fresh = !!order && order.id !== window.__osDrawerOrder;
+      window.__osDrawerOrder = order ? order.id : '';
       if (!order) return '<aside class="os-record os-sheet"><h3>Order details</h3><p class="os-empty">Select an order to see its details.</p></aside>';
       const sections = mode==='kds'?['Items','Details','Notes','Timeline']:mode==='exceptions'?['Details','Resolution','Customer History','Notes','Activity Log']:mode==='delivery'?['Details','Items','Delivery','Timeline','Notes']:mode==='pickup-handoff'?['Details','Items','Notes','Activity']:['Details','Timeline','Notes'];
       const view = sections.includes(state.osDetail) ? state.osDetail : sections[0];
@@ -199,12 +202,10 @@
         : contact+(mode==='exceptions'?resolution:fulfil+(mode==='delivery'?'':`<section><h4>Order Items (${orderCount(order)}) <span>${money(order.cost.total)}</span></h4>${itemMarkup(order)}</section>`)+payment);
       const actions = flowActions(order);
       const prepActions = mode==='kds' ? button('Move to Packing','os-move-packing','primary','',order.kdsPacking || itemLines(order).some(dish=>stationFor(dish)!=='Packing'&&!order.preparedStations?.includes(stationFor(dish)))) : '';
-      return `<aside class="os-record os-sheet" id="dashboard-order" tabindex="-1">
+      return `<aside class="os-record os-sheet${fresh?' is-fresh':''}" id="dashboard-order" tabindex="-1" aria-label="Order ${e(order.id)} details">
         <header><div><h3>Order #${e(order.id)}</h3>${badge(mode==='exceptions'?priority(order)||order.payment:status(order),stageColors[stage(order)])}</div>${button('×','os-close-detail','os-close')}</header>
         <p class="os-subtle">Placed ${clock(order.createdAt)} · ${order.id.startsWith('SHIFT-')?'Sample shift':'Online'}</p>
-        ${tabButtons(sections.map(name=>[name,name]),view,'os-detail')}${content}
-        ${mode==='kds'? `<section><h4>Kitchen Progress</h4><ol class="os-progress">${['Received','Preparing','Packing','Ready'].map((label,i)=>`<li${i<=(order.kdsPacking?2:1)?' class="done"':''}>${label}</li>`).join('')}</ol></section>`:''}
-        <section><h4>Actions</h4><div class="os-record-actions">${prepActions}
+        <section class="os-next-step" aria-label="Next step"><div class="os-record-actions">${prepActions}
           ${mode==='kds'?'':actions.map(([label,key],index)=>button(label,key,index===0?'primary':'')).join('')}
           ${mode==='delivery'&&active(order)?button(order.driver?'Reassign Driver':'Assign Driver','os-driver'):''}
           ${mode==='exceptions'&&order.payment==='Refund pending'&&view!=='Resolution'?button('Confirm demo refund','refund'):''}
@@ -212,7 +213,10 @@
             active(order)?button(mode==='orders'?'Update ETA':'Report Issue','issue'):'',
             button('Add Note','os-note'), mode==='orders'&&order.payment==='Paid'?button('Issue Refund','os-refund'):'',
             mode==='pickup-handoff'?button('Customer view','inspect-guest'):'', button(mode==='pickup-handoff'?'Customer updates':'Notifications','inspect-notifications')],'More actions')}
-        </div></section></aside>`;
+        </div></section>
+        ${tabButtons(sections.map(name=>[name,name]),view,'os-detail')}${content}
+        ${mode==='kds'? `<section><h4>Kitchen Progress</h4><ol class="os-progress">${['Received','Preparing','Packing','Ready'].map((label,i)=>`<li${i<=(order.kdsPacking?2:1)?' class="done"':''}>${label}</li>`).join('')}</ol></section>`:''}
+      </aside>`;
     }
     const map = () => `<div class="os-dispatch-map"><section class="os-sheet"><h3>Delivery Map</h3><div class="os-map" role="img" aria-label="Sample route diagram from restaurant to delivery address"><svg viewBox="0 0 320 125" aria-hidden="true"><path d="M24 88 87 69 123 47 167 60 204 77 250 58 294 30"/></svg><span class="origin">Kitchen</span><span class="destination">Drop-off</span><span class="courier">${icons('truck')}</span></div><p class="os-subtle">Demo route diagram · live GPS disconnected</p></section>
       <section class="os-sheet"><h3>Demo Drivers</h3><ul class="os-driver-list">${driverNames.map(name=>`<li>${icons('people')}<span><strong>${name}</strong><small>${rows.filter(order=>order.driver===name&&active(order)).length} active deliveries</small></span></li>`).join('')}</ul></section></div>`;

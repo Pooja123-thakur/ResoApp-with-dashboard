@@ -1020,6 +1020,11 @@
   }
 
   const navigation = new Set(['start', 'menu', 'bag', 'checkout']);
+  // Escape closes the order panel (an open "More" menu closes first).
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.target.closest?.('details[open]')) return;
+    document.querySelector('#dashboard-order [data-action="os-close-detail"]')?.click();
+  });
   document.addEventListener('click', event => {
     if (event.target.closest('[data-owner-home]')) {
       rememberOwnerSession();
