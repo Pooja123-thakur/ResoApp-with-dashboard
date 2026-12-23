@@ -12,6 +12,7 @@
   const sidebar = document.querySelector('#ownerSidebar');
   const suite = window.OwnerSuite;
   const nav = document.querySelector('#ownerNav');
+  const subnav = document.querySelector('#odSubnav');
   const acceptButton0 = document.querySelector('#acceptingBtn');
   const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   for (const slot of document.querySelectorAll('[data-icon]')) slot.innerHTML = overviewUI.icon(slot.dataset.icon);
@@ -192,18 +193,21 @@
     document.title = `${title} · Royal India Palace`;
   }
 
+  /* One entry per area in the sidebar; the area's pages are tabs across the top of the page (renderSubnav).
+     Views that a page already has as its own tabs (Sales reports, Waitlist, SEO, Membership tiers, Packages,
+     Event calendar, Tax & payouts, Audience) are not repeated here, and per-dish sections (modifiers,
+     allergens, nutrition, translations) live in each dish's details. */
   const navGroups = [
-    ['cart','Orders & Operations',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & Curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled Orders',queueUrl('&queue=scheduled')],['Tables & QR Ordering',pageUrl('qr')],['Exceptions & Refunds',attentionBoard]]],
-    ['food','Menu & Catalog',[['Menu Items',pageUrl('menu')],['Menu Versions',pageUrl('menu-versions')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Modifiers & Add-ons',pageUrl('menu')+'&item=butter-chicken&section=modifiers'],['Dietary & Allergens',pageUrl('menu')+'&item=butter-chicken&section=dietary'],['Nutrition Information',pageUrl('menu')+'&item=butter-chicken&section=nutrition'],['Multilingual Content',pageUrl('menu')+'&item=butter-chicken&section=translations'],['Import / Export',pageUrl('setup')+'&view=import']]],
-    ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Table Management',pageUrl('reservations')+'&view=tables'],['Waitlist',pageUrl('reservations')+'&view=waitlist'],['Reservation Settings',pageUrl('reservations')+'&view=settings'],['Booking & Deposit Rules',pageUrl('booking-rules')]]],
-    ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Packages & Menus',pageUrl('events')+'&view=packages'],['Event Calendar',pageUrl('events')+'&view=calendar'],['Event spaces',pageUrl('venues')]]],
-    ['monitor','Website & App',[['Website Builder',pageUrl('website')],['Theme & Branding',pageUrl('branding')],['Pages & Content',pageUrl('site-settings')],['SEO & Meta',pageUrl('site-settings')+'&view=seo'],['Domain & Hosting',pageUrl('site-settings')+'&view=domains'],['Languages',pageUrl('site-settings')+'&view=languages'],['Mobile App',pageUrl('app')]]],
-    ['people','Customers & Loyalty',[['Customer Management',pageUrl('customers')],['Loyalty Program',pageUrl('loyalty')],['Promotions & Offers',pageUrl('offers')],['Gift Cards & Meal Plans',pageUrl('gifts')],['Membership Tiers',pageUrl('loyalty')+'&view=tiers'],['Counter Redemption',pageUrl('redeem')],['Reviews & Complaints',pageUrl('reviews')],['Privacy Requests',pageUrl('privacy')]]],
-    ['megaphone','Marketing',[['Marketing Campaigns',pageUrl('marketing')],['Automations & Journeys',pageUrl('marketing')+'&view=automations'],['Audience & Segments',pageUrl('customers')],['Festival Planner',pageUrl('festivals')],['Social Media Calendar',pageUrl('social')]]],
-    ['report','Reports & Finance',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders'],['Menu Performance',pageUrl('reports')+'&view=menu'],['Customer Reports',pageUrl('reports')+'&view=customers'],['Tax & Payouts',pageUrl('finance')+'&view=settlements'],['Payments & Reconciliation',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & Staffing',pageUrl('forecast')]]],
-    ['building','Locations & Team',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')]]],
-    ['link','Integrations',[['Connected apps',pageUrl('integrations')],['POS & Kitchen Connection',pageUrl('pos')],['Automations',pageUrl('agents')],['AI Agents & API',pageUrl('agent-access')],['AI Activity Log',pageUrl('ai-activity')]]],
-    ['gear','Settings',[['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Account & billing',pageUrl('platform')]]]
+    ['cart','Orders',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled',queueUrl('&queue=scheduled')],['Exceptions & refunds',attentionBoard]]],
+    ['food','Menu',[['Menu items',pageUrl('menu')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Menu versions',pageUrl('menu-versions')],['Import & export',pageUrl('setup')+'&view=import']]],
+    ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Floor & tables',pageUrl('reservations')+'&view=tables'],['Booking & deposit rules',pageUrl('booking-rules')],['Tables & QR ordering',pageUrl('qr')],['Reservation settings',pageUrl('reservations')+'&view=settings']]],
+    ['cloche','Catering & Events',[['Catering & banquets',pageUrl('events')],['Event spaces',pageUrl('venues')]]],
+    ['people','Guests & Loyalty',[['Customers',pageUrl('customers')],['Loyalty & tiers',pageUrl('loyalty')],['Gift cards & meal plans',pageUrl('gifts')],['Counter redemption',pageUrl('redeem')],['Reviews & complaints',pageUrl('reviews')]]],
+    ['megaphone','Marketing',[['Campaigns & automations',pageUrl('marketing')],['Offers & promotions',pageUrl('offers')],['Festival planner',pageUrl('festivals')],['Social calendar',pageUrl('social')]]],
+    ['monitor','Website & App',[['Website builder',pageUrl('website')],['Theme & branding',pageUrl('branding')],['Pages, SEO & domains',pageUrl('site-settings')],['Mobile app',pageUrl('app')]]],
+    ['report','Reports & Finance',[['Reports',pageUrl('reports')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
+    ['building','Business',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')],['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Account & billing',pageUrl('platform')],['Privacy requests',pageUrl('privacy')]]],
+    ['link','Integrations & AI',[['Connected apps',pageUrl('integrations')],['POS & kitchen',pageUrl('pos')],['AI automations',pageUrl('agents')],['AI agents & API',pageUrl('agent-access')],['AI activity',pageUrl('ai-activity')]]]
   ];
 
   /* Role workspaces: one shell and theme for everyone; each role sees only the modules for its job. */
@@ -213,16 +217,6 @@
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     manager:{ short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
       pages:['overview','orders','kitchen','menu','reservations','events','venues','customers','reviews','offers','festivals','reports','locations','team','help','qr','booking-rules','forecast','redeem'],
-      nav:[
-        ['home','Overview',pageUrl('overview')],
-        ['cart','Orders & Operations',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & Curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled Orders',queueUrl('&queue=scheduled')],['Tables & QR Ordering',pageUrl('qr')],['Exceptions & Refunds',attentionBoard]]],
-        ['food','Menu',[['Menu Items',pageUrl('menu')],['Sold-out items',pageUrl('menu')+'&availability=sold-out']]],
-        ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Table Management',pageUrl('reservations')+'&view=tables'],['Waitlist',pageUrl('reservations')+'&view=waitlist'],['Holds & Deposits',pageUrl('booking-rules')]]],
-        ['cloche','Catering & Events',[['Catering & Banquet',pageUrl('events')],['Event Calendar',pageUrl('events')+'&view=calendar'],['Event spaces',pageUrl('venues')]]],
-        ['people','Guests',[['Customers',pageUrl('customers')],['Counter Redemption',pageUrl('redeem')],['Reviews & Complaints',pageUrl('reviews')],['Offers',pageUrl('offers')],['Festival Planner',pageUrl('festivals')]]],
-        ['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]],
-        ['building','Team & Hours',[['Forecast & Staffing',pageUrl('forecast')],['Team schedule',pageUrl('team')+'&view=schedule'],['Locations & hours',pageUrl('locations')]]]
-      ],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     kitchen:{ short:'Kitchen', label:'Kitchen staff', person:'Suresh Kumar', initials:'SK', title:'Kitchen Display', subtitle:'Kitchen workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display',
       pages:['kitchen','menu','help'],
@@ -271,13 +265,14 @@
     if (url.pathname !== location.pathname) return true;
     return allowedPage(url.searchParams.get('panel') === 'orders' ? 'orders' : url.searchParams.get('page') || 'overview');
   };
-  const navLink = (label, href, glyph = '') => `<a href="${esc(href)}">${glyph ? overviewUI.icon(glyph) : ''}<span>${esc(label)}</span></a>`;
-  const navGroup = ([glyph,label,links],i) =>
-    `<details${i===0?' open':''}><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`;
+  const navLink = (label, href, glyph = '', area = '') => `<a href="${esc(href)}"${area !== '' ? ` data-area="${area}"` : ''}>${glyph ? overviewUI.icon(glyph) : ''}<span>${esc(label)}</span></a>`;
+  // The areas this role may open, each with only the pages it may open.
+  const navAreas = role.nav ? [] : navGroups.map(([glyph,label,links])=>[glyph,label,links.filter(([,href])=>allowedHref(href))]).filter(([,,links])=>links.length);
+  const navGroup = ([glyph,label,links]) => `<details><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`;
   nav.innerHTML = role.nav
-    ? role.nav.map((entry,i)=>Array.isArray(entry[2]) ? navGroup(entry,i) : navLink(entry[1],entry[2],entry[0])).join('')
-    : navLink('Overview',pageUrl('overview'),'home') + navGroups.map(navGroup).join('');
-  nav.classList.toggle('od-nav-flat', Boolean(role.nav) && role.nav.every(entry=>!Array.isArray(entry[2])));
+    ? role.nav.map(entry=>Array.isArray(entry[2]) ? navGroup(entry) : navLink(entry[1],entry[2],entry[0])).join('')
+    : navLink('Overview',pageUrl('overview'),'home') + navAreas.map(([glyph,label,links],i)=>navLink(label,links[0][1],glyph,i)).join('');
+  nav.classList.toggle('od-nav-flat', !role.nav || role.nav.every(entry=>!Array.isArray(entry[2])));
   {
     const brand = document.querySelector('.od-brand');
     brand.href = role.home;
@@ -322,7 +317,7 @@
   function overview() {
     const fmt = value => clock((Number(value?.slice(0,2)) - 18)*60 + Number(value?.slice(3)));
     return overviewUI.render({
-      branchId, branchName:branchName(), person:role.person, orders:activeOrders(), alerts:actionsNeeded(), festivalTicks:id=>(state.suite?.festivals?.ticks?.[id]||[]).length,
+      branchId, branchName:branchName(), person:role.person, orders:activeOrders(), alerts:actionsNeeded(), festivalTicks:id=>(state.suite?.festivals?.ticks?.[id]||[]).length, festivals:allowedPage('festivals'),
       sampleMode:!orderSession?.orders.some(order=>!order.id.startsWith('SHIFT-')),
       stages:stations(), locations, range, pending:callbacks().length, insightsOpen,
       openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
@@ -424,11 +419,16 @@
     [/\b(colou?rs?|theme|branding|logo)\b/, 'theme & branding'], [/\b(website|site builder|homepage)\b/, 'website builder'],
     [/\b(payouts?|tax(?:es)?)\b/, 'tax & payouts'], [/\b(reconcil\w*|payments?)\b/, 'payments'], [/\b(sales|revenue)\b/, 'sales reports'],
     [/\b(staff|schedule|shifts?)\b/, 'team'], [/\b(hours|locations?)\b/, 'locations'], [/\b(guests?|crm)\b/, 'customer'],
-    [/\b(coupons?|promos?|deals?)\b/, 'offers'], [/\b(emails?|sms|campaigns?)\b/, 'marketing campaigns'], [/\b(dashboard|home|overview)\b/, 'overview']
+    [/\b(coupons?|promos?|deals?)\b/, 'offers'], [/\b(emails?|sms|campaigns?)\b/, 'campaigns'], [/\b(dashboard|home|overview)\b/, 'overview']
   ];
   // Everything in this role's sidebar, plus a few places people ask for by name that live inside other pages.
+  // Every page in the sidebar and its areas, plus views people ask for by name that are tabs inside a page.
   const navTargets = () => [...[...document.querySelectorAll('#ownerNav a')].map(a => ({ label: a.textContent.trim(), href: a.getAttribute('href') })),
+    ...navAreas.flatMap(([,,links]) => links.map(([label, href]) => ({ label, href }))),
     { label: 'Sold-out items', href: pageUrl('menu') + '&availability=sold-out' }, { label: 'Overview', href: pageUrl('overview') },
+    { label: 'Waitlist', href: pageUrl('reservations') + '&view=waitlist' }, { label: 'Sales reports', href: pageUrl('reports') + '&view=sales' },
+    { label: 'Tax & payouts', href: pageUrl('finance') + '&view=settlements' }, { label: 'Membership tiers', href: pageUrl('loyalty') + '&view=tiers' },
+    { label: 'Event calendar', href: pageUrl('events') + '&view=calendar' }, { label: 'SEO & languages', href: pageUrl('site-settings') + '&view=seo' },
     { label: 'Festival planner', href: pageUrl('festivals') }, { label: 'Help & support', href: pageUrl('help') }]
     .filter((item, i, all) => item.href && allowedHref(item.href) && all.findIndex(other => other.href === item.href) === i);
   function findPage(text) {
@@ -585,8 +585,7 @@
     reservationPage = Math.min(reservationPage,pages);
     const index = (reservationPage-1)*5;
     const pageRecords = visible.slice(index,index+5);
-    const current = reservationSelection==='closed' ? null : visible.find(record=>record.id===reservationSelection)||pageRecords[0];
-    reservationSelection = current?.id || reservationSelection;
+    const current = visible.find(record=>record.id===reservationSelection) || null;
     const sections = ['Details','Guest Info','Notes','History'];
     const seat = current && floorTables.find(table=>table.id===resTable(current));
     const filters = `<div class="os-toolbar" id="resFilters">
@@ -598,7 +597,7 @@
       <tbody>${pageRecords.map(record=>{
         const seat = floorTables.find(table=>table.id===resTable(record));
         return `<tr${record===current?' class="selected"':''}><td data-label="Select"><input type="checkbox" name="booking" value="${esc(record.id)}" aria-label="Select reservation ${esc(record.id)}"></td>
-          <td data-label="Reservation"><button type="button" class="btn os-inline-action" data-select-res="${esc(record.id)}">#${esc(record.id)}</button></td><td data-label="Customer"><strong>${esc(record.name)}</strong><small>${esc(record.phone||'')}</small></td><td data-label="Party size">${esc(record.party)}</td>
+          <td data-label="Reservation"><button type="button" class="btn os-inline-action" data-select-res="${esc(record.id)}">#${esc(record.id)}</button></td><td data-label="Customer"><button type="button" class="od-table-dish" data-select-res="${esc(record.id)}">${esc(record.name)}</button><small>${esc(record.phone||'')}</small></td><td data-label="Party size">${esc(record.party)}</td>
           <td data-label="Table">${seat?esc(seat.id+' · '+seat.area):'Unassigned'}</td><td data-label="Time">${esc(resTime(record))}</td><td data-label="Status">${osBadge(statusFor(record),resTone(statusFor(record)))}</td><td data-label="Source">${esc(record.source||'Phone')}</td>
           <td data-label="Actions"><button type="button" class="btn" data-edit-res="${esc(record.id)}">Modify</button></td></tr>`;
       }).join('')}</tbody></table><footer class="os-pager"><span>${visible.length?`Showing ${index+1}–${index+pageRecords.length} of ${visible.length} reservations`:'No reservations in this view.'}</span>
@@ -615,7 +614,7 @@
         }).join('')}</div>
         <div class="os-quick-stack"><h3>Quick Actions</h3><button class="btn" type="button" data-floor-action="block">Block / Unblock Table</button><button class="btn" type="button" data-floor-action="merge">Merge Tables</button><button class="btn" type="button" data-floor-action="split">Split Table</button><button class="btn" type="button" data-floor-action="print">Print Bookings</button></div>
       </div></section>`;
-    const details = !current ? '<aside class="panel"><h2>Reservation Details</h2><p class="muted">Select a reservation to see its details.</p></aside>' : `<aside class="panel os-res-record"><header class="section-head"><h2>Reservation #${esc(current.id)}</h2>${osBadge(statusFor(current),resTone(statusFor(current)))}<button type="button" class="btn" data-close-res aria-label="Close reservation details">×</button></header>
+    const details = !current ? '' : `<aside class="panel os-res-record"><header class="section-head"><h2>Reservation #${esc(current.id)}</h2>${osBadge(statusFor(current),resTone(statusFor(current)))}<button type="button" class="btn" data-close-res aria-label="Close reservation details">×</button></header>
       ${osTableTabs(sections.map(name=>[name,name]),reservationTab,'data-res-detail')}
       ${reservationTab==='History'?`<ul class="list">${(state.reservationHistory[current.id]||[]).map(entry=>`<li><span>${esc(entry.label)}</span><small>${esc(entry.at)}</small></li>`).join('')||'<li>No local changes recorded.</li>'}</ul>`
         :reservationTab==='Notes'?`<p class="notice">${esc(current.note||'No special requests.')}</p>`
@@ -629,7 +628,7 @@
       `<button class="btn os-primary" type="button" data-new-res="request">+ New Reservation</button><button class="btn" type="button" data-new-res="walk-in">Walk-in</button><button class="btn" type="button" data-res-view="waitlist">Waitlist</button><details class="os-action-menu"><summary class="btn">Bulk Actions</summary><div><button class="btn" type="button" data-res-bulk>Confirm selected requests</button></div></details>`)}
       ${osKpis([["Today's Reservations",day.length,'calendar','purple'],['Total Guests',day.reduce((sum,record)=>sum+Number(record.party),0),'people','blue'],['Seated',day.filter(record=>statusFor(record)==='Seated').length,'plus','green'],['On Waitlist',waitingList.length,'clock','gold'],['No Show',day.filter(record=>statusFor(record)==='No Show').length,'warning','red'],['Upcoming Reservations',future.length,'calendar','purple']])}
       ${osTableTabs(tabs.map(([id,label,count])=>[id,`${label} (${count})`]),view,'data-res-view')}
-      ${filters}<div class="os-layout os-res-layout"><div class="stack">${table}${floor}
+      ${filters}<div class="os-layout os-res-layout${current?'':' is-solo'}"><div class="stack">${table}${floor}
         ${view==='settings'?'<section class="panel"><h2>Reservation Settings</h2><p>Customer requests are confirmed by staff. Live deposits and capacity services are disconnected.</p></section>':''}</div>${details}</div></div>`;
   }
   function openReservation(kind, id='') {
@@ -783,16 +782,66 @@
             <footer class="os-pager"><span id="catalogCount" role="status"></span><label>Rows per page <select id="catalogSize">${selectOptions([[8,'8'],[16,'16'],[24,'24']],catalogSize)}</select></label><span id="catalogPager"></span></footer>
           </form>
         </div>
-        <aside class="stack">
-          <section class="panel os-cuisine-panel"><div class="section-head"><h2>Cuisines (${cuisines.length})</h2><button class="btn" type="button" data-cuisine-pick="">All cuisines</button></div>
-            <div class="os-cuisine-grid">${cuisines.map(([id,item],index)=>`<button type="button" data-cuisine-pick="${esc(id)}" aria-pressed="false">${osIcon(index===0?'bowl':index===1?'heat':'food')}<strong>${esc(item.name)}</strong></button>`).join('')}</div></section>
-          <section class="panel os-settings-list"><h2>Menu Settings</h2>
-            <a href="${pageUrl('menu')}&setting=menus">${osIcon('calendar')} Manage Menus ${osIcon('next')}</a>
-            ${[['Modifiers & Add-ons','modifiers'],['Dietary, Allergens & Nutrition','dietary'],['Pricing','pricing'],['Item Availability & Scheduling','availability'],['Multilingual Content','translations']].map(([label,id])=>`<a href="${itemHref('butter-chicken')}&section=${id}">${osIcon('gear')} ${label} ${osIcon('next')}</a>`).join('')}
-            ${branch.menuPdf?`<a href="${esc(branch.menuPdf)}" target="_blank" rel="noopener">${osIcon('link')} Menu Print / QR ${osIcon('next')}</a>`:''}
-          </section>
-        </aside>
+        <aside class="stack os-catalog-aside" id="catalogAside">${catalogAside()}</aside>
       </div></div>`;
+  }
+  /* Right column of the catalog: cuisines and menu settings until a dish is clicked, then that dish's details.
+     Click the dish again, or ×, to close them. */
+  let dishOpen = '';
+  function catalogAside() {
+    const item = dishOpen && catalogItems().find(entry=>entry.id===dishOpen);
+    if (item) return dishDetails(item);
+    const cuisines = Object.entries(data.cuisines||{});
+    return `<section class="panel os-cuisine-panel"><div class="section-head"><h2>Cuisines (${cuisines.length})</h2><button class="btn" type="button" data-cuisine-pick="">All cuisines</button></div>
+        <div class="os-cuisine-grid">${cuisines.map(([id,entry],index)=>`<button type="button" data-cuisine-pick="${esc(id)}" aria-pressed="false">${osIcon(index===0?'bowl':index===1?'heat':'food')}<strong>${esc(entry.name)}</strong></button>`).join('')}</div></section>
+      <section class="panel os-settings-list"><h2>Menu Settings</h2>
+        <a href="${pageUrl('menu')}&setting=menus">${osIcon('calendar')} Manage Menus ${osIcon('next')}</a>
+        <a href="${pageUrl('menu')}&setting=categories">${osIcon('box')} Categories ${osIcon('next')}</a>
+        ${[['Modifiers & Add-ons','modifiers'],['Dietary, Allergens & Nutrition','dietary'],['Pricing','pricing'],['Item Availability & Scheduling','availability'],['Multilingual Content','translations']].map(([label,id])=>`<a href="${itemHref('butter-chicken')}&section=${id}">${osIcon('gear')} ${label} ${osIcon('next')}</a>`).join('')}
+        ${branch.menuPdf?`<a href="${esc(branch.menuPdf)}" target="_blank" rel="noopener">${osIcon('link')} Menu Print / QR ${osIcon('next')}</a>`:''}
+      </section>
+      <p class="os-catalog-hint">${osIcon('food')} Click a dish to see its details here.</p>`;
+  }
+  function dishDetails(item) {
+    const off = state.unavailable.includes(item.id), diet = catalogDiet(item), photo = imageOf(item);
+    const nutrition = ['Calories','Protein','Carbs','Fat'].map(name=>[name,item['nutrition'+name]]).filter(([,value])=>value);
+    const ingredients = Array.isArray(item.ingredients) ? item.ingredients.join(', ') : item.ingredients;
+    const menus = menusOf(item).map(id=>dayparts.find(([key])=>key===id)?.[1]).filter(Boolean);
+    const missing = [];
+    const row = (label,value,section) => value ? `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>` : (missing.push([label,section]), '');
+    const facts = `<dl class="os-dish-facts">
+        <div><dt>Cuisine</dt><dd>${esc(cuisineLabel(item.cuisine))}</dd></div><div><dt>Category</dt><dd>${esc(categoryLabel(item.category))}</dd></div>
+        ${row('Menus',menus.join(', '),'availability')}${row('Prep time',item.prepTime?item.prepTime+' min':'','availability')}
+        ${row('Ingredients',ingredients,'dietary')}${row('Allergens',(item.contains||[]).join(', '),'dietary')}
+        ${row('Modifiers',item.modifiersNote,'modifiers')}${row('Nutrition',nutrition.map(([name,value])=>name+' '+value).join(' · '),'nutrition')}
+        ${row('Translation',item.translationLanguage?item.translationLanguage+(item.translationName?' · '+item.translationName:''):'','translations')}
+      </dl>`;
+    const todo = missing.length ? `<p class="os-dish-todo">Not added yet: ${missing.map(([label,section])=>`<a href="${esc(itemHref(item.id)+'&section='+section)}">${label}</a>`).join(', ')}</p>` : '';
+    return `<section class="panel os-dish-details" aria-labelledby="dishDetailsTitle" tabindex="-1">
+      <header><h2 id="dishDetailsTitle">${esc(item.name)}</h2><button type="button" class="os-close" data-dish-close aria-label="Close dish details">×</button></header>
+      ${photo?`<img src="${esc(photo)}" alt="${esc(item.imageAlt||item.name)}" width="360" height="200">`:''}
+      <p class="os-dish-badges">${diet?osBadge(diet,diet==='Non-vegetarian'?'red':'green'):''}${item.featured>=0||item.signature?osBadge('Signature','gold'):''}${item.spice&&item.spice!=='Unspecified'?osBadge(item.spice+' spice','orange'):''}${off?osBadge('Out of stock','red'):osBadge('Available','green')}</p>
+      <p class="os-dish-price">${item.price==null?'Ask for price':money(item.price)}${(item.variants||[]).length?` <small>· ${item.variants.map(variant=>esc(variant.name)+' '+money(variant.price)).join(' · ')}</small>`:''}</p>
+      ${item.description?`<p class="os-dish-desc">${esc(item.description)}</p>`:''}
+      ${facts}${todo}
+      <div class="os-dish-stock"><span>Available to order</span><button type="button" role="switch" class="os-switch" aria-checked="${!off}" aria-label="${esc(item.name)} available" data-dish="${esc(item.id)}"><i></i></button></div>
+      <div class="os-dish-actions">${osLink(itemHref(item.id),'Edit dish','os-gold')}<button type="button" class="btn" data-copy-item="${esc(item.id)}">Duplicate</button></div>
+    </section>`;
+  }
+  function showCatalogAside(focus) {
+    const aside = workspaceContent.querySelector('#catalogAside');
+    if (!aside) return;
+    aside.innerHTML = catalogAside();
+    workspaceContent.querySelectorAll('[data-dish-open]').forEach(button=>{
+      const on = button.dataset.dishOpen===dishOpen;
+      button.setAttribute('aria-expanded',String(on));
+      button.closest('tr')?.classList.toggle('selected',on);
+    });
+    if (focus && dishOpen) {
+      const card = aside.querySelector('.os-dish-details');
+      card.focus({preventScroll:true});
+      if (matchMedia('(max-width:900px)').matches) card.scrollIntoView({block:'start'});
+    }
   }
   function filterCatalog() {
     const filters = workspaceContent.querySelector('#catalogFilters');
@@ -819,13 +868,12 @@
     workspaceContent.querySelector('#catalogPager').innerHTML = `<button class="btn" type="button" data-catalog-page="${catalogPage-1}" ${catalogPage===1?'disabled':''} aria-label="Previous page">‹</button>
       <strong>Page ${catalogPage} of ${last}</strong><button class="btn" type="button" data-catalog-page="${catalogPage+1}" ${catalogPage===last?'disabled':''} aria-label="Next page">›</button>`;
     workspaceContent.querySelectorAll('[data-cuisine-pick]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.cuisinePick===cuisine)));
-    workspaceContent.querySelector('#catalogResults').innerHTML = visible.length ? `<table class="os-table os-catalog-table"><thead><tr><th><input type="checkbox" id="catalogSelectPage" aria-label="Select visible items"></th><th>Menu Item</th><th>Cuisine</th><th>Category</th><th>Price</th><th>Dietary</th><th>Availability</th><th>Actions</th></tr></thead><tbody>${visible.map(item=>{
+    workspaceContent.querySelector('#catalogResults').innerHTML = visible.length ? `<table class="os-table os-catalog-table"><thead><tr><th><input type="checkbox" id="catalogSelectPage" aria-label="Select visible items"></th><th>Menu Item</th><th>Cuisine</th><th>Category</th><th>Price</th><th>Dietary</th><th>Availability</th></tr></thead><tbody>${visible.map(item=>{
       const off = state.unavailable.includes(item.id), diet = catalogDiet(item);
-      return `<tr><td data-label="Select"><input type="checkbox" name="item" value="${esc(item.id)}" aria-label="Select ${esc(item.name)}"></td><td data-label="Menu item"><div class="od-table-dish">${chartPhoto(item)}<div><strong>${esc(item.name)}</strong>${item.featured>=0||item.signature?osBadge('Signature','gold'):''}${state.catalog[item.id]?osBadge(item.revisionStatus==='published'?'Demo published':'Draft','purple'):''}</div></div></td>
+      return `<tr${item.id===dishOpen?' class="selected"':''}><td data-label="Select"><input type="checkbox" name="item" value="${esc(item.id)}" aria-label="Select ${esc(item.name)}"></td><td data-label="Menu item"><button type="button" class="od-table-dish" data-dish-open="${esc(item.id)}" aria-expanded="${item.id===dishOpen}" aria-controls="catalogAside">${chartPhoto(item)}<div><strong>${esc(item.name)}</strong>${item.featured>=0||item.signature?osBadge('Signature','gold'):''}${state.catalog[item.id]?osBadge(item.revisionStatus==='published'?'Demo published':'Draft','purple'):''}</div></button></td>
         <td data-label="Cuisine">${esc(cuisineLabel(item.cuisine))}</td><td data-label="Category">${esc(categoryLabel(item.category))}</td><td data-label="Price">${item.price==null?'Ask for price':money(item.price)}</td>
         <td data-label="Dietary">${diet?osBadge(diet,diet==='Non-vegetarian'?'red':'green'):'—'}</td>
-        <td data-label="Availability"><button type="button" role="switch" class="os-switch" aria-checked="${!off}" aria-label="${esc(item.name)} available" data-dish="${esc(item.id)}"><i></i></button>${off?osBadge('Out of stock','red'):''}</td>
-        <td data-label="Actions"><div class="row">${osLink(itemHref(item.id),'Edit')}<button type="button" class="btn" data-copy-item="${esc(item.id)}" aria-label="Duplicate ${esc(item.name)}">Copy</button></div></td></tr>`;
+        <td data-label="Availability"><button type="button" role="switch" class="os-switch" aria-checked="${!off}" aria-label="${esc(item.name)} available" data-dish="${esc(item.id)}"><i></i></button>${off?osBadge('Out of stock','red'):''}</td></tr>`;
     }).join('')}</tbody></table>` : '<p class="os-empty">No items match your filters.</p>';
   }
   const itemSections = [['basic','Basic Details'],['pricing','Pricing & Variants'],['modifiers','Modifiers & Add-ons'],['dietary','Dietary & Allergens'],['nutrition','Nutrition'],['availability','Availability'],['translations','Translations']];
@@ -835,12 +883,14 @@
     const item = catalogItems().find(entry=>entry.id===id) || {};
     const photo = imageOf(item);
     const ingredients = Array.isArray(item.ingredients) ? item.ingredients.join(', ') : item.ingredients;
-    const panel = (key,title,html) => `<section class="panel os-edit-panel" id="item-${key}"><h2>${title}</h2>${html}</section>`;
+    const shown = itemSections.some(([key])=>key===paramsNow().get('section')) ? paramsNow().get('section') : 'basic';
+    const aside = ['preview','pricing','quick'];
+    const panel = (key,title,html) => `<section class="panel os-edit-panel${key==='pricing'&&shown==='pricing'?' is-current':''}" id="item-${key}"${aside.includes(key)||key===shown||(shown==='pricing'&&key==='basic')?'':' hidden'}><h2>${title}</h2>${html}</section>`;
     head('Menu Item – Add / Edit');
     return `<div class="os-workspace">${osHead('Menu Item – Add / Edit','Create or update pricing, modifiers, dietary, nutrition and availability.','food',
       osLink(pageUrl('menu'),'‹ Back to Catalog')+
       '<button class="btn" form="catalogItem" type="submit" value="draft">Save Draft</button><button class="btn" type="button" data-item-preview>Preview</button><button class="btn os-gold" form="catalogItem" type="submit" value="publish">Publish Demo</button>')}
-      ${osTableTabs(itemSections,paramsNow().get('section')||'basic','data-item-section')}
+      ${osTableTabs(itemSections,shown,'data-item-section')}
       <form class="os-layout os-editor-layout" id="catalogItem"><input type="hidden" name="id" value="${esc(id)}">
         <div class="stack">
           ${panel('basic','Basic Details',`<div class="os-basic-fields"><div class="owner-form">
@@ -875,6 +925,15 @@
           ${panel('quick','Quick Actions',`<div class="os-quick-stack">${id?`<button type="button" class="btn" data-copy-item="${esc(id)}">Duplicate Item</button><button type="button" class="btn" data-copy-location="${esc(id)}">Copy to Other Location</button><button type="button" class="btn" data-item-stock="${esc(id)}">${state.unavailable.includes(id)?'Restore Availability':'Set as Out of Stock'}</button><button type="button" class="btn" data-item-history="${esc(id)}">View Item History</button>`:'<p class="muted">Save a draft to enable item actions.</p>'}</div>`)}
         </aside>
       </form></div>`;
+  }
+  // Show one section of the dish editor (its tab); the preview, price and quick actions stay beside it.
+  function showItemSection(key) {
+    const form = workspaceContent.querySelector('#catalogItem');
+    if (!form || !itemSections.some(([id])=>id===key)) return;
+    form.querySelectorAll(':scope > .stack:first-child > .os-edit-panel').forEach(panel=>{ panel.hidden = !(panel.id==='item-'+key || (key==='pricing'&&panel.id==='item-basic')); });
+    form.querySelector('#item-pricing')?.classList.toggle('is-current',key==='pricing');
+    workspaceContent.querySelectorAll('[data-item-section]').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.itemSection===key)));
+    const url = new URL(location.href); url.searchParams.set('section',key); history.replaceState(null,'',url.href);
   }
   function updateItemPreview() {
     const form = workspaceContent.querySelector('#catalogItem');
@@ -1038,27 +1097,50 @@
       else document.querySelector('#ownerSearchInput').focus();
     }
   });
+  // Which area, and which of its pages, the address shows: the page must match, and the more of its view
+  // settings match as well, the better (Exceptions is the order board with status=attention).
+  const PLACE_KEYS = ['queue','status','view','setting','availability'];
+  function areaPlace() {
+    const params = paramsNow(), id = page();
+    let best = null;
+    navAreas.forEach(([,,links],area) => links.forEach(([,href],index) => {
+      const target = new URL(href, location.href);
+      if ((target.searchParams.get('panel') === 'orders' ? 'orders' : target.searchParams.get('page')) !== id) return;
+      const score = PLACE_KEYS.filter(key => (params.get(key)||'') === (target.searchParams.get(key)||'')).length;
+      if (!best || score > best.score) best = { area, index, score };
+    }));
+    return best;
+  }
+  // The area's pages as tabs across the top, so the sidebar stays short and nothing is more than one tap away.
+  function renderSubnav(place) {
+    const links = place ? navAreas[place.area][2] : [];
+    subnav.hidden = links.length < 2;
+    subnav.setAttribute('aria-label', place ? navAreas[place.area][1] : 'Section');
+    subnav.innerHTML = links.length < 2 ? '' : `<div>${links.map(([label,href],i)=>`<a href="${esc(href)}"${i===place.index?' aria-current="page"':''}>${esc(label)}</a>`).join('')}</div>`;
+    subnav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  }
   function highlightModule() {
     const params = paramsNow();
     const id = page();
-    const links = [...nav.querySelectorAll('a'), ...document.querySelectorAll('.od-mobile-nav a')];
+    const place = navAreas.length ? areaPlace() : null;
+    for (const link of nav.querySelectorAll('a[data-area]')) {
+      if (place && Number(link.dataset.area) === place.area) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    }
+    renderSubnav(place);
+    const links = [...nav.querySelectorAll('a:not([data-area])'), ...document.querySelectorAll('.od-mobile-nav a')];
     for (const link of links) {
       const target = new URL(link.href);
       const orders = target.searchParams.get('panel') === 'orders';
-      const itemSection = params.get('section');
-      const sectionLink = target.searchParams.get('section');
       const sectionMatch = ['view','setting','station','availability'].every(key => (params.get(key)||'') === (target.searchParams.get(key)||''));
       const selected = orders ? id === 'orders' &&
         (link.closest('.od-mobile-nav') || ['status','queue'].every(key => (params.get(key) || '') === (target.searchParams.get(key) || '')))
-        : target.searchParams.get('page') === id && sectionMatch && (sectionLink||'') === (itemSection||'');
+        : target.searchParams.get('page') === id && sectionMatch;
       if (selected) {
         link.setAttribute('aria-current','page');
         const parent = link.closest('details');
         if (parent) parent.open = true;
       } else link.removeAttribute('aria-current');
     }
-    const groups = [...nav.querySelectorAll('details')];
-    for (const group of groups) group.open = Boolean(group.querySelector('[aria-current]')) || (id==='overview'&&group===groups[0]);
   }
 
   function renderOverview() {
@@ -1152,6 +1234,7 @@
     promptText = '';
     catalogScope = 'all';
     catalogPage = 1;
+    dishOpen = '';
     reservationSelection = '';
     reservationsFilter = resDefaults();
     floorSelection = [];
@@ -1185,7 +1268,7 @@
     else if (module === 'overview') document.querySelector('#main').focus({preventScroll:true});
     else if (module === 'menu' && url.searchParams.has('section')) {
       const section = url.searchParams.get('section');
-      if (itemSections.some(([key])=>key===section)) document.getElementById('item-'+section)?.scrollIntoView();
+      if (itemSections.some(([key])=>key===section)) showItemSection(section);
       workspaceTitle.focus({preventScroll:true});
     }
     else {
@@ -1434,6 +1517,10 @@
     openSearch(new FormData(event.target).get('query'));
   });
 
+  dashboard.addEventListener('invalid', event => {
+    const panel = event.target.closest?.('#catalogItem .os-edit-panel[hidden]');
+    if (panel) showItemSection(panel.id.slice(5));
+  }, true);
   dashboard.addEventListener('toggle', event => { if (event.target.id === 'odInsights') insightsOpen = event.target.open; }, true);
   dashboard.addEventListener('click', event => {
     if (event.target.closest('[data-open-alerts]')) {
@@ -1551,6 +1638,12 @@
     const catalogControl = event.target.closest('button');
     if (catalogControl && page()==='menu') {
       const d = catalogControl.dataset;
+      if (d.dishOpen) { dishOpen = dishOpen===d.dishOpen ? '' : d.dishOpen; showCatalogAside(true); return; }
+      if (Object.hasOwn(d,'dishClose')) {
+        const id = dishOpen; dishOpen = ''; showCatalogAside();
+        workspaceContent.querySelector(`[data-dish-open="${CSS.escape(id)}"]`)?.focus();
+        return;
+      }
       if (Object.hasOwn(d,'catalogTab')) {
         catalogScope = d.catalogTab;
         catalogPage = 1;
@@ -1576,11 +1669,7 @@
         filterCatalog();
         return;
       }
-      if (d.itemSection) {
-        document.getElementById('item-'+d.itemSection)?.scrollIntoView({block:'start'});
-        workspaceContent.querySelectorAll('[data-item-section]').forEach(node=>node.setAttribute('aria-pressed',String(node===catalogControl)));
-        return;
-      }
+      if (d.itemSection) { showItemSection(d.itemSection); return; }
       if (Object.hasOwn(d,'addVariant')) {
         workspaceContent.querySelector('#itemVariants').insertAdjacentHTML('beforeend',variantRow());
         workspaceContent.querySelector('.os-variant-row:last-child input').focus();
@@ -1651,12 +1740,14 @@
     const dish = event.target.closest('[data-dish]');
     if (!dish) return;
     const id = dish.dataset.dish;
+    const fromDetails = Boolean(dish.closest('#catalogAside'));
     state.unavailable = state.unavailable.includes(id) ? state.unavailable.filter(item => item !== id) : [...state.unavailable, id];
     save();
     say(state.unavailable.includes(id) ? 'Dish marked unavailable in this preview.' : 'Dish marked available in this preview.');
     filterCatalog();
+    showCatalogAside();
     renderOverview();
-    workspaceContent.querySelector('[name="catalogSearch"]')?.focus();
+    workspaceContent.querySelector(fromDetails ? '#catalogAside [data-dish]' : `#catalogResults [data-dish="${CSS.escape(id)}"]`)?.focus();
   });
 
   dashboard.addEventListener('change', event => {

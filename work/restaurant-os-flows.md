@@ -294,20 +294,25 @@ flowchart LR
 
 ## 9. The dashboard shell, shared by every profile
 
-Every profile uses **the same layout**, so moving between roles never means learning a new screen. Only what is inside changes.
+Every profile uses **the same layout**, so moving between roles never means learning a new screen. Only what is inside changes. The dashboard uses a **light theme**: a white sidebar, teal for actions and the current page, and the gold-and-ink restaurant logo.
 
 ```mermaid
 flowchart TB
   subgraph SHELL["One shell for every profile"]
     direction TB
-    SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>this profile's sections"]
+    SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>Overview + up to 10 areas"]
     TOP["Top bar: branch, Accepting orders,<br/>search, View site, bell, account"]
+    TABS["Page tabs under the top bar:<br/>the pages inside the open area"]
     MAIN["Page content: 4 key numbers, search,<br/>one main action; the rest under More"]
     DOCK["Ask AI bar at the bottom:<br/>type or tap the microphone"]
   end
   PHONE["On a phone: bottom tabs.<br/>Two role tabs, then Ask AI, then More"]
   SHELL -. "narrow screen" .-> PHONE
 ```
+
+**Areas and page tabs.** The owner's sidebar has one link per area instead of 60 page links. Opening an area shows its pages as tabs under the top bar, and the current tab is underlined. Pages that used to be listed twice now live in one place. For example, Waitlist is a tab on the Reservations page, Sales reports is a view on Reports, and the per-dish sections (modifiers, allergens, nutrition, translations) open from the dish itself. The search box and Ask AI still find every page by its old name.
+
+**Details open only when clicked.** No list opens a record by itself. The list uses the full width until a row is clicked, then the details open beside it, with × to close. This covers orders, dishes, reservations, customers, events, campaigns, offers, social posts, website pages, payments, team members and meal plans.
 
 **Kept simple on every page** (`simple-view.js`):
 
@@ -319,7 +324,7 @@ flowchart TB
 | Profile | Lands on | Sidebar sections | Phone tabs | Ask AI can… |
 |---|---|---|---|---|
 | **Owner** | Overview | Everything (section 10.1) | Home · Orders · Ask AI · More | Open any page, run controls, draft changes |
-| **Manager** | Overview | Orders, Menu, Reservations, Catering, Guests, Reports, Team | Home · Orders · Ask AI · More | Open their pages, run controls, draft changes |
+| **Manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders · Ask AI · More | Open their pages, run controls, draft changes |
 | **Kitchen** | Kitchen display | Stations and sold-out items | Queue · Packing · Ask AI · More | Open stations and sold-out items |
 | **Runner** | Pickup & Curbside | Pickup & Curbside, Scheduled pickups | Handoff · Scheduled · Ask AI · More | Open their two queues |
 | **Dispatcher** | Delivery | Delivery dispatch, Scheduled, Exceptions | Delivery · Exceptions · Ask AI · More | Open their queues |
@@ -335,20 +340,19 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 
 **Sections**
 
-| Group | Pages |
+| Area (sidebar) | Page tabs |
 |---|---|
 | Overview | Welcome, next festival, 4 numbers, Needs your attention, 4 Quick actions, live orders, kitchen, reservations. **More insights** (folded): sales trend, top dishes, branches |
-| Orders & Operations | Live orders · Kitchen display · Pickup & Curbside · Delivery · Scheduled Orders · Exceptions & Refunds |
-| Menu & Catalog | Menu Items · Categories · Menus · Modifiers & Add-ons · Dietary & Allergens · Nutrition · Multilingual Content · Import / Export |
-| Reservations | Reservations · Table Management · Waitlist · Reservation Settings |
-| Catering & Events | Catering & Banquet · Packages & Menus · Event Calendar · Event spaces |
-| Website & App | Website Builder · Theme & Branding · Pages & Content · SEO & Meta · Domain & Hosting · Languages · Mobile App |
-| Customers & Loyalty | Customer Management · Loyalty Program · Promotions & Offers · Gift Cards & Meal Plans · Membership Tiers · Reviews & Complaints |
-| Marketing | Marketing Campaigns · Automations & Journeys · Audience & Segments · **Festival Planner** · Social Media Calendar |
-| Reports & Finance | Reports & Analytics · Sales · Orders · Menu Performance · Customers · Tax & Payouts · Payments & Reconciliation |
-| Locations & Team | Locations & hours · Team & permissions |
-| Integrations | Connected apps · Automations |
-| Settings | Business settings · Restaurant setup · Account & billing |
+| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Exceptions & refunds |
+| Menu | Menu items · Categories · Menus · Menu versions · Import & export. Click a dish to see its photo, price, facts and availability; **Edit dish** opens one section at a time (basics, pricing, modifiers, dietary, nutrition, translations, availability) |
+| Reservations | Reservations (with Waitlist, Upcoming, Requests views) · Floor & tables · Booking & deposit rules · Tables & QR ordering · Reservation settings |
+| Catering & Events | Catering & banquets (packages, event calendar) · Event spaces |
+| Guests & Loyalty | Customers (segments) · Loyalty & tiers · Gift cards & meal plans · Counter redemption · Reviews & complaints |
+| Marketing | Campaigns & automations · Offers & promotions · **Festival planner** · Social calendar |
+| Website & App | Website builder · Theme & branding · Pages · SEO & domains (languages) · Mobile app |
+| Reports & Finance | Reports (sales, orders, menu, customers) · Payments & payouts (tax, settlements) · Ledger · Forecast & staffing |
+| Business | Locations & hours · Team & permissions · Business settings · Restaurant setup · Account & billing · Privacy requests |
+| Integrations & AI | Connected apps · POS & kitchen · AI automations · AI agents & API · AI activity |
 
 **A typical day**
 
@@ -365,16 +369,17 @@ flowchart TD
 
 ### 10.2 Manager
 
-| Group | Pages |
+| Area (sidebar) | Page tabs |
 |---|---|
 | Overview | Same as the owner, for their branch |
-| Orders & Operations | Live orders · Kitchen display · Pickup & Curbside · Delivery · Scheduled Orders · Exceptions & Refunds |
-| Menu | Menu Items · Sold-out items |
-| Reservations | Reservations · Table Management · Waitlist |
-| Catering & Events | Catering & Banquet · Event Calendar · Event spaces |
-| Guests | Customers · Reviews & Complaints · Offers · Festival Planner |
-| Reports | Reports & Analytics · Sales Reports · Order Reports |
-| Team & Hours | Team schedule · Locations & hours |
+| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Exceptions & refunds |
+| Menu | Menu items · Categories · Menus |
+| Reservations | Reservations · Floor & tables · Booking & deposit rules · Tables & QR ordering · Reservation settings |
+| Catering & Events | Catering & banquets · Event spaces |
+| Guests & Loyalty | Customers · Counter redemption · Reviews & complaints |
+| Marketing | Offers & promotions · Festival planner |
+| Reports & Finance | Reports · Forecast & staffing |
+| Business | Locations & hours · Team & permissions |
 
 ```mermaid
 flowchart TD
@@ -604,7 +609,7 @@ flowchart LR
 | MenuAssist | `restaurant-order-agent.js` (questions, handoff), `restaurant-chat.js` (chat panel, ticket, Continue to payment) |
 | Checkout and tracking | `order-flow.html`, `order-flow.js`, `order-flow.css`, `order-flow-look.js` |
 | Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
-| Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `runCommand`, inbox), `owner-dashboard.css` |
+| Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `navGroups` areas and page tabs, `runCommand`, inbox, dish details), `owner-dashboard.css`, `assets/css/dashboard/dashboard-light.css` (light theme, page tabs, dish card) |
 | Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (4 numbers, Filters, More) |
 | Overview | `owner-overview.js` |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |

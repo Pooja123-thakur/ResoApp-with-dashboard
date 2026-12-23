@@ -102,7 +102,7 @@
     const full=row?panel('Transaction Details – '+row.id,`<div class="suite-info-grid suite-payment-summary">${[['Order ID',row.id],['Payment ID',row.ref],['Amount',amount(row.amount)]].map(([key,value])=>`<div><small>${key}</small><strong>${esc(value)}</strong></div>`).join('')}</div>`+
       list([['Payment Method',row.source,'card'],['Date / Time',row.date+' '+row.time,'clock'],['Branch',row.branch,'pin'],['Settlement Batch','Demo '+row.date,'box'],['Refund Eligibility',row.status==='Captured'?'Review in order details':row.status,'warning'],['Payment Source','Internal simulator','link']])+
       `<div class="suite-actions">${link(S.env().queueUrl('&order='+encodeURIComponent(row.id)),'Open Order & Demo Refund')}${action('receipt','View Receipt')}${action('audit','Payment Audit Log')}</div>`,
-      pill(row.status,statusColor(row.status))+action('close-detail','×','',{'aria-label':'Close details'})):empty('No transaction selected.');
+      pill(row.status,statusColor(row.status))+action('close-detail','×','',{'aria-label':'Close details'})):'';
     const payouts=panel('Payout Schedule (Demo Settlements)',table(['Settlement Date','Orders','Gross Sales','Fees','Net Payout','Status'],dayRows.map(row=>({id:row.id,cells:[esc(row.date),row.orders,amount(row.gross),amount(row.fees),amount(row.net),pill('Sample','blue')]})),{paginate:false}),action('finance-view','View Payouts','',{'data-value':'settlements'}));
     const scale=config.scope==='astoria'?.78:config.scope==='all'?1.78:1;
     const earlier=[[74,2312.40,0],[81,2498.75,27.07],[69,2180.30,0],[92,2955.10,18.50],[88,2741.85,0],[77,2390.60,12.95]].map(([orders,gross,back],i)=>{

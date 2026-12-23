@@ -43,9 +43,7 @@
   const tab = (fallback='overview')=>ui().tab||fallback;
   const choose = rows=>{
     if(ui().selected==='none') return null;
-    const record=rows.find(row=>row.id===ui().selected)||rows[0];
-    ui().selected=record?.id||'';
-    return record;
+    return rows.find(row=>row.id===ui().selected)||null;
   };
   const sub = (fallback='details')=>ui().sub||fallback;
   const ui = () => view[current] ||= {tab:env.params().get('view')||''};

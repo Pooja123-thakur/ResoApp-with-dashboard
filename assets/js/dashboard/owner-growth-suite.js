@@ -27,12 +27,12 @@
   function reviews(){
     const data=reviewData(),group=tab(),records=data.reviews.filter(row=>matches(row.name,row.text,row.id)&&(!ui().source||row.source===ui().source)&&(!ui().status||row.status===ui().status));
     const selected=choose(records),cases=data.cases.filter(row=>matches(row.name,row.issue,row.id)&&(!ui().severity||row.severity===ui().severity)&&(!ui().caseStatus||row.status===ui().caseStatus));
-    const incident=cases.find(row=>row.id===ui().case)||cases[0];
+    const incident=cases.find(row=>row.id===ui().case);
     const showCase=incident?panel('Case Details – '+incident.id,
       list([['Customer',incident.name,'people'],['Issue',incident.issue,'warning'],['Severity',incident.severity,'tag'],['Assigned To',incident.owner,'people'],['Target Date',incident.due||'—','clock']])+
       tabs([['history','Activity & Audit History'],['notes','Internal Notes'],['communication','Customer Communication']],ui().caseTab||'history','case-tab')+
       (ui().caseTab==='notes'?form('case-note',field('note','Internal Note','','textarea',{required:true}),submit('Save Note'),incident.id):ui().caseTab==='communication'?form('case-message',field('message','Message Draft',incident.message||'','textarea',{required:true}),submit('Save Draft'),incident.id):history(incident))+
-      action('case-edit','Update Case'),badge(incident.status)):empty('No cases match this view.');
+      action('case-edit','Update Case')+action('case-select','×','',{'data-value':'','aria-label':'Close details'}),badge(incident.status)):'';
     const caseTable=panel('Complaints & Cases ('+cases.length+')',filters('Search by case ID, customer or issue…',[['severity','All Severity',['Low','Medium','High','Critical']],['caseStatus','All Cases',['Open','In Progress','Resolved']]])+
       table(['Case ID','Customer','Issue / Complaint','Severity','Assigned To','SLA','Status'],cases.map(row=>({id:row.id,cells:[action('case-select',row.id,'suite-row-link',{'data-value':row.id}),esc(row.name),esc(row.issue),badge(row.severity),esc(row.owner),esc(row.due||'—'),badge(row.status)]})),{limit:5}),action('case-new','+ Create Case','os-primary'));
     const integrations=panel('Integrations Status',list(sources.filter(source=>source!=='Internal').map(source=>[source+' Reviews','Disconnected','link']))+'<p class="os-subtle">Sources on sample reviews are labels for design review.</p>');
@@ -42,7 +42,7 @@
       `<div class="suite-profile">${avatar(selected.name)}<div><strong>${esc(selected.name)}</strong><p class="suite-stars">${'★'.repeat(selected.rating)}</p><small>${esc(selected.source+' · '+selected.date+' · '+S.env().branchName())}</small></div></div><blockquote>${esc(selected.text)}</blockquote>`+
       form('response',field('response','Your Response',selected.response,'textarea',{maxlength:250})+
         field('template','Use Template','',[['','Select a response template'],...data.templates.map((text,i)=>[i,text])],{'data-response-template':true}),
-        submit('Save Draft')+submit('Approve Demo Response','approve','os-success')+action('resolve-review','Mark as Resolved'),selected.id),badge(selected.status)):empty('Select a review.');
+        submit('Save Draft')+submit('Approve Demo Response','approve','os-success')+action('resolve-review','Mark as Resolved'),selected.id),badge(selected.status)):'';
     const avg=data.reviews.length?(sum(data.reviews,row=>row.rating)/data.reviews.length).toFixed(1)+' / 5':'—';
     return page('Customer Reviews & Complaints','Monitor reviews, manage complaints and prepare responses.','star',
       action('review-new','+ Add Review (Internal)','os-primary')+action('export','Export')+action('review-settings','Settings'),
@@ -190,7 +190,7 @@
       `<div class="suite-split equal">${audience}${performance}</div>`,
       row?detail('Edit Campaign – '+row.title,tabs([['details','Campaign Details'],['audience','Audience'],['content','Content'],['analytics','Analytics']],sub(),'sub')+
         (sub()==='analytics'?performance:sub()==='audience'?audience:form('campaign',campaignFields(row),submit('Preview','preview','')+submit('Simulate Test','test','')+submit('Save Draft','save','')+submit('Schedule Demo','publish'),row.id)),badge(row.status))+
-        panel('Unsubscribe & Consent',list([['Unsubscribe option',row.unsubscribe?'Enabled':'Needs review','link'],['Opt-in channels only',row.consent?'Enabled':'Needs review','people'],['Do-not-contact list','Excluded from the demo audience','warning']])):empty('Select a campaign.'))));
+        panel('Unsubscribe & Consent',list([['Unsubscribe option',row.unsubscribe?'Enabled':'Needs review','link'],['Opt-in channels only',row.consent?'Enabled':'Needs review','people'],['Do-not-contact list','Excluded from the demo audience','warning']])):'')));
   }
   function campaignAct(cmd){
     const data=campaignData();
@@ -237,8 +237,8 @@
       tabs([['calendar','Calendar','calendar'],['library','Content Library','box'],['approvals','Post Approvals','plus'],['published','Published Posts','send'],['analytics','Analytics','report']],group)+
       kpis([['Scheduled Posts',data.posts.filter(row=>row.status==='Scheduled').length,'calendar'],['Published Posts',data.posts.filter(row=>row.status==='Published').length,'send'],['Total Engagements',sum(data.posts,row=>row.engagements),'star'],
         ['New Followers',sum(data.posts,row=>row.followers),'people'],['Platforms',platforms.length,'report']])+
-      (group==='analytics'?summary:split(calendarBody,panel('Create & Schedule Post',form('social',postFields(current),submit('Save Draft','save','')+submit('Submit for Approval','approval','')+submit('Schedule Demo Post','schedule'),current?.id),
-        action('caption','Suggest Caption')+action('social-settings','Accounts'))+
+      (group==='analytics'?summary:split(calendarBody,panel(current?'Edit Post – '+current.title:'Create & Schedule Post',form('social',postFields(current||{}),submit('Save Draft','save','')+submit('Submit for Approval','approval','')+submit('Schedule Demo Post','schedule'),current?.id),
+        action('caption','Suggest Caption')+action('social-settings','Accounts')+(current?action('close-detail','×','',{'aria-label':'Close details'}):''))+
         panel('Post Preview',current?`<div class="suite-profile">${image(current.photo)}<div><strong>Royal India Palace – ${esc(S.env().branchName())}</strong><small>${esc(current.date+' · '+current.time+' · '+current.platforms.join(', '))}</small><p>${esc(current.caption)}</p></div></div>`:empty('Select or create a post.'))+
         `<div class="suite-split equal">${panel('Recent Publishing Activity',list(data.posts.slice(0,4).map(row=>[row.date+' · '+row.title,row.status,'clock'])))}${summary}</div>`)));
   }

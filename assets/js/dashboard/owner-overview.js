@@ -36,9 +36,9 @@
   const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id] || paths.next}"/></svg>`;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
   /* The next festival, a week or three out, with how ready the team is (Festival planner, festivals.js). */
-  function festivalStrip(pageUrl, ticksFor) {
+  function festivalStrip(pageUrl, ticksFor, allowed) {
     const F = window.PalaceFestivals, looks = window.WebsiteLooks || {};
-    if (!F || !document.querySelector('#ownerNav a[href*="page=festivals"]')) return '';
+    if (!F || !allowed) return '';
     const next = F.current() || F.upcoming()[0];
     if (!next) return '';
     const ticks = ticksFor ? ticksFor(next.id) : 0;
@@ -100,7 +100,7 @@
         <div class="od-welcome-actions"><a class="btn brass od-primary-action" href="${esc(queueUrl())}">${icon('cart')}View live orders</a></div></section>
       <div class="od-overview">
         <a class="od-mobile-orders" href="${esc(queueUrl())}">${icon('cart')} View live orders</a>
-        ${festivalStrip(pageUrl, context.festivalTicks)}
+        ${festivalStrip(pageUrl, context.festivalTicks, context.festivals)}
         <div class="od-metrics">${overviewMetrics.map(row=>stat(...row)).join('')}</div>
         <!-- What needs a decision now sits right under the numbers, before the live boards (action first, like Toast and Owner.com). -->
         <div class="od-grid-bottom">

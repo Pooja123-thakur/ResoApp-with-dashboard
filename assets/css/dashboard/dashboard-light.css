@@ -1,0 +1,88 @@
+/* Light theme for the dashboard shell, loaded last so it settles the look for every role.
+   White sidebar and Ask AI bar, soft grey page, teal for what is selected and for the main action.
+   Also: the area tabs across the top of a page, and the dish details in the menu catalog. */
+:root{--ivory:#f4f7f9;--nav-active:#e4f2ef;--side-line:#e2e8ee}
+body{background:var(--ivory)}
+
+/* Sidebar */
+.od-side{background:#fff;color:var(--ink);border-right:1px solid var(--side-line);gap:12px}
+.od-brand .od-logo{filter:url(#logo-ink)}
+.od-side .od-brand strong{color:var(--ink)}
+.od-side .od-brand small,.od-brand small{color:var(--muted)}
+.od-scope{background:#f4f7f9;border-color:var(--side-line)}
+.od-scope small{color:var(--muted)}
+.od-scope>[data-icon]{background:var(--action-soft);color:var(--action)}
+#ownerNav{gap:2px}
+#ownerNav a,#ownerNav summary{color:#33475b;font-weight:600}
+#ownerNav svg{color:#5b6d80}
+#ownerNav a:hover,#ownerNav summary:hover{background:#f1f5f8;color:var(--ink)}
+#ownerNav details div a{color:var(--muted)}
+#ownerNav details:has(a[aria-current])>summary{background:transparent;color:var(--ink)}
+#ownerNav a[aria-current]{background:var(--nav-active);color:var(--action-dark);font-weight:800;box-shadow:inset 3px 0 0 var(--action)}
+#ownerNav a[aria-current] svg{color:var(--action)}
+#ownerNav.od-nav-flat a{min-height:44px;font-size:16px}
+#ownerNav a:focus-visible,#ownerNav summary:focus-visible,.od-support:focus-visible{outline-color:var(--action)}
+.od-support{color:var(--ink);border-color:var(--side-line);background:#f7f9fb}
+.od-support small{color:var(--muted)}
+.od-support svg{color:var(--action)}
+@media(max-width:920px){
+  .od-close-nav{border-color:var(--line);color:var(--ink)}
+  .od-side{box-shadow:0 0 0 100vmax #14263a59}
+}
+
+/* Area tabs: the other pages of the area the sidebar has open */
+.od-subnav{position:sticky;top:60px;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:0 clamp(12px,1.6vw,28px)}
+.od-subnav>div{display:flex;gap:clamp(14px,1.6vw,26px);overflow-x:auto;scrollbar-width:none}
+.od-subnav>div::-webkit-scrollbar{display:none}
+.od-subnav a{flex:none;padding:12px 2px 10px;border-bottom:3px solid transparent;color:var(--muted);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.od-subnav a:hover{color:var(--ink);border-bottom-color:var(--line)}
+.od-subnav a[aria-current]{color:var(--action-dark);border-bottom-color:var(--action)}
+@media(max-width:920px){.od-subnav{top:56px}.od-subnav a{font-size:14px;padding-block:11px 9px}}
+
+/* Ask AI bar, light */
+.od-assistant-bar{background:#fff;border-color:var(--line);box-shadow:0 12px 32px #14263a1f,0 1px 3px #14263a14}
+.od-assistant-bar .od-assistant-prompt{background:#f4f7f9;border:1px solid var(--line)}
+.od-assistant-bar .od-assistant-prompt:focus-within{outline:3px solid #b9e2da;outline-offset:1px}
+.od-assistant-bar .od-assistant-mic{border-color:var(--line);color:var(--ink)}
+.od-assistant-bar .od-assistant-mic:hover{border-color:var(--action);color:var(--action)}
+.od-assistant-bar .od-assistant-send{background:var(--action);color:#fff}
+.od-assistant-bar :focus-visible{outline-color:var(--action)}
+.od-voice-toast{background:var(--action-dark)}
+
+/* Menu catalog: a dish's details open beside the list only after it is clicked */
+.os-catalog-table button.od-table-dish{width:100%;padding:2px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.os-catalog-table button.od-table-dish:hover strong{color:var(--action);text-decoration:underline}
+.os-catalog-table tr.selected{background:#eef7f5}
+.os-catalog-table tr.selected button.od-table-dish strong{color:var(--action-dark)}
+.os-catalog-hint{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}
+.os-catalog-hint svg{width:18px;height:18px;color:var(--action)}
+.os-dish-details{display:grid;gap:10px;position:sticky;top:120px;max-height:max(340px,calc(100vh - 370px));overflow:auto;overscroll-behavior:contain;outline:none}
+.os-dish-details>header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.os-dish-details h2{font-size:21px;line-height:1.15}
+.os-dish-details .os-close{flex:none;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:#fff;font-size:20px;line-height:1;cursor:pointer}
+.os-dish-details>img{width:100%;height:130px;object-fit:cover;border-radius:10px}
+.os-dish-badges{display:flex;flex-wrap:wrap;gap:5px}
+.os-dish-price{font-size:22px;font-weight:800;color:var(--ink)}
+.os-dish-price small{font-size:13px;font-weight:600;color:var(--muted)}
+.os-dish-desc{color:var(--muted);font-size:14px}
+.os-dish-facts{display:grid;margin:0;border-top:1px solid var(--line)}
+.os-dish-facts>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.os-dish-facts dt{color:var(--muted);font-weight:600}
+.os-dish-facts dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+.os-dish-facts dd a{color:var(--action);font-weight:700}
+.os-dish-stock{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.os-dish-actions{display:flex;gap:8px;position:sticky;bottom:-14px;z-index:1;margin:0 -14px -14px;padding:10px 14px 14px;background:linear-gradient(#fff0,#fff 12px)}
+.os-dish-actions>*{flex:1}
+.os-dish-todo{margin:0;padding:8px 10px;border-radius:9px;background:#f4f7f9;color:var(--muted);font-size:13px}
+.os-dish-todo a{color:var(--action);font-weight:700}
+@media(max-width:900px){.os-dish-details{position:static;max-height:none;overflow:visible}.os-dish-actions{position:static;margin:0;padding:0;background:none}}
+
+/* Dish editor: one section per tab; on the Pricing tab the price panel is highlighted */
+.os-edit-panel.is-current{border-color:var(--action);box-shadow:0 0 0 3px #b9e2da}
+
+/* Record details appear only once a row is clicked: without one, the list takes the full width. */
+.os-res-layout.is-solo{grid-template-columns:minmax(0,1fr)}
+.suite-split>.suite-stack:empty{display:none}
+.suite-split:has(>.suite-stack:last-child:empty){grid-template-columns:minmax(0,1fr)}
+.os-res-table button.od-table-dish{padding:0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.os-res-table button.od-table-dish:hover{color:var(--action);text-decoration:underline}
