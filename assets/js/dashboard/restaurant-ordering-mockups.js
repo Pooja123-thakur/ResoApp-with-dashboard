@@ -926,7 +926,7 @@
         state.osTab = value;
         state.queueFilter = 'all';
         state.osPages = {};
-        state.osNoSelection = false;
+        state.osNoSelection = true;
         state.osDetail = '';
         break;
       case 'os-detail': state.osDetail = value; break;
@@ -1001,7 +1001,6 @@
         const target = scopedOrder(id);
         if (!target || key === 'ready' || (key!=='reject' && !flowActions(target).some(([,candidate])=>candidate===key))) return;
         state.selectedId = id;
-        state.osNoSelection = false;
         if (key === 'reject') { if (target.status==='received') openStaffAction('reject',target); return; }
         transition(target,key);
         break;
@@ -1021,7 +1020,6 @@
           if (stations.every(name=>target.preparedStations.includes(name))) target.kdsPacking = true;
         }
         state.selectedId = id;
-        state.osNoSelection = false;
         break;
       }
       case 'os-prepare-station': {
@@ -1037,7 +1035,6 @@
         const stations = dishes.filter(dish=>target.items[dish.id]).map(window.OwnerOperations.stationFor).filter(name=>name!=='Packing');
         if (stations.every(name=>target.preparedStations.includes(name))) target.kdsPacking = true;
         state.selectedId = id;
-        state.osNoSelection = false;
         break;
       }
       case 'os-move-packing': {
@@ -1051,7 +1048,10 @@
       case 'os-note':
       case 'os-driver':
       case 'os-refund': return openStaffAction(action.slice(3),order);
-      case 'select-order': state.selectedId = value; state.osNoSelection = false; state.osDetail = ''; break;
+      case 'select-order':
+        // The detail panel opens only when an order is clicked; clicking the open order again closes it.
+        if (state.selectedId === value && !state.osNoSelection) { state.osNoSelection = true; break; }
+        state.selectedId = value; state.osNoSelection = false; state.osDetail = ''; break;
       case 'advance': advance(Number(value)); break;
       case 'arrival':
       case 'edit-vehicle': return openModal(action, customerOrder());
@@ -1230,7 +1230,7 @@
     state.osPages = {};
     state.osExpandedLanes = [];
     state.osDetail = '';
-    state.osNoSelection = false;
+    state.osNoSelection = true;
     state.osMethod = 'all';
     state.osSource = 'all';
     state.osDriver = 'all';
@@ -1243,6 +1243,7 @@
     const selected = state.orders.find(item => item.id === order && (state.dashboardBranch === 'all' || item.branchId === state.dashboardBranch));
     if (selected) {
       state.selectedId = selected.id;
+      state.osNoSelection = false; // opened from a link to this order, so show it
       if (!embedded) state.dashboardMode = 'orders';
       if (embedded && state.dashboardMode==='orders' && !active(selected)) state.osTab = selected.status==='cancelled'?'cancelled':'completed';
       state.queueFilter = 'all';

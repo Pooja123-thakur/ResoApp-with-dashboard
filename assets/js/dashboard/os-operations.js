@@ -86,7 +86,8 @@
     // On one station's screen the detail panel opens a ticket from that lane, not an order the cook cannot see.
     const lane = mode==='kds' && state.osStation && state.osStation!=='all' ? state.osStation : '';
     const inLane = order => !lane || (lane==='Packing' ? order.kdsPacking : !order.kdsPacking && itemLines(order).some(dish=>stationFor(dish)===lane));
-    const current = state.osNoSelection ? null : visible.find(item=>item.id===state.selectedId&&inLane(item)) || visible.find(inLane) || visible.find(item=>item.id===state.selectedId) || visible[0];
+    // No order is picked for the staff member: the detail panel shows only the order they click.
+    const current = state.osNoSelection ? null : visible.find(item=>item.id===state.selectedId&&inLane(item)) || visible.find(item=>item.id===state.selectedId) || null;
     state.selectedId = current?.id || '';
     const fieldSelect = (caption,key,options,value) => select(caption,key,options,value,`data-change="${key}"`);
     const tabButtons = (items,selected,action) => `<div class="os-tabs" aria-label="View filters">${items.map(([id,name])=>`<button type="button" data-action="${action}" data-value="${e(id)}" aria-pressed="${id===selected}">${e(name)}</button>`).join('')}</div>`;
@@ -103,9 +104,13 @@
       ${fieldSelect('Channel','osSource',[['all','All channels'],['online','Online'],['sample','Sample shift']],source)}
       ${mode==='delivery'?fieldSelect('Driver','osDriver',[['all','All drivers'],['unassigned','Unassigned'],...driverNames.map(name=>[name,name])],driver)+fieldSelect('Zone','osZone',[['all','All zones'],['local','Local demo zone']],zone):''}
       <span class="os-scope">${icons('pin')}${e(state.branches[state.dashboardBranch]?.name || 'All locations')}</span>${button('Refresh','os-refresh')}`;
+    // Accepted and due now (a scheduled order waits for its time and is not pushed forward).
+    const startNow = order => order.status==='confirmed' && !(order.releaseAt > state.now);
     const rowAction = order => {
       const actions = flowActions(order);
       if (order.status==='received') return `<div class="os-card-actions">${button('Accept','os-order-action','primary',order.id+'|accept')}${button('Reject','os-order-action','',order.id+'|reject')}</div>`;
+      // An accepted order's next step sits on its card, so staff need not open the detail panel to move it on.
+      if (startNow(order)) { const step = actions.find(([,key])=>key==='prepare'); if (step) return `<div class="os-card-actions">${button(step[0],'os-order-action','primary',order.id+'|prepare')}</div>`; }
       if (out(order)) return orderLink('Track delivery',order.id);
       if (packed(order) && actions.length) return `<div class="os-card-actions">${button(actions[0][0],'os-order-action','os-success',order.id+'|'+actions[0][1])}</div>`;
       return prepping(order) ? `<progress value="${Math.min(age(order),20)}" max="20" aria-label="Minutes preparing"></progress>` : '';
@@ -116,7 +121,8 @@
       const columns = [['new','Awaiting Acceptance','clock','gold'],['kitchen','In Preparation','chef','blue'],['handoff','Ready for Handoff','box','green'],['out','Out for Delivery','truck','purple']];
       if (['completed','cancelled','scheduled'].includes(tab[0])) return table(visible,'orders');
       return `<div class="os-board">${columns.map(([key,label,glyph,tone])=>{
-        const items = visible.filter(order=>stage(order)===key);
+        // Orders waiting for a staff step (an accepted order not yet started) come first, so they are never under "+ more".
+        const items = visible.filter(order=>stage(order)===key).sort((x,y)=>Number(startNow(y))-Number(startNow(x)));
         const expanded = state.osExpandedLanes?.includes(key);
         const shown = expanded ? items : items.slice(0,3);
         if (!expanded && items.includes(current) && !shown.includes(current)) shown[shown.length-1] = current;
