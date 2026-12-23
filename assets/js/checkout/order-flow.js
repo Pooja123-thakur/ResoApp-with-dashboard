@@ -230,12 +230,53 @@
     truck: 'M2 5h12v12H2zm12 5h4l4 4v3h-8M8 18a2 2 0 1 1-4 0m14 0a2 2 0 1 1-4 0', pin: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
     clock: 'M12 7v5l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0', lock: 'M6 11h12v10H6zm3 0V7a3 3 0 0 1 6 0v4', card: 'M3 5h18v14H3zm0 5h18M7 15h4',
     phone: 'M7 2h10v20H7zm4 17h2', check: 'm5 12 5 5 9-10', store: 'M3 9h18l-2-5H5zm1 0v11h16V9M9 20v-6h6v6', apple: 'M15 4c-1 1-2 2-2 3 1 0 2-1 2-3zM12 8c-2-1-6 0-6 5 0 4 3 8 5 7 1 0 1-1 2-1s1 1 2 1c2 1 4-3 4-4-2-1-3-3-1-5-1-2-3-2-4-1-1 0-1-2-2-2z',
-    google: 'M20 12h-8v3h5a5 5 0 1 1-1-6l2-2a8 8 0 1 0 2 5z'
+    google: 'M20 12h-8v3h5a5 5 0 1 1-1-6l2-2a8 8 0 1 0 2 5z',
+    star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-5-3.5-5-1.2C7 7 9.5 7 12 7zm0 0c1.5-3 5-3.5 5-1.2C17 7 14.5 7 12 7z',
+    repeat: 'M4 11V9a3 3 0 0 1 3-3h12m-3-3 3 3-3 3M20 13v2a3 3 0 0 1-3 3H5m3 3-3-3 3-3'
   };
   const svg = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
   const slotLabel = value => { const [h, m] = value.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
   const slotTime = (value, day) => { const [h, m] = value.split(':').map(Number); const at = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? new Date(day + 'T00:00') : new Date(); at.setHours(h, m, 0, 0); return at.getTime(); };
   const firstName = name => String(name || 'there').trim().split(/\s+/)[0];
+
+  /* Palace Rewards. A guest signed in on the website (website-guest.js keeps it on this device) has each order counted
+     straight away; anyone else is invited to join or sign in from the thank-you page, which counts the order on My Palace. */
+  const REWARDS = window.Restaurant?.data?.rewards || { name: 'Palace Rewards', spend: 10000, back: 1000 };
+  const short = cents => money(cents).replace(/\.00$/, '');
+  const member = () => { try { const kept = JSON.parse(localStorage.getItem('palace-guest-session') || 'null'); return kept?.firstName ? kept : null; } catch { return null; } };
+  const earns = cost => Math.max(0, (cost.subtotal || 0) - (cost.discount || 0));
+  const myPalace = (tab, extra = '') => 'final-pages.html?view=account' + (tab ? '&tab=' + tab : '') + extra;
+  function countForMember(order) {
+    const who = member();
+    if (!who) return '';
+    try {
+      const kept = JSON.parse(localStorage.getItem('palace-guest-data') || '{}');
+      if (kept.owner != null && kept.owner !== (who.email || '')) return '';
+      const claims = Array.isArray(kept.claims) ? kept.claims : [];
+      const now = new Date(), day = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+      if (!claims.some(item => item.order === order.id)) claims.push({ order: order.id, amount: earns(order.cost), date: day, method: order.table ? 'Dine-in' : methods[order.method][0] });
+      localStorage.setItem('palace-guest-data', JSON.stringify({ ...kept, owner: who.email || '', claims }));
+      return who.email || who.firstName;
+    } catch { return ''; }
+  }
+  // A ring for how much of the next reward this order covers
+  const ring = share => `<span class="rw-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50"/><circle class="on" cx="60" cy="60" r="50" pathLength="100" style="stroke-dasharray:${(Math.min(1, share) * 100).toFixed(1)} 100"/></svg>${svg('star')}</span>`;
+  function rewardsPanel(order) {
+    const amount = earns(orderCost(order)), who = member(), counted = who && order.rewardsFor && order.rewardsFor === (who.email || who.firstName);
+    if (counted) return `<section class="panel rw-pitch is-member" aria-labelledby="rwTitle">${ring(amount / REWARDS.spend)}
+        <div class="stack"><p class="kicker">${esc(REWARDS.name)}</p><h2 id="rwTitle">+${money(amount)} added to your rewards</h2>
+          <p>Nice one, ${esc(who.firstName)}. Order ${esc(order.id)} now counts toward your next ${short(REWARDS.back)} off. See your progress, gift cards and past orders on your dashboard.</p>
+          <div class="row"><a class="btn brass" href="${myPalace('rewards')}">${svg('star')} Track my rewards</a><a class="btn" href="${myPalace('')}">Open My Palace</a></div></div></section>`;
+    const claim = '&claim=' + encodeURIComponent(order.id);
+    return `<section class="panel rw-pitch" aria-labelledby="rwTitle">${ring(amount / REWARDS.spend)}
+      <div class="stack"><p class="kicker">${esc(REWARDS.name)} · free to join</p>
+        <h2 id="rwTitle">This order can earn you <em>${money(amount)}</em> toward ${short(REWARDS.back)} off</h2>
+        <p>${who ? `Signed in as ${esc(who.firstName)}? Claim order ${esc(order.id)} on your dashboard and it counts.` : `Create a free account or sign in, and we’ll count order ${esc(order.id)} for you. Every ${short(REWARDS.spend)} you spend brings ${short(REWARDS.back)} back.`}</p>
+        <ul class="rw-perks"><li>${svg('star')}<span><b>Track your rewards</b> on your own dashboard</span></li><li>${svg('repeat')}<span><b>Reorder this meal</b> in one tap next time</span></li><li>${svg('gift')}<span><b>Gift cards &amp; saved addresses</b> in one place</span></li></ul>
+        <div class="row">${who ? `<a class="btn brass" href="${myPalace('rewards', claim)}">${svg('star')} Claim my rewards</a>`
+          : `<a class="btn brass" href="${myPalace('rewards', claim + '&signin=join')}">${svg('star')} Join free &amp; claim ${money(amount)}</a><a class="btn" href="${myPalace('rewards', claim + '&signin=in')}">I have an account</a>`}</div>
+        <p class="muted small">Takes under a minute. Only food counts toward rewards, not tax, fees or tip.</p></div></section>`;
+  }
 
   /* Website mode: the bag is the customer's own website bag (window.Restaurant), so menu and checkout never disagree.
      Sample mode keeps the fixed demo dishes for walkthroughs that start on this page. */
@@ -314,6 +355,7 @@
         ${lines.length ? `<ul class="items sum-items">${lines.map(item => itemRow(item)).join('')}</ul>` : '<p class="muted">Your bag is empty.</p>'}
         ${totals(cost, withTip)}
         ${!withTip ? '<p class="muted small">You can add a tip on the payment step.</p>' : ''}
+        ${!order && lines.length ? `<p class="rw-earn">${svg('star')}<span>This order earns <b>${money(earns(cost))}</b> toward ${esc(REWARDS.name)}.${member() ? ` Counted for you, ${esc(member().firstName)}.` : ' Join free after checkout to claim it.'}</span></p>` : ''}
         ${footer}
       </div>
     </aside>`;
@@ -425,6 +467,7 @@
     return `${pageHead('Your details', 'Who is this order for?', 'We only use these details for this order. No account needed.')}
       ${checkoutSteps()}
       <div class="layout"><form class="stack" id="checkoutForm">
+        ${member() ? `<p class="notice rw-note">${svg('star')} <span>Signed in as <strong>${esc(member().firstName)}</strong>. This order counts toward your ${esc(REWARDS.name)}. <a href="${myPalace('')}">My Palace</a></span></p>` : ''}
         <section class="panel stack">
           <h2 class="sec">Contact info</h2>
           <div class="cols">
@@ -522,6 +565,8 @@
           <div class="paymethods" role="radiogroup" aria-label="Payment method">${Object.entries(payMethods).filter(([id]) => id !== 'counter' || counterOk).map(([id, [label]]) =>
             `<button type="button" role="radio" class="paym" data-paym="${id}" aria-checked="${method === id}">${svg({ card: 'card', apple: 'apple', google: 'google', counter: 'store' }[id])}<span>${id === 'counter' && state.table ? 'Pay your server' : label}</span></button>`).join('')}</div>
           ${method === 'card' ? `<div class="card-form">
+            <div class="card-visual" aria-hidden="true"><span class="cv-top"><span class="cv-chip"></span><span class="cv-brand">VISA</span></span>
+              <span class="cv-num">4242 4242 4242 4242</span><span class="cv-foot"><span><small>Card holder</small>${esc(state.guest.name || 'Your name')}</span><span><small>Expires</small>08/28</span></span></div>
             <div class="cols"><label class="field">Name on card<input value="${esc(state.guest.name)}" readonly autocomplete="off"></label><label class="field">Card number<input value="4242 4242 4242 4242" readonly autocomplete="off"></label></div>
             <div class="cols3"><label class="field">Expiry<input value="08 / 28" readonly autocomplete="off"></label><label class="field">Security code<input value="•••" readonly autocomplete="off"></label><label class="field">ZIP code<input value="11419" readonly autocomplete="off"></label></div>
             <p class="muted small">A sample card is filled in. No real card is charged in this preview.</p></div>`
@@ -561,6 +606,7 @@
           <div class="row"><button type="button" class="btn brass" data-track-open="${esc(order.id)}">Track my order</button><button type="button" class="btn" data-print>Print receipt</button><button type="button" class="btn" data-new-order>Start a new order</button></div>
           <p class="muted small demo-link">Demo: <a href="owner-dashboard.html?role=manager&amp;panel=orders&amp;order=${esc(queueId(order))}#owner-orders">see this order arrive in the restaurant’s live orders</a></p>
         </section>
+        ${rewardsPanel(order)}
         <section class="panel stack">
           <h2 class="sec">${svg(method === 'delivery' ? 'truck' : method === 'curbside' ? 'car' : 'store')} ${order.table ? 'Dine-in' : method === 'delivery' ? 'Delivering to' : 'Pick up at'}</h2>
           ${order.table ? `<p class="notice">We’ll bring it to <strong>Table ${order.table}</strong>. Want something else? <a href="${menuHref}">Order more from the menu</a>.</p>`
@@ -822,6 +868,7 @@
       courier: '',
       spot: ''
     };
+    created.rewardsFor = countForMember(created);
     state.orders = [created, ...orders().filter(item => item.id !== created.id)];
     sendToRestaurant(created);
     if (webMode()) {
