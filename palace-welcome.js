@@ -32,7 +32,7 @@
       ? `mailto:${branch.email}?subject=${encodeURIComponent('Join ' + rewards.name)}&body=${encodeURIComponent('Hello,\n\nI’d like to join ' + rewards.name + '.\n\nName: \nPhone: ')}`
       : '';
     const link = (name, label, text, url) => url ? `<li><a href="${escape(url)}" data-rpx-pass>${icon(name)}<span><b>${escape(label)}</b><small>${escape(text)}</small></span>${icon('arrow')}</a></li>` : '';
-    const pages = document.documentElement.classList.contains('final') ? 'final-pages.html' : 'new3-pages.html';
+    const pages = 'final-pages.html';
     dialog.innerHTML = `<form method="dialog" class="welcome-close"><button type="submit" aria-label="Close Join the Palace" autofocus>${icon('x')}</button></form>
       <header class="welcome-panel-head">
         <img src="resimages/rip/logo.webp" width="1400" height="1008" alt="Royal India Palace">

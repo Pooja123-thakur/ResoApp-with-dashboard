@@ -124,7 +124,8 @@
     const week = panel('Opening Hours · '+info.name,`<div class="os-table-wrap"><table class="os-table adm-hours"><thead><tr><th scope="col">Day</th><th scope="col">Opens</th><th scope="col">Closes</th><th scope="col">Status</th></tr></thead><tbody>${hours.week.map(item=>`<tr${item.day===today?' class="selected"':''}><th scope="row">${esc(item.day)}${item.day===today?' '+pill('Today','purple'):''}</th><td>${item.closed?'—':esc(time12(item.open))}</td><td>${item.closed?'—':esc(time12(item.close))}</td><td>${pill(item.closed?'Closed':'Open',item.closed?'red':'green')}</td></tr>`).join('')}</tbody></table></div>`,action('hours-edit','Edit Hours','os-primary'));
     const special = panel('Holiday & Special Hours',table(['Date','Occasion','Hours',''],hours.special.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(item=>({id:item.id,cells:[esc(fmtDate(item.date)),esc(item.label),item.closed?pill('Closed','red'):esc(time12(item.open)+' – '+time12(item.close)),action('special-remove','Remove','',{'data-value':item.id,'aria-label':'Remove '+item.label})]})),{paginate:false}),action('special-new','+ Add Special Hours'));
     const service = panel('Ordering Rules · '+info.name,list([['Kitchen prep time',hours.service.prep+' minutes','clock'],['Delivery distance','Up to '+hours.service.radius+' miles','truck'],['Delivery fee',amount(hours.service.fee),'coin'],
-      ['Minimum online order',amount(hours.service.minimum),'bag'],['Minimum for curbside',amount(hours.service.curbsideMinimum),'car'],['Tables',info.tables+' tables','table']]),action('service-edit','Edit Rules'));
+      ['Minimum online order',amount(hours.service.minimum),'bag'],['Minimum for curbside',amount(hours.service.curbsideMinimum),'car'],['Tables',info.tables+' tables','table'],
+      ['Time zone',(TZ.find(([id])=>id===(hours.service.tz||'America/New_York'))||TZ[0])[1],'clock'],['Most orders per 15 minutes',(store('business',businessSeed).ordering?.throttle||20)+' (then later times are offered)','monitor']]),action('service-edit','Edit Rules'));
     return page('Locations & Hours','Manage each restaurant’s address, opening hours and ordering rules.','building',
       action('hours-edit','Edit Hours','os-primary')+action('special-new','Add Holiday Hours')+link(locationUrl('settings'),'Business Settings'),
       metrics([['Locations',Object.keys(locationInfo).length,'building','purple'],['Open right now',Object.keys(locationInfo).length,'clock','green'],[row?.closed?'Closed today':'Open today until',row?.closed?'—':time12(row?.close),'calendar','blue'],
@@ -140,7 +141,8 @@
     if(cmd==='special-new') modal('Add Holiday or Special Hours',form('special',field('label','Occasion','','text',{required:true,maxlength:60,placeholder:'e.g. Thanksgiving'})+field('date','Date',S.day(14),'date',{required:true})+field('open','Opens','12:00','time')+field('close','Closes','21:00','time')+checkbox('closed','Closed all day',false),submit('Save Special Hours')));
     if(cmd==='special-remove'){hours.special=hours.special.filter(item=>item.id!==value);save('Special hours removed.');}
     if(cmd==='service-edit') modal('Ordering Rules · '+env().branchName(),form('service',field('prep','Kitchen prep time (minutes)',hours.service.prep,'number',{required:true,min:5,max:120})+field('radius','Delivery distance (miles)',hours.service.radius,'number',{required:true,min:1,max:25})+
-      field('fee','Delivery fee ($)',hours.service.fee,'number',{required:true,min:0,max:50,step:'.01'})+field('minimum','Minimum online order ($)',hours.service.minimum,'number',{required:true,min:0,max:500})+field('curbsideMinimum','Minimum for curbside ($)',hours.service.curbsideMinimum,'number',{required:true,min:0,max:500}),submit('Save Rules')));
+      field('fee','Delivery fee ($)',hours.service.fee,'number',{required:true,min:0,max:50,step:'.01'})+field('minimum','Minimum online order ($)',hours.service.minimum,'number',{required:true,min:0,max:500})+field('curbsideMinimum','Minimum for curbside ($)',hours.service.curbsideMinimum,'number',{required:true,min:0,max:500})+
+      field('tz','Time zone (order times, hours and reports)',hours.service.tz||'America/New_York',TZ),submit('Save Rules')));
   },submit(name,data){
     const hours = store('hours',hoursSeed), values = Object.fromEntries(data);
     if(name==='hours'){
@@ -149,9 +151,12 @@
       if(!today.closed) Object.assign(env().state(),{hoursOpen:today.open,hoursClose:today.close});
     }
     if(name==='special') hours.special.push({id:uid('SH'),date:values.date,label:values.label,open:values.open,close:values.close,closed:data.has('closed')});
-    if(name==='service') hours.service = Object.fromEntries(Object.entries(values).map(([key,value])=>[key,Number(value)]));
+    if(name==='service') hours.service = Object.fromEntries(Object.entries(values).map(([key,value])=>[key,key==='tz'?value:Number(value)]));
     close();save('Location hours saved.');
   }});
+
+  // Each branch keeps its own time zone, so hours, order times and reports are read in local time (blueprint 8.2).
+  const TZ = [['America/New_York','Eastern Time (New York)'],['America/Chicago','Central Time (Chicago)'],['America/Denver','Mountain Time (Denver)'],['America/Los_Angeles','Pacific Time (Los Angeles)'],['America/Phoenix','Arizona (no daylight saving)'],['Pacific/Honolulu','Hawaii Time']];
 
   /* ---------------------------------------------------------------- Team */
   const access = {
@@ -373,6 +378,11 @@
       field('tips','Tip choices shown to guests (%)',d.payments.tips,'text',{maxlength:20})+field('defaultTip','Pre-selected tip (%)',d.payments.defaultTip,'number',{min:0,max:30})+
       `<fieldset class="suite-span adm-fieldset"><legend>Accepted payment methods</legend>${['Card','Apple Pay','Google Pay','Gift card','Cash at pickup'].map(name=>checkbox('methods',name,d.payments.methods.includes(name),name)).join('')}</fieldset>`+
       field('payout','Payout schedule',d.payments.payout,['Daily','Weekly (Mondays)']),submit('Save Changes')))+
+      panel('How You Get Paid',`<div class="adm-paymodel" role="radiogroup" aria-label="Payment account">${[
+        ['own','Your own Stripe account','You hold the merchant account. Payouts go straight from Stripe to your bank. Connected.','green'],
+        ['managed','Restaurant OS Payments','We set up the account for you (identity and bank check, about 2 days). Same card fees, one monthly statement.','purple']
+      ].map(([id,name,copy,tone])=>`<button type="button" role="radio" class="adm-paychoice" aria-checked="${(d.payments.model||'own')===id}" data-suite-action="pay-model" data-value="${id}"><span><strong>${esc(name)}</strong>${(d.payments.model||'own')===id?pill('In use',tone):''}</span><small>${esc(copy)}</small></button>`).join('')}</div>
+        ${(d.payments.model||'own')==='managed'?`<p class="adm-note">${icon('warning')} <span><strong>Identity check pending.</strong> Upload the owner’s ID and a bank letter to switch. Your Stripe account keeps working until then.</span></p>`:''}`)+
       panel('Where Your Money Goes',list([['Payout account','Business checking •••• 6789','building'],['Next payout','Tomorrow morning','calendar'],['Card processing','2.9% + 30¢ per online order','card']]),link(locationUrl('finance','settlements'),'View Payouts'));
     const notifyEvents = Object.keys(d.notify);
     const notify = panel('Who Gets Alerted, and How',`<form data-suite-form="notify" class="suite-form"><div class="os-table-wrap"><table class="os-table adm-matrix"><thead><tr><th scope="col">When this happens</th>${['App','SMS','Email'].map(ch=>`<th scope="col">${ch}</th>`).join('')}</tr></thead><tbody>${notifyEvents.map((name,i)=>`<tr><th scope="row">${esc(name)}</th>${['App','SMS','Email'].map(ch=>`<td><label class="os-check"><input type="checkbox" name="n${i}" value="${ch}"${d.notify[name].includes(ch)?' checked':''}><span class="os-sr">${esc(name)} by ${ch}</span></label></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="suite-actions">${submit('Save Alerts')}</div></form>`)+
@@ -388,8 +398,9 @@
       tabs([['general','Business Details','building'],['ordering','Online Ordering','bag'],['payments','Payments & Taxes','card'],['notifications','Alerts','bell'],['receipts','Receipts','box']],group)+
       (views[group]||views.general));
   }
-  S.register('settings',{title:'Business Settings',render:settings,act(cmd){
+  S.register('settings',{title:'Business Settings',render:settings,act(cmd,value){
     if(cmd==='pause-all') document.querySelector('#acceptingBtn')?.click();
+    if(cmd==='pay-model'){const d=store('business',businessSeed);d.payments.model=value;save(value==='managed'?'Restaurant OS Payments chosen. Finish the identity check to switch.':'Payments stay on your own Stripe account.');}
   },change(target){
     if(!target.matches('[data-accepting]')) return;
     const key = target.dataset.accepting;
@@ -451,7 +462,8 @@
     const d = store('account',accountSeed);
     const plan = panel('Your Plan',`<div class="adm-plan"><div>${pill('Current plan','purple')}<h3>Growth</h3><p><b>${amount(249)}</b> per month · renews ${esc(fmtDate('2027-01-15'))}</p></div>${action('plan-change','Change Plan')}</div>`+
       chips(['Online ordering','Website & app','Reservations','Loyalty & gift cards','Marketing','Up to 3 locations'],'green')+
-      `<div class="adm-meters">${meter('Locations',2,3)}${meter('Staff logins',14,25)}${meter('Text messages this month',1820,2500)}${meter('Marketing emails this month',6400,10000)}</div>`);
+      `<div class="adm-meters">${meter('Locations',2,3)}${meter('Staff logins',14,25)}${meter('Text messages this month',1820,2500)}${meter('Marketing emails this month',6400,10000)}${meter('AI assistant actions this month',3420,10000)}</div>`+
+      `<p class="adm-note good">${icon('spark')} <span><strong>0% commission on your direct orders.</strong> You pay the plan and card processing only. Website, app and QR orders are commission-free.</span></p>`);
     const billing = panel('Billing History',table(['Invoice','Date','Amount','Status',''],d.invoices.map(row=>({id:row.id,cells:[esc(row.id),esc(fmtDate(row.date)),amount(row.amount),pill(row.status,'green'),action('invoice','View','',{'data-value':row.id})]})),{limit:6}),action('export','Download All'));
     const card = panel('Payment Method',`<div class="adm-paycard"><span class="adm-logo" style="background:#1a1f71" aria-hidden="true">V</span><div><strong>Visa ending in 4242</strong><small>Expires 08/2028 · Billing email ravi.malhotra@royalindiapalace.example</small></div>${action('card-update','Update')}</div>`);
     const security = panel('Login & Security',`<ul class="adm-toggles"><li>${icon('gear')}<span><strong>Two-step sign-in</strong><small>A code is texted to you when you sign in on a new device</small></span>${toggle('two-step','1',d.twoStep,'Two-step sign-in')}</li>

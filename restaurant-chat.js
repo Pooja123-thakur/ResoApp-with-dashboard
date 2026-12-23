@@ -69,7 +69,7 @@ window.RestaurantChat = (() => {
   const PARTS = [
     ['#signature', 'dish', viewedDish], ['#rooms-bar', 'drinks'], ['#rooms-dining', 'menu'], ['#rooms-counter', 'tandoor'], ['#experiences', 'halls'], ['#rooms-catering', 'catering'],
     ['#rooms-reserve', 'reserve'], ['#gallery', 'menu'], ['.sx-meals', () => chosenMeal()?.type === 'combo' ? 'combos' : 'tables', chosenMeal], ['.sx-tables', 'tables', viewedFeast], ['.sx-combos', 'combos', viewedCombo],
-    ['#upcoming', () => ({ offersEventsTab: 'calendar', offersGiftCardsTab: 'gift-cards' })[tabOf('#upcoming')] || 'offers'], ['.sx-rewards', 'rewards'], ['#plan-events', 'planning'],
+    ['#upcoming', 'calendar'], ['.sx-rewards', 'rewards'], ['#plan-events', 'planning'],
     ['#palace-gallery', () => ({ photosHallsTab: 'halls', photosDiningTab: 'reserve' })[tabOf('#palace-gallery')] || 'menu'], ['#reviews', 'reviews'], ['#contact', 'visit']
   ];
   // Inside the full-screen menu: the dish whose details are open, or else the menu on show.

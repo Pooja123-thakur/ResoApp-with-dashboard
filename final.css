@@ -592,38 +592,24 @@ body.n3-legacy .chamber .btn:hover{border-color:var(--action-bg);background:var(
 body.n3-legacy .exp-bar{display:none}
 @media(min-width:701px){.n3 #rooms-reserve .btn{grid-row:6}}
 
-/* ---------- Cuisines ---------- */
-.exp-cuisines{
-  margin-top:clamp(30px,5vw,76px);
-  scroll-margin-top:calc(var(--hdr-h,120px) + 12px);
-}
-.exp-cuisines-head{
-  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;
-  margin-bottom:clamp(14px,2vw,24px);
-}
-.exp-cuisines-head h3{margin:0;font:400 clamp(30px,3.4vw,50px)/1.1 var(--f-d)}
-.exp-cuisine-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,1.6vw,24px)}
-.exp-cuisine{
-  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
-  padding:clamp(16px,2.2vw,32px);border:1px solid var(--surface-rule);
-  border-radius:var(--radius);background:var(--bg-3);color:var(--text);
-}
-.exp-cuisine h4{margin:0;font:400 clamp(24px,2.2vw,34px)/1.12 var(--f-d)}
-.exp-cuisine p{margin:0;color:var(--text-muted)}
-.exp-cuisine ul{margin:0;padding-inline-start:1.15em;color:var(--text)}
-.exp-cuisine a{margin-top:auto;padding-top:8px}
-@media(max-width:700px){
-  .exp-cuisine-grid{grid-template-columns:minmax(0,1fr)}
-}
-
 /* ---------- From the kitchens ---------- */
-.n3 .gal{padding-top:calc(var(--section-space) * .7);background:var(--bg)}
+.n3 .gal{padding-block:calc(var(--section-space) * .6);background:var(--bg)}
+/* The cuisines along the top: picking one serves its dish on the set table (palace.js) */
+.gal-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin-top:clamp(16px,2vw,24px)}
+.gal-cuisines{display:flex;flex-wrap:wrap;gap:8px}
+.gal-cuisines button{min-height:42px;padding:0 18px;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);border-radius:999px;background:var(--bg-3);color:var(--text);
+  font:600 15px/1 var(--f-b);cursor:pointer;transition:background-color .25s,color .25s,border-color .25s}
+.gal-cuisines button:hover{border-color:var(--wine);color:var(--wine)}
+.gal-cuisines button[aria-pressed="true"]{background:var(--wine-2);border-color:var(--wine-2);color:#fff8ec}
+.gal-cuisines button:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+.gal-go [hidden]{display:none}
+.n3 .gal-table{width:min(100%,calc(100svh - var(--hdr-h,120px) - var(--bar,0px) - 24px),500px)}
 .n3 .gal-head::after{content:none}
 .n3 .gal-head .gal-sub{grid-area:1/2/3/3;align-self:end}
 .n3 .gal-head :is(.eyebrow,.display){grid-column:1}
-.n3 .gal-stage{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.04fr);gap:clamp(18px,2.4vw,40px);margin-top:clamp(18px,2.2vw,32px)}
-.n3 .gal-tile{padding:8px 0}
-.n3 .gal-name{font-size:clamp(21px,1.75vw,28px);line-height:1.2}
+.n3 .gal-stage{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1.04fr);gap:clamp(18px,2.4vw,40px);margin-top:clamp(10px,1.4vw,20px)}
+.n3 .gal-tile{padding:5px 0}
+.n3 .gal-name{font-size:clamp(19px,1.5vw,24px);line-height:1.2}
 .n3 .gal-cuis{font-size:15px}
 .n3 .gal-tile::after{background:var(--mark)}
 .n3 .gal-tile.is-on{translate:none}
@@ -706,6 +692,9 @@ body.n3 .sx-gold-band .sx-solid:hover{background:var(--action-hover);border-colo
   .n3 :is(.exp-head,.gal-head){grid-template-columns:minmax(0,1fr);row-gap:4px}
   .n3 .gal-head .gal-sub{grid-area:auto}
   .n3 .gal-stage{grid-template-columns:minmax(0,1fr)}
+  .gal-cuisines{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(var(--content-gutter,18px) * -1);padding:2px var(--content-gutter,18px);scrollbar-width:none;width:calc(100% + var(--content-gutter,18px) * 2)}
+  .gal-cuisines::-webkit-scrollbar{display:none}
+  .gal-cuisines button{flex:none;min-height:40px;padding:0 15px;font-size:14.5px}
   .n3 .offer-grid{grid-auto-columns:min(320px,78%)}
   .n3 .sx-gift-feature{grid-template-columns:minmax(0,1fr)}
 }
@@ -1010,3 +999,7 @@ body.n3 .restaurant-connect{color:var(--brand-ink)}
   body.n3 .ask3-say label{font-size:16.5px;line-height:1.2}
   body.n3 .ask3-a::after{content:"✨";position:absolute;margin-left:3px} /* never a line of its own */
 }
+
+/* Booking rules on the reservation form */
+.rv3-policy{margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--surface-radius,10px);font-size:14.5px;line-height:1.45}
+.rv3-policy ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}

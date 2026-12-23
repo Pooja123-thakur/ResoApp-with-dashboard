@@ -16,7 +16,7 @@
     } catch { return '#'; }
   };
   const route = view => 'restaurant.html?view=' + view + (R.preview ? '&preview=1' : '');
-  const homeFile = typeof window.new3 !== 'undefined' ? 'new3.html' : 'index.html';
+  const homeFile = 'index.html';
   const home = homeFile + (R.preview ? '?preview=1' : '');
   const link = (label, url, primary = false) => url ? `<a class="rp-btn${primary ? ' rp-primary' : ''}" href="${href(url)}">${e(label)}</a>` : '';
   const image = (url, alt = '', css = '') => url ? `<img class="${css}" src="${href(url)}" alt="${e(alt)}" loading="lazy">` : '';

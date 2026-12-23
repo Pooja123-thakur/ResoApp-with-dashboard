@@ -47,7 +47,7 @@
             <li>${icon('arrow')}<span><strong>Button on the website</strong><small>${esc(item.cta[0])}</small></span></li>
           </ul>
           <div class="fp-actions">${action('campaign', 'Draft the campaign with AI', 'os-primary', { 'data-value': item.id })}
-            ${link(F.followsFestivals() ? 'index.html?look=' + encodeURIComponent(item.look) + '#festivals' : 'index.html#festivals', 'Preview the website')}</div></section>
+            ${link(F.followsFestivals() ? 'index.html?look=' + encodeURIComponent(item.look) + '#upcoming' : 'index.html#upcoming', 'Preview the website')}</div></section>
       </div>
     </article>`;
   }

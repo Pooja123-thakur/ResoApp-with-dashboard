@@ -77,7 +77,7 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
   const signatures = `<a href="${servicePage ? home : ''}#signature" id="signatureNav" data-rpx-pass>${navLabel('signatures', 'Signatures')}</a>`;
   const catering = `<a href="restaurant.html?view=catering"${at('catering')}>${navLabel('catering', 'Catering')}</a>`;
   const floatingReserve = one && document.body.classList.contains('n3');
-  const reservationPage = document.documentElement.classList.contains('final') ? 'final-pages.html' : 'new3-pages.html';
+  const reservationPage = 'final-pages.html';
   const reservationUrl = floatingReserve ? reservationPage + '?view=reservations' + (window.Restaurant.preview ? '&amp;preview=1' : '') : 'restaurant.html?view=reservations';
   const reserve = `<a class="${floatingReserve ? 'table-card' : 'hdr-reserve'}" href="${reservationUrl}"${at('reservations')}${floatingReserve ? ' data-rpx-pass' : ''}>${icon('reservations')}<span>Reserve a table</span></a>`;
   const offersLink = `<a href="restaurant.html?view=offers" class="hdr-offers"${at('offers')}${servicePage ? '' : ' data-home-offers'}>${navLabel('offers', 'Offers')}</a>`;

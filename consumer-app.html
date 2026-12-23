@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guest app prototype · Restaurant OS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23fbf6eb'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23703246' font-family='serif'%3ER%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Prototype of the shared Restaurant OS guest app: discover restaurants, order, track and keep rewards in one place.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14263a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#14263a;--teal:#1f7064;--teal-2:#e4f2ef;--muted:#5a6878;--line:#dfe5ea;--bg:#f4f6f8;--card:#fff;--gold:#b8862b;--red:#a4132a}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font:16px/1.45 "Mukta",system-ui,sans-serif;color:var(--ink);background:linear-gradient(160deg,#dfe8ee,#eef2f5 60%);display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:40px;padding:32px}
+  .about{max-width:360px;justify-self:end}
+  .about h1{font-size:30px;line-height:1.15;margin:0 0 10px}
+  .about p{color:var(--muted);margin:0 0 10px}
+  .about ul{padding-left:18px;color:var(--muted);margin:0}
+  .about a{color:var(--teal);font-weight:600}
+  .notes{max-width:320px;font-size:14px;color:var(--muted)}
+  .notes strong{color:var(--ink)}
+  .phone{width:390px;height:800px;border-radius:46px;background:#0d1620;padding:12px;box-shadow:0 30px 60px #14263a33}
+  .screen{position:relative;width:100%;height:100%;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+  .status{display:flex;justify-content:space-between;padding:12px 26px 4px;font-size:13px;font-weight:700}
+  .view{flex:1;overflow:auto;padding:6px 16px 90px}
+  .tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(12px + env(safe-area-inset-bottom))}
+  .tabs button{display:grid;justify-items:center;gap:2px;border:0;background:none;font:600 11.5px/1.1 "Mukta",system-ui,sans-serif;color:var(--muted);padding:6px 0;cursor:pointer}
+  .tabs button[aria-current="page"]{color:var(--teal)}
+  .tabs svg,.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  h2{font-size:24px;margin:8px 0 4px}
+  h3{font-size:17px;margin:18px 0 8px}
+  .sub{color:var(--muted);margin:0 0 12px;font-size:14px}
+  .search{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+  .search input{border:0;outline:0;flex:1;font:inherit;background:none}
+  .chips{display:flex;gap:8px;overflow:auto;padding:10px 0 2px;scrollbar-width:none}
+  .chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:600 13.5px/1 "Mukta",system-ui,sans-serif;cursor:pointer;color:var(--ink)}
+  .chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .card{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--card);padding:0;margin:0 0 12px;overflow:hidden;cursor:pointer;font:inherit;color:inherit}
+  .card .hero{height:120px;background-size:cover;background-position:center;position:relative}
+  .card .hero span{position:absolute;left:10px;top:10px;background:#fff;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700}
+  .card .body{padding:10px 12px 12px}
+  .card .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .card small{color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--teal-2);color:#145249;margin-right:4px}
+  .tag.sample{background:#eef0f3;color:#454766}
+  .back{border:0;background:none;color:var(--teal);font:700 15px/1 "Mukta",system-ui,sans-serif;padding:8px 0;cursor:pointer}
+  .dish{display:grid;grid-template-columns:1fr 72px;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .dish img{width:72px;height:72px;border-radius:12px;object-fit:cover;background:#e5e9ee}
+  .dish p{margin:2px 0;font-size:13.5px;color:var(--muted)}
+  .dish button,.btn{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:999px;padding:5px 12px;font:700 13.5px/1 "Mukta",system-ui,sans-serif;cursor:pointer;margin-top:6px}
+  .btn.solid{background:var(--teal);color:#fff;width:100%;padding:12px;font-size:15.5px;border-radius:12px}
+  .bagbar{position:absolute;left:12px;right:12px;bottom:78px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}
+  .list{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2px 12px}
+  .list > div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .list > div:last-child{border-bottom:0}
+  .list small{display:block;color:var(--muted)}
+  .wallet{border-radius:18px;padding:16px;color:#fff;margin-bottom:12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .wallet strong{font-size:18px}.wallet b{font-size:28px;display:block}
+  .wallet small{opacity:.85}
+  .qr{background:#fff;border-radius:10px;padding:6px}
+  .switch{width:42px;height:24px;border-radius:999px;border:0;background:#c3cbd3;position:relative;cursor:pointer;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+  .switch[aria-checked="true"]{background:var(--teal)}.switch[aria-checked="true"]::after{left:21px}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px}
+  .note{font-size:13px;color:var(--muted);margin:8px 0}
+  .toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+  :focus-visible{outline:3px solid #1f706488;outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:1100px){body{grid-template-columns:1fr;justify-items:center;padding:20px 12px}.about,.notes{justify-self:center;max-width:390px}}
+  @media (max-width:480px){body{padding:0;display:block}.about,.notes{display:none}.phone{width:100%;height:100dvh;border-radius:0;padding:0;box-shadow:none}.screen{border-radius:0}}
+</style>
+</head>
+<body>
+<section class="about">
+  <h1>One app for every restaurant on Restaurant OS</h1>
+  <p>Guests find nearby restaurants, order, track and keep all their rewards in one wallet. Each restaurant keeps its own website, prices and guests.</p>
+  <ul><li>0% commission on orders a restaurant gets from its own guests</li><li>Rewards stay with the restaurant that gave them</li><li>Guests choose what each restaurant may send them</li></ul>
+  <p style="margin-top:14px"><a href="index.html">Royal India Palace website</a> · <a href="owner-dashboard.html?page=app">Restaurant’s app settings</a></p>
+</section>
+<div class="phone" role="region" aria-label="Guest app prototype">
+  <div class="screen">
+    <div class="status" aria-hidden="true"><span>9:41</span><span>5G ▮▮▮</span></div>
+    <main class="view" id="view" tabindex="-1"></main>
+    <nav class="tabs" aria-label="App sections" id="tabs"></nav>
+    <p class="sr-only" id="live" role="status"></p>
+  </div>
+</div>
+<aside class="notes"><p><strong>Prototype.</strong> Royal India Palace is real; the other restaurants are samples. Ordering from Royal India Palace continues in its own checkout.</p><p>Native iPhone and Android builds come later. This shows the screens and flow.</p></aside>
+<script>
+(() => {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = n => '$' + n.toFixed(2);
+  const I = {
+    home: 'M3 11 12 4l9 7v9h-6v-6H9v6H3z', search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4-4', bag: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',
+    star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-8 9a8 8 0 0 1 16 0'
+  };
+  const svg = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[id]}"/></svg>`;
+  const places = [
+    { id: 'rip', name: 'Royal India Palace', real: true, cuisine: 'Indian', area: 'South Richmond Hill', miles: 0.8, rating: 4.7, time: '25–35 min', price: '$$', photo: 'resimages/rip/sample-butter-chicken.webp', tags: ['Halal options', 'Vegetarian friendly', 'Catering'],
+      menu: [['Butter Chicken', 'Tandoor chicken in a creamy tomato sauce', 16.95, 'resimages/rip/sample-butter-chicken.webp'], ['Garlic Naan', 'Fresh from the tandoor', 4.25, 'resimages/rip/sample-garlic-naan.webp'], ['Vegetable Samosa (2)', 'Spiced potatoes and peas', 5.50, 'resimages/rip/samosa.webp'], ['Mango Lassi', 'Yogurt and Alphonso mango', 4.95, 'resimages/rip/sample-mango-lassi.webp'], ['Tandoori Chicken', 'Half chicken, lemon and onions', 17.95, 'resimages/rip/tandoori-chicken.webp']] },
+    { id: 's1', name: 'Harbor Noodle House', cuisine: 'Chinese', area: 'Downtown', miles: 2.4, rating: 4.5, time: '20–30 min', price: '$', color: '#355c7d', tags: ['Sample restaurant'], menu: [['Dan Dan Noodles', 'Sample dish', 13.5], ['Pork Dumplings (8)', 'Sample dish', 10]] },
+    { id: 's2', name: 'Casa Verde Taqueria', cuisine: 'Mexican', area: 'Main St', miles: 3.1, rating: 4.6, time: '15–25 min', price: '$', color: '#2f7d4f', tags: ['Sample restaurant'], menu: [['Al Pastor Tacos (3)', 'Sample dish', 12], ['Elote', 'Sample dish', 6]] },
+    { id: 's3', name: 'Saffron & Sage', cuisine: 'Mediterranean', area: 'Uptown', miles: 4.0, rating: 4.4, time: '30–40 min', price: '$$', color: '#9a6b2f', tags: ['Sample restaurant'], menu: [['Chicken Shawarma Plate', 'Sample dish', 16], ['Falafel Wrap', 'Sample dish', 11]] }
+  ];
+  const state = { tab: 'discover', place: null, filter: 'All', query: '', bag: [], toast: '', notify: { orders: true, offers: false, nearby: false }, follow: { rip: true } };
+  const orders = [{ id: 'RH-1842', place: 'rip', when: 'Dec 18', items: [['Butter Chicken', 1, 16.95], ['Garlic Naan', 2, 4.25]], total: 31.33, status: 'Collected' }];
+  const view = document.querySelector('#view'), tabs = document.querySelector('#tabs'), live = document.querySelector('#live');
+  const say = t => { state.toast = t; live.textContent = t; render(); setTimeout(() => { state.toast = ''; render(false); }, 1800); };
+  const hero = p => p.photo ? `background-image:url('${p.photo}')` : `background:linear-gradient(135deg,${p.color},#14263a)`;
+  const placeCard = p => `<button class="card" data-place="${p.id}"><div class="hero" style="${hero(p)}"><span>${esc(p.time)}</span></div><div class="body"><div class="row"><strong>${esc(p.name)}</strong><small>★ ${p.rating}</small></div><small>${esc(p.cuisine)} · ${esc(p.price)} · ${p.miles} mi · ${esc(p.area)}</small><div style="margin-top:6px">${p.tags.map(t => `<span class="tag${t.startsWith('Sample') ? ' sample' : ''}">${esc(t)}</span>`).join('')}</div></div></button>`;
+  const qr = (seed, n = 76) => { let s = [...seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 9); const r = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); let d = ''; for (let y = 0; y < 17; y++) for (let x = 0; x < 17; x++) { const eye = (x < 5 && y < 5) || (x > 11 && y < 5) || (x < 5 && y > 11); if (eye ? (x % 4 === 0 || y % 4 === 0 || (x % 12 > 1 && x % 12 < 3 && y % 12 > 1 && y % 12 < 3)) : r() > .5) d += `M${x} ${y}h1v1h-1z`; } return `<svg class="qr" width="${n}" height="${n}" viewBox="0 0 17 17" role="img" aria-label="Rewards code"><path d="${d}" fill="#14263a"/></svg>`; };
+  const screens = {
+    discover() {
+      const list = places.filter(p => state.filter === 'All' || p.cuisine === state.filter);
+      return `<h2>Hi Jordan</h2><p class="sub">Restaurants near South Richmond Hill</p>
+        <div class="chips" role="group" aria-label="Cuisine">${['All', 'Indian', 'Chinese', 'Mexican', 'Mediterranean'].map(c => `<button data-filter="${c}" aria-pressed="${state.filter === c}">${c}</button>`).join('')}</div>
+        <h3>Your favorites</h3>${placeCard(places[0])}<h3>Nearby</h3>${list.filter(p => p.id !== 'rip' || state.filter !== 'All').map(placeCard).join('') || '<p class="empty">Nothing here yet.</p>'}`;
+    },
+    search() {
+      const q = state.query.toLowerCase();
+      const dishes = places.flatMap(p => p.menu.map(m => ({ p, m }))).filter(({ p, m }) => q && (m[0].toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || p.cuisine.toLowerCase().includes(q)));
+      return `<h2>Search</h2><label class="search">${svg('search')}<span class="sr-only">Search dishes or restaurants</span><input id="q" type="search" value="${esc(state.query)}" placeholder="Biryani, tacos, vegetarian…" autocomplete="off"></label>
+        <div class="chips">${['Open now', 'Under 30 min', 'Vegetarian', 'Pickup', 'Delivery'].map(c => `<button aria-pressed="false" data-say="Filter: ${c}">${c}</button>`).join('')}</div>
+        ${q ? dishes.length ? `<div class="list">${dishes.map(({ p, m }) => `<div><span><strong>${esc(m[0])}</strong><small>${esc(p.name)} · ${money(m[2])}</small></span><button class="btn" data-place="${p.id}">View</button></div>`).join('')}</div>` : '<p class="empty">No matches. Try another dish.</p>' : '<p class="note">Try “naan”, “tacos” or “Indian”.</p>'}`;
+    },
+    place() {
+      const p = places.find(x => x.id === state.place);
+      const count = state.bag.reduce((n, b) => n + b.qty, 0), total = state.bag.reduce((n, b) => n + b.qty * b.price, 0);
+      return `<button class="back" data-back>‹ Back</button><div class="card" style="cursor:default"><div class="hero" style="${hero(p)};height:150px"></div><div class="body"><div class="row"><h2 style="margin:0">${esc(p.name)}</h2><small>★ ${p.rating}</small></div><small>${esc(p.cuisine)} · ${p.miles} mi · ${esc(p.time)}</small>
+        <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" data-follow="${p.id}" aria-pressed="${Boolean(state.follow[p.id])}">${state.follow[p.id] ? '♥ Following' : '♡ Follow'}</button>${p.real ? '<a class="btn" style="text-decoration:none" href="index.html" target="_blank" rel="noopener">Website</a>' : ''}</div></div></div>
+        ${p.real ? '' : '<p class="note">Sample restaurant. Ordering is turned off in this preview.</p>'}
+        <h3>Menu</h3>${p.menu.map(([name, desc, price, photo]) => `<div class="dish"><div><strong>${esc(name)}</strong><p>${esc(desc)}</p><p><b>${money(price)}</b></p>${p.real ? `<button data-add="${esc(name)}">+ Add</button>` : ''}</div>${photo ? `<img src="${photo}" alt="" loading="lazy">` : '<span></span>'}</div>`).join('')}
+        ${count ? `<a class="bagbar" href="index.html#menu-book" data-checkout><span>${count} item${count > 1 ? 's' : ''} · ${money(total)}</span><span>Continue on the Palace website ›</span></a>` : ''}`;
+    },
+    orders() {
+      return `<h2>Orders</h2><p class="sub">From every restaurant, in one place.</p>${orders.map(o => { const p = places.find(x => x.id === o.place); return `<div class="list" style="margin-bottom:12px"><div><span><strong>${esc(p.name)}</strong><small>${esc(o.id)} · ${esc(o.when)} · ${esc(o.status)}</small></span><b>${money(o.total)}</b></div><div><small>${o.items.map(([n, q]) => `${q}× ${esc(n)}`).join(', ')}</small></div><div><button class="btn" data-reorder="${o.id}">Order again</button><a class="btn" style="text-decoration:none" href="order-flow.html?view=track" target="_blank" rel="noopener">Receipt</a></div></div>`; }).join('')}`;
+    },
+    rewards() {
+      return `<h2>Rewards wallet</h2><p class="sub">Show the code at the counter, or it’s added when you order in the app.</p>
+        <div class="wallet" style="background:linear-gradient(135deg,#5c1026,#14263a)"><div><strong>Royal India Palace</strong><small>Gold member</small><b>5,480 pts</b><small>520 more for a free dessert</small></div>${qr('RIP-4821')}</div>
+        <div class="wallet" style="background:linear-gradient(135deg,#2f7d4f,#14263a)"><div><strong>Casa Verde Taqueria</strong><small>Sample · Member</small><b>340 pts</b><small>Every 10th taco free</small></div>${qr('CV-1190')}</div>
+        <p class="note">Code RIP-4821 · Points from each restaurant stay with that restaurant.</p>`;
+    },
+    profile() {
+      const sw = (k, label, sub) => `<div><span><strong>${label}</strong><small>${sub}</small></span><button class="switch" role="switch" aria-checked="${state.notify[k]}" aria-label="${label}" data-notify="${k}"></button></div>`;
+      return `<h2>Jordan Lee</h2><p class="sub">jordan.lee@example.com</p>
+        <h3>Notifications</h3><div class="list">${sw('orders', 'Order updates', 'When your food is ready or on the way')}${sw('offers', 'Offers from restaurants you follow', 'Each restaurant asks separately')}${sw('nearby', 'New restaurants near me', 'At most once a week')}</div>
+        <h3>Restaurants you follow</h3><div class="list">${places.filter(p => state.follow[p.id]).map(p => `<div><span><strong>${esc(p.name)}</strong><small>Can send you offers</small></span><button class="btn" data-follow="${p.id}">Unfollow</button></div>`).join('') || '<div><small>None yet.</small></div>'}</div>
+        <h3>Privacy</h3><div class="list"><div><span><strong>Download my data</strong><small>Orders, points and choices from every restaurant</small></span><button class="btn" data-say="We’ll email your file within 24 hours.">Request</button></div><div><span><strong>Delete my account</strong><small>Each restaurant is told to remove your details</small></span><button class="btn" style="color:var(--red);border-color:var(--red)" data-say="Delete request sent. We’ll confirm by email.">Delete</button></div></div>
+        <p class="note">Language: English · Saved cards are kept by the payment provider, not the app.</p>`;
+    }
+  };
+  function render(focus = true) {
+    const screen = state.place ? 'place' : state.tab;
+    view.innerHTML = screens[screen]() + (state.toast ? `<div class="toast">${esc(state.toast)}</div>` : '');
+    tabs.innerHTML = [['discover', 'Discover', 'home'], ['search', 'Search', 'search'], ['orders', 'Orders', 'bag'], ['rewards', 'Rewards', 'star'], ['profile', 'Profile', 'user']].map(([id, name, ic]) => `<button data-tab="${id}"${state.tab === id && !state.place ? ' aria-current="page"' : ''}>${svg(ic)}${name}</button>`).join('');
+    if (screen === 'search' && focus) { const q = view.querySelector('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button,a'); if (!t) return;
+    const d = t.dataset;
+    if (d.tab) { state.tab = d.tab; state.place = null; view.scrollTop = 0; render(); if (d.tab !== 'search') view.focus(); }
+    else if (d.place) { state.place = d.place; state.bag = []; view.scrollTop = 0; render(); }
+    else if ('back' in d) { state.place = null; render(); }
+    else if (d.filter) { state.filter = d.filter; render(); }
+    else if (d.follow) { state.follow[d.follow] = !state.follow[d.follow]; render(); }
+    else if (d.notify) { state.notify[d.notify] = !state.notify[d.notify]; render(); }
+    else if (d.say) say(d.say);
+    else if (d.add) { const p = places.find(x => x.id === state.place), m = p.menu.find(x => x[0] === d.add); const line = state.bag.find(b => b.name === d.add); if (line) line.qty++; else state.bag.push({ name: d.add, price: m[2], qty: 1 }); say(d.add + ' added'); }
+    else if (d.reorder) { state.place = 'rip'; state.bag = orders[0].items.map(([name, qty, price]) => ({ name, qty, price })); say('Your last order is in the bag'); }
+  });
+  document.addEventListener('input', e => { if (e.target.id === 'q') { state.query = e.target.value.slice(0, 60); render(); } });
+  render(false);
+})();
+</script>
+</body>
+</html>

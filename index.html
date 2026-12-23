@@ -25,7 +25,7 @@
 <script src="restaurant-plans.js"></script>
 <script src="restaurant-sample-menu.js"></script><!-- sample dishes and nutrition: remove to go live -->
 <script src="restaurant-core.js?v=3"></script>
-<script src="restaurant-review.js?v=owner"></script>
+<script src="restaurant-review.js?v=shared1"></script>
 <script src="restaurant-menu.js?v=cuisine-tabs"></script>
 <script src="restaurant-event-catalog.js"></script><!-- sample event prices and dates -->
 <script src="restaurant-event-cart.js"></script>
@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Gilda+Display&text=%24%2C.0123456789%2B%25&display=swap" rel="stylesheet"><!-- figures only -->
-<link rel="stylesheet" href="final.css?v=cuisine-tabs">
+<link rel="stylesheet" href="final.css?v=kitchens1">
 <link rel="stylesheet" href="final-layouts.css?v=43"><!-- the left menu, the header, the footer and the bottom bar -->
 <link rel="stylesheet" href="final-headers.css?v=7"><!-- the header: crest in the middle -->
 <link rel="stylesheet" href="final-bars.css?v=18"><!-- the bottom bar: the floating tray -->
@@ -45,7 +45,7 @@
 <script src="festivals.js?v=2"></script>
 <script src="final.js?v=8"></script>
 <link rel="stylesheet" href="restaurant-mobile.css?v=2">
-<link rel="stylesheet" href="website-festivals.css?v=4">
+<link rel="stylesheet" href="website-festivals.css?v=17">
 </head>
 <body class="n3">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" overflow="visible">
@@ -181,7 +181,7 @@
         <h3>Authentic Indian Cuisine</h3>
         <p class="chamber-story">Enjoy traditional Indian curries, tandoori specialties, freshly baked breads, and Indo-Chinese favorites with family and friends.</p>
         <ul class="chamber-facts"><li>Indian Cuisine</li><li>Indo-Chinese Cuisine</li><li>Family Dining</li></ul>
-        <a class="btn" href="#cuisines" data-rpx-pass>Explore Cuisines <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <a class="btn" href="#gallery" data-rpx-pass>Explore Cuisines <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
     </article>
     <article class="chamber" id="rooms-counter">
@@ -228,40 +228,18 @@
   </div>
   </div>
 
-  <section class="wrap exp-cuisines" id="cuisines" aria-labelledby="cuisines-title">
-    <header class="exp-cuisines-head">
-      <h3 id="cuisines-title">Explore by cuisine</h3>
-      <a class="text-link" href="restaurant.html?view=menu" data-rpx-pass>View full menu <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-    </header>
-    <div class="exp-cuisine-grid">
-      <article class="exp-cuisine">
-        <h4>North Indian</h4>
-        <p>Slow-cooked curries and familiar Palace favorites.</p>
-        <ul><li>Butter Chicken</li><li>Chicken Tikka Masala</li></ul>
-        <a class="text-link" href="restaurant.html?view=menu&amp;cuisine=north-indian" data-rpx-pass>Browse North Indian <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="exp-cuisine">
-        <h4>Indo-Chinese</h4>
-        <p>Wok-tossed noodles and chili specials.</p>
-        <ul><li>Veg Hakka Noodles</li><li>Chili Paneer</li></ul>
-        <a class="text-link" href="restaurant.html?view=menu&amp;cuisine=indochinese" data-rpx-pass>Browse Indo-Chinese <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </article>
-      <article class="exp-cuisine">
-        <h4>South Indian</h4>
-        <p>Sample dishes for a proposed menu.</p>
-        <ul><li>Masala Dosa</li><li>Idli with Sambar</li></ul>
-        <a class="text-link" href="restaurant.html?view=menu&amp;cuisine=south-indian" data-rpx-pass>View sample menu <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-      </article>
-    </div>
-  </section>
-
-  <!-- The menus as a set table: names on the left, the dish being served in the middle, its menu card on the right -->
+  <!-- From the kitchens, one section: the cuisines along the top (palace.js fills #galCuisines), then the menus as a set
+       table: names on the left, the dish being served in the middle, its card on the right. A cuisine serves its own dish. -->
   <section class="gal" id="gallery" aria-labelledby="galTitle">
     <header class="wrap gal-head" data-rv>
       <p class="eyebrow">From the kitchens</p>
       <h2 class="display" id="galTitle">A taste of every kitchen.</h2>
-      <p class="gal-sub">Browse signature dishes, the regular menu, drinks, platters, and seasonal offers.</p>
+      <p class="gal-sub">Pick a cuisine, or a menu: signature dishes, the regular menu, drinks, platters and seasonal offers.</p>
     </header>
+    <div class="wrap gal-bar">
+      <div class="gal-cuisines" id="galCuisines" role="group" aria-label="Choose a cuisine"></div>
+      <a class="text-link" href="restaurant.html?view=menu" data-rpx-pass>View full menu <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
     <div class="wrap gal-stage" id="galStage">
       <ol class="gal-plane" aria-label="Choose a menu"></ol>
       <div class="gal-table" id="galFeature" data-open-menu data-cat="signature">
@@ -275,9 +253,10 @@
           <h3 class="gal-a" id="galName">Signature Dishes</h3>
           <p class="gal-line gal-a" id="galLine">Plates the Palace is known for, from tandoori chicken to chaat.</p>
           <p class="gal-sig gal-a" id="galSigWrap"><span>House signature</span><b id="galSig">Tandoori Chicken</b></p>
+          <p class="gal-sig gal-a" id="galPopWrap" hidden><span>Popular</span><b id="galPop"></b></p>
           <div class="gal-go">
             <button class="btn btn-solid" type="button" id="galOpen" data-open-menu data-cat="signature">Open this menu</button>
-            <a class="text-link" href="restaurant.html?view=menu" data-rpx-pass>View Full Menu <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            <a class="btn btn-solid" id="galBrowse" href="restaurant.html?view=menu" data-rpx-pass hidden>Browse</a>
           </div>
         </div>
       </div>
@@ -290,19 +269,12 @@
   <div class="wrap" id="hundredTables"></div>
 </section>
 
-<section class="palace-offers" id="upcoming" aria-labelledby="offersTitle">
-  <div class="wrap">
-    <h2 class="display offers-title" id="offersTitle">Offers &amp; Events</h2>
-    <div class="offer-tabs" role="tablist" aria-label="Offers and events" hidden>
-      <button type="button" role="tab" id="offersTodayTab" aria-controls="offersToday" aria-selected="true">Today’s Specials</button>
-      <button type="button" role="tab" id="offersUpcomingTab" aria-controls="offersUpcoming" aria-selected="false" tabindex="-1">Upcoming Offers</button>
-      <button type="button" role="tab" id="offersEventsTab" aria-controls="offersEvents" aria-selected="false" tabindex="-1">Upcoming Events</button>
-    </div>
-    <div class="offer-panel" id="offersToday" role="tabpanel" aria-labelledby="offersTodayTab" tabindex="0" hidden></div>
-    <div class="offer-panel" id="offersUpcoming" role="tabpanel" aria-labelledby="offersUpcomingTab" tabindex="0" hidden></div>
-    <div class="offer-panel" id="offersEvents" role="tabpanel" aria-labelledby="offersEventsTab" tabindex="0" hidden></div>
-    <noscript><a class="btn" href="restaurant.html?view=offers">View events and offers</a></noscript>
-  </div>
+<!-- Offers & festivals, one section. website-festivals.js draws the next festival with its countdown and a link to every
+     festival offer on the offers page; restaurant-home.js fills today's specials (#offersToday), which it places beside the spotlight. -->
+<section class="fest" id="upcoming" aria-labelledby="festTitle">
+  <div class="wrap" id="festivalCalendar"></div>
+  <div class="wrap fo-today" id="offersToday" hidden></div>
+  <noscript><div class="wrap"><a class="btn" href="restaurant.html?view=offers">View offers and festival menus</a></div></noscript>
 </section>
 
 <section class="sx-gold-band" id="palace-rewards" data-after="upcoming" aria-label="Palace Rewards">
@@ -318,10 +290,6 @@
   <div id="homeGiftPreview"></div>
 </section>
 
-<!-- The festival calendar (website-festivals.js): Indian festivals and American holidays, each in its own colors -->
-<section class="fest" id="festivals" aria-labelledby="festTitle">
-  <div class="wrap" id="festivalCalendar"></div>
-</section>
 
 <!-- Event planning: everything lines up to the same four columns, occasions above and agents below -->
 <section class="event-planning" id="plan-events" aria-labelledby="eventPlanningTitle">
@@ -568,7 +536,7 @@
 </div>
 
 <script src="restaurant-planner.js"></script>
-<script src="restaurant-offers.js?v=order-label"></script>
+<script src="restaurant-offers.js?v=fest1"></script>
 <script src="restaurant-services.js"></script>
 <script src="restaurant-concierge.js?v=order-label"></script>
 <script src="restaurant-order-agent.js?v=pay1"></script>
@@ -576,18 +544,22 @@
 <script src="restaurant-menu-card.js"></script>
 <script src="palace-hero.js?v=hero-arrows"></script>
 <script>finalLayouts.body()</script>
-<script src="palace.js?v=book2"></script>
-<script src="website-festivals.js?v=3"></script>
+<script src="palace.js?v=kitchens1"></script>
+<script src="website-festivals.js?v=14"></script>
 <link rel="stylesheet" href="royal-drawer.css" data-rpx-css>
 <script src="royal-drawer.js?v=payment" data-skin="noir" data-scope="all" data-event-details data-planner defer></script>
 <script src="restaurant-header.js?v=order-label" defer></script>
 <script src="restaurant-bag.js?v=flow3" defer></script>
-<script src="restaurant-home.js?v=fest1" defer></script>
+<script src="restaurant-home.js?v=fest2" defer></script>
 <script src="restaurant-ordering.js?v=flow3" defer></script>
 <script src="restaurant-connect.js?v=4" defer></script>
 <script src="palace-welcome.js?v=5" defer></script>
 <script src="restaurant-fly.js" defer></script>
 <script src="palace-scan.js?v=3" defer></script>
 <script src="restaurant-ends.js" defer></script>
+<script src="website-language.js?v=2" defer></script>
+<script src="website-account.js?v=1" defer></script>
+<script src="website-voice.js?v=1" defer></script>
+<script src="offline-banner.js?v=1" defer></script>
 </body>
 </html>

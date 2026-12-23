@@ -1,5 +1,5 @@
 /* The bottom bar. The site wears number 5, the floating tray, on every screen. Numbers 1 to 4 are for laptops and desktops and only
-   for trying: bar-options.html, or ?bar=3 in the address. ?bar=0 is the earlier bar, in final-layouts.css, which all of them build on. */
+   for trying: ?bar=3 in the address. ?bar=0 is the earlier bar, in final-layouts.css, which all of them build on. */
 @media(min-width:1100px){
   :root.final[data-bar]{--L:calc((100% - var(--wrap)) / 2)}
   /* The card stands in the bar, as tall as the dish beside it, and stays while the conversation is open */

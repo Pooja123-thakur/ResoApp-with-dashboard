@@ -15,7 +15,7 @@ window.final = (() => {
 
   /* ---------- this design keeps its own settings ----------
      The shared scripts save colors under one name for every page. Here that name points to a place of its own,
-     always light, so choices in this design stay separate from the new3 preview. */
+     always light, so choices in this design stay separate from older previews. */
   const SHARED = 'royal-india-ano-style', MINE = 'royal-india-final-style', LOOK = 'royal-india-final-colors';
   const { getItem, setItem } = Storage.prototype;
   Storage.prototype.getItem = function (key) {

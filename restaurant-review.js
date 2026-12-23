@@ -51,16 +51,19 @@ window.RestaurantReview = (() => {
     }
   }
 
+  /* The restaurant's order board (live orders, kitchen stations, packing, drivers). It is kept in localStorage so every
+     tab in this browser shares it: the owner's dashboard, a kitchen screen and the guest's tracking page see the same
+     orders, and each updates when another changes them (until a real backend replaces this). */
   function saveOwnerSession(snapshot) {
     try {
-      if (snapshot) sessionStorage.setItem(sessionKey, JSON.stringify(snapshot));
-      else sessionStorage.removeItem(sessionKey);
+      if (snapshot) localStorage.setItem(sessionKey, JSON.stringify(snapshot));
+      else localStorage.removeItem(sessionKey);
     } catch { /* The standalone review is still available. */ }
   }
 
   function readOwnerSession() {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(sessionKey));
+      const saved = JSON.parse(localStorage.getItem(sessionKey) || sessionStorage.getItem(sessionKey));
       return Array.isArray(saved?.checkout?.orders) ? saved : null;
     } catch { return null; }
   }
@@ -95,5 +98,5 @@ window.RestaurantReview = (() => {
       </article>`).join('')}</section>`;
   }
 
-  return { menuUrl, checkoutUrl, demoDishes, passBag, takeBag, saveOwnerSession, readOwnerSession, ownerLocationKey, ownerOrderingPolicy, mount };
+  return { menuUrl, checkoutUrl, demoDishes, passBag, takeBag, saveOwnerSession, readOwnerSession, ownerLocationKey, ownerOrderingPolicy, mount, sessionKey };
 })();

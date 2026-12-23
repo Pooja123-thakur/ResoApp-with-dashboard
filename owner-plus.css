@@ -1,0 +1,84 @@
+/* Screens added after the blueprint review: owner-operations-plus.js, owner-platform-suite.js and the new panels in the admin and service suites. */
+.btn.os-danger{background:#a4132a;border-color:#a4132a;color:#fff}
+.btn.os-danger:hover,.btn.os-danger:focus-visible{background:#83101f;border-color:#83101f}
+
+.os-table .os-badge{white-space:nowrap}
+#ownerAssistantBar[hidden]{display:none!important}
+
+/* Notes and choice cards */
+.adm-note{display:flex;gap:9px;align-items:flex-start;margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff6dd;color:#5b3a05;font-size:14px;line-height:1.4}
+.adm-note svg{width:18px;height:18px;flex:none;margin-top:1px;color:#936009}
+.adm-note.good{background:#e7f6e8;color:#124b1f}
+.adm-note.good svg{color:#137a2b}
+.adm-paymodel,.plus-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.adm-paychoice,.plus-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--os-rule);border-radius:10px;background:var(--os-card);color:var(--os-ink);text-align:left;font:inherit}
+button.adm-paychoice,button.plus-card{cursor:pointer}
+.adm-paychoice:hover,button.plus-card:hover{border-color:var(--os-purple)}
+.adm-paychoice[aria-checked="true"],.plus-card[aria-checked="true"]{border:2px solid var(--os-purple);padding:13px;background:#f1f9f7}
+.adm-paychoice small,.plus-card small{color:var(--os-muted);font-size:13px;line-height:1.4}
+.plus-card b{font-size:22px}.plus-card b small{font-size:13px;font-weight:500}
+.adm-paychoice:focus-visible,.plus-card:focus-visible,.plus-table:focus-visible{outline:3px solid #1f7064;outline-offset:2px}
+
+/* Event group vote */
+.ev-votes{list-style:none;margin:6px 0;padding:0;display:grid;gap:7px}
+.ev-votes li{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr 34px;align-items:center;gap:8px;font-size:14px}
+.ev-votes i{display:block;height:10px;border-radius:6px;background:#e6ecef;position:relative;overflow:hidden}
+.ev-votes i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--os-purple);border-radius:6px}
+.ev-votes b{text-align:right}
+
+/* Table floor */
+.plus-floor{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.plus-table{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:98px;padding:11px;border:1px solid var(--os-rule);border-left:5px solid #9095a7;border-radius:9px;background:var(--os-card);font:inherit;color:var(--os-ink);text-align:left;cursor:pointer}
+.plus-table:hover{box-shadow:0 2px 8px #14263a1f}
+.plus-table-top{display:flex;justify-content:space-between;gap:6px;width:100%;align-items:center;flex-wrap:wrap}
+.plus-table small{color:var(--os-muted);font-size:12.5px}
+.plus-table.state-seated{border-left-color:#1d5ea8}
+.plus-table.state-ordering{border-left-color:#1f7064}
+.plus-table.state-served{border-left-color:#165d34}
+.plus-table.state-bill{border-left-color:#8f580a;background:#fffaf0}
+.plus-table.state-help{border-left-color:#ad253c;background:#fff5f6}
+.plus-rounds{margin:4px 0 0;padding-left:20px;display:grid;gap:4px}
+.plus-code{display:inline-flex;align-items:center;gap:9px}
+.plus-code small{display:block;color:var(--os-muted);font-size:12px}
+.plus-qr{flex:none;border-radius:4px;border:1px solid var(--os-rule)}
+.plus-print{display:grid;justify-items:center;gap:14px}
+.plus-print-card{display:grid;justify-items:center;gap:4px;padding:22px 26px;border:2px dashed var(--os-rule);border-radius:14px;text-align:center}
+.plus-print-card strong{font-size:22px}.plus-print-card small{color:var(--os-muted)}
+.plus-steps{margin:0 0 14px;padding-left:22px;display:grid;gap:8px}
+.plus-steps small{display:block;color:var(--os-muted)}
+.plus-quote{margin:0;padding:12px 14px;border-left:4px solid var(--os-purple);background:#f3f8f7;border-radius:0 8px 8px 0;line-height:1.5}
+
+/* Forecast chart */
+.plus-chart{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:220px;padding:8px 4px 0}
+.plus-col{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:6px}
+.plus-col small{text-align:center;color:var(--os-muted);font-size:12px;line-height:1.25}
+.plus-bar{position:relative;width:min(46px,70%);height:calc(var(--h) * .78);background:var(--os-purple);border-radius:6px 6px 0 0;display:flex;justify-content:center}
+.plus-bar b{position:absolute;top:-21px;font-size:13px;color:var(--os-ink)}
+.plus-range{position:absolute;left:50%;transform:translateX(-50%);width:min(64px,90%);bottom:calc(36px + var(--lo) * .78);height:calc((var(--hi) - var(--lo)) * .78);background:repeating-linear-gradient(135deg,#1f706433 0 4px,#1f706414 4px 8px);border:1px dashed #1f706480;border-radius:6px}
+
+/* Requests, guests, rewards, keys, ledger */
+.plus-request{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #eeedf5}
+.plus-request p{margin:2px 0}
+.plus-guest{margin:12px 0 6px;padding:12px;border-radius:10px;background:#f3f8f7;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.plus-guest p{margin:0;width:100%;font-size:15px}.plus-guest b{font-size:22px}
+.plus-rewards{list-style:none;margin:0;padding:0}
+.plus-rewards li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #eeedf5}
+.plus-rewards small{display:block;color:var(--os-muted)}
+.plus-minus{color:#ad253c}.plus-plus{color:#165d34}
+.plus-key{display:block;padding:10px;border-radius:6px;background:#14263a;color:#dff5f0;word-break:break-all;user-select:all}
+.plus-lock svg{width:14px;height:14px;vertical-align:-2px;color:var(--os-muted)}
+
+/* Platform usage meters */
+.plus-usage{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.plus-meter{display:grid;gap:5px;margin:8px 0}
+.plus-meter span{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.plus-meter small{color:var(--os-muted)}
+.plus-meter i{display:block;height:8px;border-radius:5px;background:#e6ecef;position:relative;overflow:hidden}
+.plus-meter i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--os-purple);border-radius:5px}
+.plus-meter.warm i::after{background:#8f580a}.plus-meter.hot i::after{background:#ad253c}
+
+@media (max-width:700px){
+  .plus-chart{gap:4px;height:190px}
+  .plus-bar b{font-size:11px}
+  .ev-votes li{grid-template-columns:1fr 1.4fr 28px}
+}

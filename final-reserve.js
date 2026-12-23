@@ -98,6 +98,16 @@
         + (table.people >= MANY ? `<p>For ${table.people}, a private hall may suit you better. <a href="restaurant.html?view=banquets">See the halls</a></p>` : '');
     }
     const details = () => [['Location', branch.name], ['Full name', person.name], ['Phone', person.phone], ['Email', person.email], ['Guest count', table.people], ['Preferred date', show(table.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })], ['Preferred start time', clock(table.minute)], ['Seating', seatName()], ['Occasion', table.occasion], ['Requests', person.notes]].filter(([, value]) => value).map(([name, value]) => `${name}: ${value}`).join('\n');
+    // The booking rules the restaurant sets in its dashboard (Reservations → Booking & Deposit Rules).
+    function policy() {
+      let rules = { hold: 15, depositFrom: 8, deposit: 10, freeCancel: 2 };
+      try { rules = { ...rules, ...(JSON.parse(localStorage.getItem('palace-booking-rules') || 'null')?.tables || {}) }; } catch { /* Defaults. */ }
+      const deposit = table.people >= rules.depositFrom;
+      return `<div class="rv3-policy"><strong>Good to know</strong><ul>
+        <li>We hold your table for ${e(rules.hold)} minutes after your booking time.</li>
+        ${deposit ? `<li>Parties of ${e(rules.depositFrom)} or more pay a $${e(rules.deposit)} per guest deposit ($${e(rules.deposit * table.people)} for ${e(table.people)}), taken off your bill.</li>` : `<li>No deposit for parties under ${e(rules.depositFrom)}.</li>`}
+        <li>Free cancellation until ${e(rules.freeCancel)} hours before.${deposit ? ' After that, or if nobody comes, the deposit is kept.' : ''}</li></ul></div>`;
+    }
     function drawFinish() {
       const status = R.status(branch);
       part('finish').innerHTML = ready
@@ -111,6 +121,7 @@
             <label><span>Accessibility and other requests</span><input name="notes" maxlength="1200" placeholder="Optional" value="${e(person.notes)}"></label>
             <label class="rv3-agree"><input type="checkbox" name="agree"${person.agree ? ' checked' : ''} required><span>I agree to be contacted about this request.</span></label>
             <p class="rv3-missing" role="alert"></p>
+            ${policy()}
             <button type="submit" class="sx-btn sx-solid">Review request</button><p>Availability is confirmed directly by the restaurant.</p></form>`;
     }
     function draw(changed = true) { // the drawn parts follow the table; the form keeps what was typed

@@ -302,3 +302,11 @@ h3{font-size:18px}
 .assist-note{display:flex;gap:10px;align-items:flex-start;border-left-color:var(--good);background:#e4efe6}
 .assist-note .ico{flex:none;width:20px;height:20px;margin-top:2px;stroke:var(--good)}
 @media (max-width:520px){.review-list>div{grid-template-columns:1fr auto}.review-list dt{grid-column:1/-1}}
+
+/* Changes found at payment (price changed, sold out) and table ordering */
+.change-box{display:grid;gap:10px}
+.change-box p{margin:0}
+.change-box .row{display:flex;flex-wrap:wrap;gap:8px}
+.table-here .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.paybox .btn[disabled]{opacity:.55;cursor:not-allowed}
+.paybox .btn[aria-busy="true"]{opacity:.8;cursor:progress}

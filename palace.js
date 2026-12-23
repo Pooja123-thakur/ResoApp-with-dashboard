@@ -227,13 +227,26 @@
     ['The butter Chicken is amazing!', 'Y. David · Google'],
     ['The food was amazing and inexpensive!', 'Mya G · Google']
   ];
+  // The cuisines along the top of From the kitchens. Each serves its own dish on the set table; the menu book opens on
+  // its Cuisine page. (No South Indian photo yet: that one shows the samosa and chaat table until there is one.)
+  const CUISINES = [
+    { id: 'north-indian', name: 'North Indian', line: 'Slow-cooked curries and familiar Palace favorites.', popular: 'Butter Chicken · Chicken Tikka Masala',
+      plate: 'tandoor-table', dish: 'Tandoori chicken, kebabs, butter chicken and naan', cta: 'Browse North Indian', wall: '#5a0b23' },
+    { id: 'indochinese', name: 'Indo-Chinese', line: 'Wok-tossed noodles and chili specials.', popular: 'Veg Hakka Noodles · Chili Paneer',
+      plate: 'indo-chinese-table', dish: 'Hakka noodles on Palace china', cta: 'Browse Indo-Chinese', wall: '#1d2757' },
+    { id: 'south-indian', name: 'South Indian', line: 'Sample dishes for a proposed menu.', popular: 'Masala Dosa · Idli with Sambar',
+      plate: 'garden-table', dish: 'Samosas, chaat and mango lassi on Palace china', cta: 'View sample menu', wall: '#0d4448' }
+  ];
   const galleryPlane = $('.gal-plane');
+  if ($('#galCuisines')) $('#galCuisines').innerHTML = [['', 'All menus'], ...CUISINES.map(c => [c.id, c.name])]
+    .map(([id, name]) => `<button type="button" data-gal-cuisine="${esc(id)}" aria-pressed="${!id}">${esc(name)}</button>`).join('');
   if (galleryPlane && $('#galDishes')) {
     galleryPlane.innerHTML = SECTIONS.map((section, i) => `<li><button type="button" class="gal-tile${i === 0 ? ' is-on' : ''}" data-open-menu data-cat="${esc(section.id)}" aria-current="${i === 0}">
       <span class="gal-name">${esc(section.name)}</span>
       <span class="gal-cuis">${esc(section.cuisine)}</span>
     </button></li>`).join('');
-    $('#galDishes').innerHTML = SECTIONS.map((section, i) => `<img class="gal-dish${i === 0 ? ' is-on' : ''}" src="resimages/plates/menu-${esc(section.id)}.webp" alt="${esc(section.dish)}" width="960" height="960" loading="lazy" decoding="async">`).join('');
+    $('#galDishes').innerHTML = SECTIONS.map((section, i) => `<img class="gal-dish${i === 0 ? ' is-on' : ''}" src="resimages/plates/menu-${esc(section.id)}.webp" alt="${esc(section.dish)}" width="960" height="960" loading="lazy" decoding="async">`).join('')
+      + CUISINES.map(c => `<img class="gal-dish" data-cuisine="${esc(c.id)}" src="resimages/plates/${esc(c.plate)}.webp" alt="${esc(c.dish)}" width="960" height="960" loading="lazy" decoding="async">`).join('');
   }
 
   /* header + drawer */
@@ -1010,7 +1023,7 @@
   });
   /* The menu has one look: this book. A link to the old menu page (restaurant.html?view=menu, with or without a
      category) or to #menu-book opens the book here instead, at the same place. */
-  const HOMES = /^(?:(?:index|new3|final-pages|new3-pages|restaurant)\.html)?$/;
+  const HOMES = /^(?:(?:index|final-pages|restaurant)\.html)?$/;
   function menuWanted(href) {
     let url;
     try { url = new URL(href, location.href); } catch { return null; }
@@ -1210,38 +1223,72 @@
   (() => {
     const stage = $('#galStage'), table = $('#galFeature'), card = $('#galCard'), plane = galleryPlane;
     if (!plane || !stage || !table || !card || !$('#gallery')) return;
-    const tiles = $$('.gal-tile', plane), dishes = $$('.gal-dish', table);
+    const tiles = $$('.gal-tile', plane), dishes = $$('.gal-dish:not([data-cuisine])', table);
     if (!tiles.length) { $('#gallery').hidden = true; return; }
-    const DUR = 6000; let cur = 0, turns = 0, timer = 0, swap = 0, held = false, seen = false;
+    const DUR = 6000; let cur = 0, turns = 0, timer = 0, swap = 0, held = false, seen = false, cuisine = null, lit = dishes[0];
     const gallery = $('#gallery');
     gallery.style.setProperty('--gal-dur', DUR + 'ms');
     gallery.style.setProperty('--menu-wall', SECTIONS[0].wall);
-    function fill(section) {
-      $('#galCuisine').textContent = section.cuisine; $('#galName').textContent = section.name;
+    const cuisineButtons = $$('[data-gal-cuisine]'), browse = $('#galBrowse'), open = $('#galOpen');
+    // The card shows a menu, or a cuisine with its popular dishes and a button that opens the book on its Cuisine page.
+    function fill(section, kind) {
+      $('#galCuisine').textContent = kind ? 'Cuisine' : section.cuisine; $('#galName').textContent = section.name;
       $('#galLine').textContent = section.line; $('#galSig').textContent = section.sig || '';
-      $('#galSigWrap').hidden = !section.sig;
+      $('#galSigWrap').hidden = Boolean(kind) || !section.sig;
+      $('#galPop').textContent = kind ? section.popular : '';
+      $('#galPopWrap').hidden = !kind;
+      open.hidden = Boolean(kind);
+      if (browse) {
+        browse.hidden = !kind;
+        if (kind) { browse.href = 'restaurant.html?view=menu&cuisine=' + section.id; browse.textContent = section.cta; }
+      }
       card.classList.remove('is-swap');
     }
-    function show(i, dir) {
-      i = (i + tiles.length) % tiles.length;
-      if (i === cur) return;
-      const from = cur, section = SECTIONS[i]; cur = i;
-      dir = dir || (i > from ? 1 : -1); turns += dir;
-      tiles.forEach((tile, n) => { tile.classList.toggle('is-on', n === i); tile.setAttribute('aria-current', n === i); });
-      dishes.forEach((dish, n) => { dish.classList.toggle('is-on', n === i); dish.classList.toggle('is-out', n === from); });
-      gallery.style.setProperty('--menu-wall', section.wall);
+    // Serve a dish: the one on the table leaves as the next one comes forward.
+    function serve(dish, dir) {
+      $$('.gal-dish', table).forEach(other => other.classList.remove('is-out'));
+      if (lit !== dish) { lit.classList.remove('is-on'); lit.classList.add('is-out'); }
+      dish.classList.add('is-on'); lit = dish;
+      turns += dir;
       table.style.setProperty('--turns', turns); table.style.setProperty('--dir', dir);
-      table.dataset.cat = $('#galOpen').dataset.cat = section.id;
-      card.setAttribute('aria-live', held ? 'polite' : 'off');
+    }
+    function swapCard(fillIt) {
+      card.setAttribute('aria-live', held || cuisine ? 'polite' : 'off');
       clearTimeout(swap); card.classList.add('is-swap');
-      swap = setTimeout(() => fill(section), motionOn() ? 240 : 0);
+      swap = setTimeout(fillIt, motionOn() ? 240 : 0);
+    }
+    function pressCuisine(id) { cuisineButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.galCuisine === id))); }
+    function pickCuisine(id) {
+      const chosen = CUISINES.find(c => c.id === id);
+      if (!chosen) { show(cur, 1, true); return; }
+      if (cuisine === chosen) return;
+      cuisine = chosen; pressCuisine(id);
+      clearTimeout(timer); gallery.classList.remove('is-auto');
+      tiles.forEach(tile => { tile.classList.remove('is-on'); tile.setAttribute('aria-current', 'false'); });
+      serve($(`.gal-dish[data-cuisine="${id}"]`, table), 1);
+      gallery.style.setProperty('--menu-wall', chosen.wall);
+      table.dataset.cat = 'cuisine';
+      swapCard(() => fill(chosen, 'cuisine'));
+    }
+    cuisineButtons.forEach(button => button.addEventListener('click', () => pickCuisine(button.dataset.galCuisine)));
+    function show(i, dir, again) {
+      i = (i + tiles.length) % tiles.length;
+      if (i === cur && !cuisine && !again) return;
+      const from = cur, section = SECTIONS[i]; cur = i;
+      if (cuisine) { cuisine = null; pressCuisine(''); }
+      dir = dir || (i > from ? 1 : -1);
+      tiles.forEach((tile, n) => { tile.classList.toggle('is-on', n === i); tile.setAttribute('aria-current', n === i); });
+      serve(dishes[i], dir);
+      gallery.style.setProperty('--menu-wall', section.wall);
+      table.dataset.cat = open.dataset.cat = section.id;
+      swapCard(() => fill(section));
       // on small screens the names are one sliding row: keep the chosen one in sight
       if (plane.scrollWidth > plane.clientWidth + 4 && plane.scrollTo) plane.scrollTo({ left: tiles[i].offsetLeft - (plane.clientWidth - tiles[i].offsetWidth) / 2, behavior: motionOn() ? 'smooth' : 'auto' });
       if (!held) loop();
     }
     function loop() {
       clearTimeout(timer); gallery.classList.remove('is-auto');
-      if (held || !seen || !motionOn() || tiles.length < 2) return;
+      if (held || cuisine || !seen || !motionOn() || tiles.length < 2) return;
       void gallery.offsetWidth; gallery.classList.add('is-auto');
       timer = setTimeout(() => show(cur + 1, 1), DUR);
     }
@@ -1250,7 +1297,8 @@
     let preview = false;
     tiles.forEach((tile, i) => {
       tile.addEventListener('pointerdown', e => { preview = e.pointerType === 'touch' && i !== cur; });
-      tile.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') show(i); });
+      // a passing mouse never undoes a cuisine someone picked; a click or keyboard focus does
+      tile.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch' && !cuisine) show(i); });
       tile.addEventListener('focus', () => show(i));
       tile.addEventListener('click', e => { if (!preview) return; preview = false; e.preventDefault(); show(i); });
     });

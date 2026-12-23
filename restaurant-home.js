@@ -106,14 +106,11 @@
     return { panels, select };
   }
 
+  // Offers & festivals (#upcoming): website-festivals.js draws the festivals; today's specials are filled in here.
   const offersSection = $('#upcoming');
-  const { panels: offerPanels, select: selectOfferTab } = wireTabs(offersSection);
   const comboPanel = $('#offersCombos');
   const offerArrow = '<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>';
-  let offerFingerprint = '', offersOpened = false;
-  offersSection.addEventListener('click', event => {
-    if (event.target.closest('[data-show-todays-offers]')) selectOfferTab(0, true);
-  });
+  let offerFingerprint = '';
   function paintGiftCards(branch) {
     const action = $('#giftCardAction');
     if (!action) return;
@@ -261,7 +258,6 @@
     showHeroSlide(Math.max(0, savedIndex));
   }
   heroOffer?.addEventListener('click', event => {
-    if (event.target.closest('a[href="#upcoming"]')) selectOfferTab(0);
     const step = event.target.closest('[data-offer-step]');
     if (step) showHeroSlide(heroIndex + Number(step.dataset.offerStep), true);
     if (event.target.closest('[data-offer-rotation]')) {
@@ -289,38 +285,32 @@
       </div>
     </article>`;
   }
+  // One special in the strip between the festival spotlight and the festival offers coming up.
+  const specialCard = (item, tag, action, photo, index) => `<li class="fo-special" style="--i:${index}">
+      <img src="${escape(offerPhoto(item.image) || photo)}" alt="" loading="lazy" decoding="async" width="160" height="160">
+      <div><span class="fo-tag">${tag}</span><h4>${escape(item.title)}</h4>
+        ${item.description ? `<p>${escape(item.description)}</p>` : ''}${action}</div>
+    </li>`;
+  // Events are left out here: the festivals in this section already show every celebration coming up.
   function paintOffers(branch, activeOffers, scheduledOffers, events, combos) {
-    const fingerprint = JSON.stringify([branch?.id, activeOffers, scheduledOffers, events, combos]);
+    const fingerprint = JSON.stringify([branch?.id, activeOffers, scheduledOffers, combos]);
     if (fingerprint === offerFingerprint) return;
     offerFingerprint = fingerprint;
     const deals = [...activeOffers].sort((a, b) => Number(b.kind === 'limited') - Number(a.kind === 'limited'));
-    const todayCards = deals.map(offer => {
-      return offerCard(offer, {
-        label: offer.kind === 'limited' ? 'Limited-time offer' : 'Available today',
-        action: offerAction(offer.cta || 'Offer details', activeOfferUrl(offer, branch)),
-        image: 'resimages/rip/dining-booths.webp'
-      });
-    });
-    const upcomingCards = scheduledOffers.map(offer => offerCard(offer, {
-      label: 'Coming soon', date: offer.start.slice(0, 10),
-      action: offerAction(offer.cta || 'Offer details', offer.url),
-      image: 'resimages/rip/dishes-wine.webp'
-    }));
-    const eventCards = events.slice(0, 3).map(event => offerCard(event, {
-      label: 'Upcoming event', date: event.date,
-      action: offerAction('Event details', event.url || route('offers')),
-      image: 'resimages/rip/hall-gold.webp'
-    }));
-    offerPanels[0].innerHTML = todayCards.length ? `<div class="offer-grid">${todayCards.join('')}</div>`
-      : '<div class="offer-empty"><h3>Check back for today’s specials</h3></div>';
-    offerPanels[1].innerHTML = upcomingCards.length ? `<div class="offer-grid">${upcomingCards.join('')}</div>` :
-      `<div class="offer-empty"><h3>New offers will appear here</h3>
-        <p>See what’s available at the Palace today.</p>
-        <button type="button" class="offer-action" data-show-todays-offers>See Today’s Specials${offerArrow}</button>
-      </div>`;
-    offerPanels[2].innerHTML = eventCards.length ? `<div class="offer-grid">${eventCards.join('')}</div>
-      ${events.length > eventCards.length ? `<p class="offer-summary">${offerAction('View all upcoming events', route(data.feasts ? 'events' : 'offers'))}</p>` : ''}`
-      : '<div class="offer-empty"><h3>No upcoming events are scheduled</h3></div>';
+    const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const cards = [
+      ...deals.map(offer => [offer, escape(offer.kind === 'limited' ? 'Limited time' : 'Today'),
+        offerAction(offer.cta || 'Offer details', activeOfferUrl(offer, branch)), 'resimages/rip/dining-booths.webp']),
+      ...scheduledOffers.map(offer => [offer, `From <time datetime="${escape(offer.start.slice(0, 10))}">${escape(short.format(new Date(offer.start.slice(0, 10) + 'T12:00:00Z')))}</time>`,
+        offerAction(offer.cta || 'Offer details', offer.url), 'resimages/rip/dishes-wine.webp'])
+    ].map(([item, tag, action, photo], index) => specialCard(item, tag, action, photo, Math.min(index, 6)));
+    const today = $('#offersToday');
+    if (today) today.hidden = !cards.length;
+    if (today) today.innerHTML = cards.length ? `<div class="fo-today-head">
+        <h3>Today’s specials</h3><span class="fo-live"><i aria-hidden="true"></i>On now</span>
+        ${offerAction('All offers', route('offers'))}
+      </div>
+      <ul class="fo-specials">${cards.join('')}</ul>` : '';
     const menuTotal = combo => data.feasts && combo.items.every(dish => dish.price != null)
       ? R.money(combo.items.reduce((sum, dish) => sum + dish.price, 0)) + ' together' : '';
     const comboCards = combos.map(combo => offerCard({
@@ -332,12 +322,6 @@
     if (comboPanel) comboPanel.innerHTML = comboCards.length ? `${data.feasts ? '' : '<p class="combo-pricing-note">Ask the restaurant about combo pricing.</p>'}
       <div class="offer-grid">${comboCards.join('')}</div>`
       : '<div class="offer-empty"><h3>No combos are listed for this location</h3></div>';
-    // open on something worth reading when today has no special
-    if (data.feasts && !offersOpened) {
-      offersOpened = true;
-      const first = [todayCards, upcomingCards, eventCards].findIndex(cards => cards.length);
-      if (first > 0) selectOfferTab(first);
-    }
   }
   const gallery = $('#palace-gallery');
   const { panels: photoPanels } = wireTabs(gallery);
@@ -434,7 +418,7 @@
       campaigns: activeOffers.filter(offer => offer.featureInHero !== false).map(offer => ({ ...offer, url: activeOfferUrl(offer, branch) })) });
     if (!offersSection.hidden) paintOffers(branch, activeOffers, R.upcomingOffers(data.offers, branch, now).filter(offer => offer.kind !== 'combo'), events, combos);
   }
-  const editable = ['signature','rooms','upcoming','festivals','plan-events','palace-gallery','reviews'];
+  const editable = ['signature','rooms','upcoming','plan-events','palace-gallery','reviews'];
   const sectionId = id => ({ about: 'plan-events', 'restaurant-services': 'palace-gallery' })[id] || id;
   const excluded = (data.excludedSections || []).map(sectionId);
   const configuredOrder = (R.branch?.sections || data.sections || []).map(sectionId);

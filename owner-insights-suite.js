@@ -1,6 +1,6 @@
 (() => {
   const S=window.OwnerSuite;
-  const {esc,icon,day,sum,amount,field,form,action,submit,link,pill,panel,page,tabs,metrics,list,image,filters,matches,table,open,choose,tab,ui,store,save,modal,close,csv,locationUrl}=S;
+  const {esc,icon,day,sum,amount,field,form,action,submit,link,pill,panel,page,tabs,metrics,list,image,empty,filters,matches,table,open,choose,tab,ui,store,save,modal,close,csv,locationUrl}=S;
   const {trend}=window.OwnerGrowth;
   const split=(left,right,style='')=>`<div class="suite-split ${style}"><div class="suite-stack">${left}</div><div class="suite-stack">${right}</div></div>`;
   const colors=['#155b50','#1473d2','#b45b0d','#18743b'];

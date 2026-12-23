@@ -1006,6 +1006,24 @@
         transition(target,key);
         break;
       }
+      // One dish at a time: the cook taps each dish as it's done; the last one marks the station prepared.
+      case 'os-dish-done': {
+        const [id,dishId,station] = value.split('|');
+        const target = scopedOrder(id);
+        if (!target || !target.ticketReleased || !active(target) || target.readyAt != null || !target.items[dishId]) return;
+        target.dishesDone ||= [];
+        target.dishesDone = target.dishesDone.includes(dishId) ? target.dishesDone.filter(item=>item!==dishId) : [...target.dishesDone, dishId];
+        const mine = dishes.filter(dish=>target.items[dish.id]&&window.OwnerOperations.stationFor(dish)===station).map(dish=>dish.id);
+        if (mine.length && mine.every(item=>target.dishesDone.includes(item))) {
+          target.preparedStations ||= [];
+          if (!target.preparedStations.includes(station)) { target.preparedStations.push(station); addEvent('Staff',station+' prepared','Every dish at this station checked off.',target); }
+          const stations = dishes.filter(dish=>target.items[dish.id]).map(window.OwnerOperations.stationFor).filter(name=>name!=='Packing');
+          if (stations.every(name=>target.preparedStations.includes(name))) target.kdsPacking = true;
+        }
+        state.selectedId = id;
+        state.osNoSelection = false;
+        break;
+      }
       case 'os-prepare-station': {
         const [id,station] = value.split('|');
         const target = scopedOrder(id);

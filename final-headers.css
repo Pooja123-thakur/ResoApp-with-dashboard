@@ -1,5 +1,5 @@
 /* Header arrangements 2 to 5, for laptops and desktops. The site wears number 2. Number 1 is in final-layouts.css.
-   The others are only for trying: header-options.html, or ?header=4 in the address.
+   The others are only for trying: ?header=4 in the address.
    Every arrangement holds the same items: Menu, Home, the logo, location, hours, Order online, Sign In / Join, the eight
    links, the bag and Reserve a table. */
 @media(min-width:1100px){

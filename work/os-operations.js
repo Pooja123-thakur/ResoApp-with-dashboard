@@ -83,7 +83,10 @@
         (zone==='all'||Boolean(order.address)) && (day!=='scheduled'||scheduled(order)) && searchable.includes(query) &&
         (mode!=='kds'||!state.osPriority||state.osPriority==='all'||urgent(order)===(state.osPriority==='high'));
     }).sort((a,b)=>state.osSort==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt);
-    const current = state.osNoSelection ? null : visible.find(item=>item.id===state.selectedId) || visible[0];
+    // On one station's screen the detail panel opens a ticket from that lane, not an order the cook cannot see.
+    const lane = mode==='kds' && state.osStation && state.osStation!=='all' ? state.osStation : '';
+    const inLane = order => !lane || (lane==='Packing' ? order.kdsPacking : !order.kdsPacking && itemLines(order).some(dish=>stationFor(dish)===lane));
+    const current = state.osNoSelection ? null : visible.find(item=>item.id===state.selectedId&&inLane(item)) || visible.find(inLane) || visible.find(item=>item.id===state.selectedId) || visible[0];
     state.selectedId = current?.id || '';
     const fieldSelect = (caption,key,options,value) => select(caption,key,options,value,`data-change="${key}"`);
     const tabButtons = (items,selected,action) => `<div class="os-tabs" aria-label="View filters">${items.map(([id,name])=>`<button type="button" data-action="${action}" data-value="${e(id)}" aria-pressed="${id===selected}">${e(name)}</button>`).join('')}</div>`;
@@ -146,7 +149,7 @@
           const done = order.preparedStations?.includes(name);
           return `<article class="os-ticket ${current===order?'selected':''}"><div class="os-ticket-main"><span>${orderLink('#'+e(order.id),order.id,'os-open-row')}${badge(urgent(order)?'High':'Standard',urgent(order)?'red':'blue')}</span><span>${badge(formatMode(order))}${state.osTimers===false?'':badge(age(order)+' min','orange')}</span>
             ${name==='Packing'? `<form class="os-pack" data-form="os-pack"><input type="hidden" name="orderId" value="${e(order.id)}">${['Items received','Modifiers verified','Packaging','Quality check'].map(text=>`<label><input type="checkbox" required> ${text}</label>`).join('')}<button class="btn primary" type="submit">Mark Packed</button></form>`
-            : `<ul>${itemLines(order).filter(dish=>stationFor(dish)===name).map(dish=>`<li>${order.items[dish.id]} × ${e(dish.name)}</li>`).join('')}</ul>${button(done?'Prepared':'Mark Prepared','os-prepare-station','',order.id+'|'+name,done)}`}</div></article>`;
+            : `<ul class="os-dish-list">${itemLines(order).filter(dish=>stationFor(dish)===name).map(dish=>{const ok=done||order.dishesDone?.includes(dish.id);return `<li><button type="button" class="os-dish${ok?' done':''}" data-action="os-dish-done" data-value="${e(order.id+'|'+dish.id+'|'+name)}" aria-pressed="${Boolean(ok)}"${done?' disabled':''}><i aria-hidden="true"></i>${order.items[dish.id]} × ${e(dish.name)}</button></li>`;}).join('')}</ul>${button(done?'Prepared':'Mark Prepared','os-prepare-station','',order.id+'|'+name,done)}`}</div></article>`;
         }).join('')||'<p class="os-empty">No tickets</p>'}</div></section>`;
       }).join('')}</div>`;
     };

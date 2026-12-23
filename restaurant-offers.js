@@ -376,9 +376,13 @@
         const url = offer.url || (offer.kind === 'limited' ? route('catering') + '#planner' : R.branch?.orderUrl || route('menu'));
         return `<a href="${e(url)}"><img src="${e(offer.image)}" alt="" loading="lazy"><span><b>${e(offer.title)}</b><small>${e(offer.description)}</small><em>${e(offer.cta || 'See details')} ${arrow}</em></span></a>`;
       }).join('')}</div></section>` : ''}
+      <section class="fest fest-page" id="festival-offers" aria-labelledby="festAllTitle"><div class="sx-wrap" id="festivalCalendar" data-fest-full></div></section>
       <section class="sx-gold-band" aria-label="${e(data.rewards?.name || 'Rewards')}"><div class="sx-wrap" id="rewardsBlock"></div></section>`;
     mountMeals(main.querySelector('#hundredTables'), { level: 1 });
     mountRewards(main.querySelector('#rewardsBlock'), { more: true });
+    // Every festival offer coming up (website-festivals.js; if it loads after this page is drawn, it finds the box itself).
+    window.PalaceFestivalOffers?.mount(main.querySelector('#festivalCalendar'));
+    if (location.hash === '#festival-offers') requestAnimationFrame(() => main.querySelector('#festival-offers')?.scrollIntoView());
   }
   function eventsPage(main) {
     main.className = 'sx sx-events';

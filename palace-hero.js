@@ -110,8 +110,7 @@ window.PalaceHero = (() => {
   let slides = [], index = 0, print = '', photoLeft = false, bagTimer;
   const hero = stage?.closest('.hero');
 
-  /* index.html dresses these slides with palace-candle.css, which always has a line under the headline.
-     The other layouts in palace-heroes.js also use the offer's name and price on their own, and the second picture large. */
+  /* index.html dresses these slides with palace-candle.css, which always has a line under the headline. */
   const looks = Boolean(hero?.hasAttribute('data-look')), trying = Boolean(hero?.hasAttribute('data-look-picker'));
   const firstSentence = text => /^.*?[.!?](?=\s|$)/.exec(text || '')?.[0] || '';
   function parts(slide) {

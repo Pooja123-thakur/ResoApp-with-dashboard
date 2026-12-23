@@ -51,7 +51,7 @@ window.finalLayouts = (() => {
   }
 
   /* The site wears arrangement 2, the crest in the middle: final-headers.css. Another one can be tried with ?header=1 to 5,
-     and it stays while that window is open (header-options.html). */
+     and it stays while that window is open. */
   function tryHeader(bar) {
     const asked = new URLSearchParams(location.search).get('header');
     if (/^[1-5]$/.test(asked || '')) window.name = 'palace-header-' + asked;
@@ -60,7 +60,7 @@ window.finalLayouts = (() => {
   }
 
   /* The site wears bottom bar 5, the floating tray: final-bars.css. Another can be tried with ?bar=1 to 5, or 0 for the earlier
-     one, and it stays while that window is open (bar-options.html). */
+     one, and it stays while that window is open. */
   function tryBar() {
     const asked = new URLSearchParams(location.search).get('bar');
     if (/^[0-5]$/.test(asked || '')) window.name = 'palace-bar-' + asked;

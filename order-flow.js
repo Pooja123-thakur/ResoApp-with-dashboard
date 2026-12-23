@@ -155,6 +155,15 @@
     state.step = state.method === 'curbside' ? 'checkout' : 'pay';
     state.assisted = true;
   }
+  /* Table QR codes open order-flow.html?table=N: a dine-in order that goes to that table, with no pickup time to choose. */
+  {
+    const table = new URLSearchParams(location.search).get('table');
+    if (table !== null) {
+      const n = Number(table);
+      if (Number.isInteger(n) && n >= 1 && n <= 60) Object.assign(state, { table: n, method: 'pickup', when: 'asap', step: 'fulfill', payment: 'none', priceBump: null, soldOut: null });
+      history.replaceState(null, '', location.pathname + '?view=guest');
+    }
+  }
   const roleParam = new URLSearchParams(location.search).get('role');
   if (['owner', 'manager', 'kitchen', 'runner', 'dispatcher', 'finance'].includes(roleParam)) state.role = roleParam;
   if (state.view === 'staff') {
@@ -162,6 +171,7 @@
     return;
   }
   if (state.view === 'guest' && state.step === 'track') state.step = 'fulfill';
+  state.placing = false;
   const save = () => localStorage.setItem(KEY, JSON.stringify(state));
   const say = text => { live.textContent = text; };
   const orders = () => state.orders || [];
@@ -169,6 +179,30 @@
   const selected = () => orderBy(state.selected) || orders()[0] || null;
   const tracked = () => orderBy(state.trackId) || selected();
   const active = order => order && !['collected', 'delivered', 'cancelled'].includes(order.status);
+  /* The restaurant's side of each order: the dashboard and kitchen screens keep their board under this key
+     (restaurant-review.js), and what they mark (accepted, preparing, ready, out, delivered) is what the guest sees. */
+  const RESTAURANT_BOARD = 'palace-owner-review-session';
+  function syncFromRestaurant() {
+    let board;
+    try { board = JSON.parse(localStorage.getItem(RESTAURANT_BOARD) || 'null')?.checkout?.orders; } catch { board = null; }
+    if (!Array.isArray(board)) return false;
+    let changed = false;
+    for (const order of orders()) {
+      const live = board.find(item => item.id === order.id);
+      if (!live) continue;
+      const status = { acknowledged: 'arrived' }[live.status] || live.status;
+      if (status && status !== order.status) {
+        order.status = status;
+        if (['ready', 'out', 'delivered', 'collected', 'arrived', 'bringing'].includes(status) && live.readyAt != null) order.readyAt ??= Date.now();
+        if (status === 'delivered' || status === 'collected') order.doneAt ??= Date.now();
+        if (status !== 'received') order.paymentLabel = String(order.paymentLabel || '').replace(/ · awaiting restaurant acceptance$/, '');
+        changed = true;
+      }
+      if (live.driver && order.driver !== live.driver) { order.driver = live.driver; changed = true; }
+    }
+    if (changed) save();
+    return changed;
+  }
 
   const addons = [
     { key: 'addon-panipuri', name: 'Pani Puri (6)', options: [], quantity: 0, unit: 695, station: 'Chaat counter' },
@@ -211,7 +245,14 @@
   const webAddons = () => webAddonIds.map(webDish).filter(dish => dish && dish.price != null)
     .map(dish => ({ key: 'add:' + dish.id, dishId: dish.id, name: dish.name, options: [], unit: dish.price, image: dish.image }));
   const kdsStation = dishId => ({ tandoor: 'Tandoor', breads: 'Tandoor', curries: 'Curry', veg: 'Curry', biryani: 'Curry', indochinese: 'Wok', appetizers: 'Appetizers', chaat: 'Appetizers', soups: 'Appetizers' })[webDish(dishId)?.category] || 'Packing';
-  function bagLines() {
+  // A price that changed after the guest added the dish is shown at the new price, and they confirm it before paying.
+  function quoted(bag) {
+    const bump = state.priceBump;
+    if (bump) bag.lines = bag.lines.map(item => item.key === bump.key ? { ...item, unit: bump.to } : item);
+    return bag;
+  }
+  function bagLines() { return quoted(rawBag()); }
+  function rawBag() {
     if (webMode()) {
       const lines = R.bag.filter(line => line.dishId).map(line => ({ key: 'web:' + line.key, ref: line.key, dishId: line.dishId, name: line.name, options: line.options || [], unit: line.unit, quantity: line.quantity, image: line.image }));
       return { sample: false, lines, tables: R.bag.some(line => line.feastId) };
@@ -237,6 +278,7 @@
   }
   const orderCost = order => order.cost || pricing(order.lines, order.method, {});
   function timing(method = state.method) {
+    if (state.table) return 'To your table in 15–25 min';
     if (state.when === 'later') return 'Scheduled for ' + (state.slotDay ? state.slotDay + ', ' : '') + slotLabel(state.slot);
     const [low, high] = readyIn[method];
     return (method === 'delivery' ? 'Arrives in ' : 'Ready in ') + low + '–' + high + ' min';
@@ -267,7 +309,7 @@
     const cost = order ? orderCost(order) : pricing(lines);
     const withTip = Boolean(order) || ['pay', 'done'].includes(state.step);
     return `<aside class="summary" aria-label="Order summary">
-      <div class="summary-head"><h2>${order ? 'Order ' + esc(order.id) : 'Your order'}</h2><p>${esc(branch().name)} · ${esc(methods[method][0])}${order ? '' : ' · ' + esc(timing())}</p></div>
+      <div class="summary-head"><h2>${order ? 'Order ' + esc(order.id) : 'Your order'}</h2><p>${esc(branch().name)} · ${esc((order ? order.table : state.table) ? 'Dine-in · Table ' + (order ? order.table : state.table) : methods[method][0])}${order ? '' : ' · ' + esc(timing())}</p></div>
       <div class="summary-body">
         ${lines.length ? `<ul class="items sum-items">${lines.map(item => itemRow(item)).join('')}</ul>` : '<p class="muted">Your bag is empty.</p>'}
         ${totals(cost, withTip)}
@@ -306,6 +348,17 @@
     const bag = bagLines();
     const icon = { pickup: 'bag', curbside: 'car', delivery: 'truck' };
     const [low] = readyIn[state.method];
+    if (state.table) return `${pageHead('Order at your table · ' + esc(branch().name), `You’re at Table ${state.table}`, 'Order from your phone. Your food comes to your table, and you can order more any time.')}
+      ${checkoutSteps()}
+      <div class="layout"><div class="stack">
+        <section class="panel stack table-here">
+          <h2 class="sec">${svg('store')} Dine-in · Table ${state.table}</h2>
+          <p>We’ll bring everything to <strong>Table ${state.table}</strong>. A server checks your first order with you.</p>
+          <p class="muted small">Need a hand? Wave to your server, or ask for the bill from the tracking page.</p>
+          <div class="row"><a class="btn" href="${menuHref}">Browse the menu</a><button type="button" class="text-btn" data-leave-table>Not at Table ${state.table}? Order for pickup or delivery</button></div>
+        </section>
+        <div class="cta-row"><span></span><button type="button" class="btn brass lg" data-go="bag">Continue to your bag →</button></div>
+      </div>${summary(bag.lines)}</div>`;
     return `${pageHead('Order online · ' + esc(branch().name), 'How would you like your order?', 'Choose how you’d like to get your food, then pick a time.')}
       ${checkoutSteps()}
       <div class="layout"><div class="stack">
@@ -376,7 +429,7 @@
           <h2 class="sec">Contact info</h2>
           <div class="cols">
             <label class="field">Full name<input name="name" required maxlength="60" value="${esc(g.name)}" autocomplete="name"></label>
-            <label class="field">Mobile number<input name="phone" type="tel" required maxlength="24" value="${esc(g.phone)}" autocomplete="tel"></label>
+            <label class="field">Mobile number${state.table ? ' (optional)' : ''}<input name="phone" type="tel"${state.table ? '' : ' required'} maxlength="24" value="${esc(g.phone)}" autocomplete="tel"></label>
           </div>
           <div class="cols">
             <label class="field">Email (for your receipt)<input name="email" type="email" maxlength="100" value="${esc(g.email)}" autocomplete="email"></label>
@@ -404,19 +457,20 @@
           <div class="cols"><label class="field">Apartment, floor or suite (optional)<input name="apt" maxlength="40" value="${esc(g.apt || '')}"></label>
           <label class="field">Instructions for the driver (optional)<input name="notes" maxlength="180" value="${esc(g.notes)}" placeholder="e.g. Ring the bell, side door"></label></div>
         </section>` : ''}
-        ${state.method === 'pickup' ? `<section class="panel loc">${svg('store')}<div><strong>Pick up inside at ${esc(branch().name)}</strong><p>${esc(address())}</p><p class="muted">Give your name or order number at the counter.</p></div></section>` : ''}
+        ${state.table ? `<section class="panel loc">${svg('store')}<div><strong>Dine-in at Table ${state.table}</strong><p>We’ll bring your food to your table.</p></div></section>` : ''}
+        ${state.method === 'pickup' && !state.table ? `<section class="panel loc">${svg('store')}<div><strong>Pick up inside at ${esc(branch().name)}</strong><p>${esc(address())}</p><p class="muted">Give your name or order number at the counter.</p></div></section>` : ''}
         <div class="cta-row"><button type="button" class="btn" data-go="bag">← Back</button><button class="btn brass lg" type="submit">Continue to payment →</button></div>
       </form>${summary(bag.lines)}</div>`;
   }
 
   // Everything the guest chose, one last time before paying, each with a way back to change it.
   function reviewPanel() {
-    const g = state.guest, how = { pickup: 'Pickup inside', curbside: 'Curbside pickup', delivery: 'Delivery' }[state.method];
+    const g = state.guest, how = state.table ? 'Dine-in' : { pickup: 'Pickup inside', curbside: 'Curbside pickup', delivery: 'Delivery' }[state.method];
     const row = (label, value, go) => `<div><dt>${label}</dt><dd>${value}</dd><dd><button type="button" class="text-btn" data-go="${go}">Change</button></dd></div>`;
     const phone = String(g.phone || '').replace(/\D/g, '').replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
     return `<section class="panel stack review-box"><h2 class="sec">Your order</h2><dl class="review-list">
       ${row('How', `${esc(how)} · ${esc(timing())}`, 'fulfill')}
-      ${row(state.method === 'delivery' ? 'Deliver to' : 'Where', esc(state.method === 'delivery' ? [g.address, g.apt].filter(Boolean).join(', ') : address()), state.method === 'delivery' ? 'checkout' : 'fulfill')}
+      ${row(state.method === 'delivery' ? 'Deliver to' : 'Where', esc(state.table ? `Table ${state.table}, ${branch().name}` : state.method === 'delivery' ? [g.address, g.apt].filter(Boolean).join(', ') : address()), state.method === 'delivery' ? 'checkout' : 'fulfill')}
       ${state.method === 'curbside' ? row('Car', esc([g.color, g.make, g.model].filter(Boolean).join(' ') || 'Not added yet'), 'checkout') : ''}
       ${row('Name', esc([g.name, phone].filter(Boolean).join(' · ')), 'checkout')}
       ${state.instructions ? row('Kitchen note', esc(state.instructions), 'bag') : ''}
@@ -432,12 +486,20 @@
       ${checkoutSteps()}
       <div class="layout"><section class="panel stack checking"><span class="spinner" aria-hidden="true"></span><p role="status"><strong>We’re checking with your bank.</strong> Your order will be sent to the kitchen as soon as the payment is confirmed. You won’t be charged twice.</p>
         <div class="row"><button type="button" class="btn brass" data-pay="received">Show confirmed result</button><button type="button" class="btn" data-pay="none">Back to payment</button></div></section>${summary(bag.lines)}</div>`;
-    const payLabel = method === 'counter' ? 'Place order · pay at pickup' : method === 'card' ? 'Pay ' + money(cost.total) : 'Pay ' + money(cost.total) + ' with ' + payMethods[method][0];
+    const bump = state.priceBump, sold = state.soldOut, offline = !navigator.onLine;
+    const blocked = (bump && !bump.ok) || (sold && !sold.ok) || offline || !bag.lines.length;
+    const changes = `${bump && !bump.ok ? `<div class="notice warn change-box" role="alert"><p><strong>A price changed.</strong> ${esc(bump.name)} is now ${money(bump.to)} (was ${money(bump.from)}). Your new total is <strong>${money(cost.total)}</strong>.</p>
+          <div class="row"><button type="button" class="btn brass" data-price-ok>Accept new price</button><button type="button" class="btn" data-price-remove>Remove ${esc(bump.name)}</button></div></div>` : ''}
+        ${sold && !sold.ok ? `<div class="notice warn change-box" role="alert"><p><strong>Sorry, ${esc(sold.name)} just sold out.</strong> We took it out of your order, so you won’t pay for it.</p>
+          <div class="row"><button type="button" class="btn brass" data-soldout-ok${bag.lines.length ? '' : ' disabled'}>Continue without it</button><button type="button" class="btn" data-go="bag">Choose a replacement</button></div></div>` : ''}
+        ${offline ? '<p class="notice warn" role="alert"><strong>You’re offline.</strong> Your bag is saved. Reconnect to pay, so you’re never charged without the restaurant getting your order.</p>' : ''}`;
+    const payLabel = state.placing ? 'Placing your order…' : method === 'counter' ? (state.table ? 'Place order · pay your server' : 'Place order · pay at pickup') : method === 'card' ? 'Pay ' + money(cost.total) : 'Pay ' + money(cost.total) + ' with ' + payMethods[method][0];
     const promo = promos[state.promo];
     return `${pageHead('Payment', 'Review and pay', 'Add a tip, use a promo code and choose how you’d like to pay.')}
       ${checkoutSteps()}
       <div class="layout"><div class="stack">
         ${state.assisted ? `<p class="notice assist-note">${svg('check')} <span><strong>MenuAssist filled this in from your chat.</strong> Check the details, then pay.</span></p>` : ''}
+        ${changes}
         ${reviewPanel()}
         ${state.payment === 'declined' ? '<p class="notice warn" role="alert"><strong>Your card was declined.</strong> Nothing was charged and your bag is saved. Try again or choose another way to pay.</p>' : ''}
         <section class="panel stack">
@@ -458,19 +520,21 @@
         <section class="panel stack">
           <h2 class="sec">How would you like to pay?</h2>
           <div class="paymethods" role="radiogroup" aria-label="Payment method">${Object.entries(payMethods).filter(([id]) => id !== 'counter' || counterOk).map(([id, [label]]) =>
-            `<button type="button" role="radio" class="paym" data-paym="${id}" aria-checked="${method === id}">${svg({ card: 'card', apple: 'apple', google: 'google', counter: 'store' }[id])}<span>${label}</span></button>`).join('')}</div>
+            `<button type="button" role="radio" class="paym" data-paym="${id}" aria-checked="${method === id}">${svg({ card: 'card', apple: 'apple', google: 'google', counter: 'store' }[id])}<span>${id === 'counter' && state.table ? 'Pay your server' : label}</span></button>`).join('')}</div>
           ${method === 'card' ? `<div class="card-form">
             <div class="cols"><label class="field">Name on card<input value="${esc(state.guest.name)}" readonly autocomplete="off"></label><label class="field">Card number<input value="4242 4242 4242 4242" readonly autocomplete="off"></label></div>
             <div class="cols3"><label class="field">Expiry<input value="08 / 28" readonly autocomplete="off"></label><label class="field">Security code<input value="•••" readonly autocomplete="off"></label><label class="field">ZIP code<input value="11419" readonly autocomplete="off"></label></div>
             <p class="muted small">A sample card is filled in. No real card is charged in this preview.</p></div>`
+            : method === 'counter' && state.table ? `<p class="notice">Pay your server by card or cash when you’re ready. Total so far <strong>${money(cost.total)}</strong>.</p>`
             : method === 'counter' ? `<p class="notice">Pay by card or cash when you collect. Please have <strong>${money(cost.total)}</strong> ready.</p>`
             : `<p class="notice">You’ll confirm the payment with ${payMethods[method][0]} on your phone.</p>`}
         </section>
         <section class="panel paybox">
           <div class="pay-total"><span>Total</span><strong>${money(cost.total)}</strong></div>
-          <button type="button" class="btn brass lg block" data-pay="received">${svg('lock')} ${payLabel}</button>
+          <button type="button" class="btn brass lg block" data-pay="received"${blocked || state.placing ? ' disabled aria-disabled="true"' : ''}${state.placing ? ' aria-busy="true"' : ''}>${svg('lock')} ${payLabel}</button>
+          ${blocked && !offline && bag.lines.length ? '<p class="muted small">Check the change above to continue.</p>' : ''}
           <p class="secure">${svg('lock')} Secure checkout. Card details go straight to the payment provider. We never see or store them.</p>
-          <p class="demo-out">Preview other results: <button type="button" class="text-btn" data-pay="declined">Card declined</button> · <button type="button" class="text-btn" data-pay="checking">Payment still checking</button></p>
+          <p class="demo-out">Preview other results: <button type="button" class="text-btn" data-pay="declined">Card declined</button> · <button type="button" class="text-btn" data-pay="checking">Payment still checking</button> · <button type="button" class="text-btn" data-demo-change="price">Price changed</button> · <button type="button" class="text-btn" data-demo-change="soldout">Item sold out</button></p>
         </section>
         <div class="cta-row"><button type="button" class="btn" data-go="checkout">← Back to your details</button><span></span></div>
       </div>${summary(bag.lines)}</div>`;
@@ -487,19 +551,20 @@
     return `${checkoutSteps()}
       <section class="confirm-hero">
         <span class="big-check" aria-hidden="true">${svg('check')}</span>
-        <div><p class="kicker">Order ${esc(order.id)} · ${esc(methods[method][0])}</p><h1>Thank you, ${esc(firstName(order.guest.name))}! Your order is in.</h1>
+        <div><p class="kicker">Order ${esc(order.id)} · ${esc(order.table ? 'Dine-in · Table ' + order.table : methods[method][0])}</p><h1>Thank you, ${esc(firstName(order.guest.name))}! Your order is in.</h1>
         <p class="lead">We’ll send updates ${esc(how)}. The restaurant will confirm your order in a minute or two.</p></div>
       </section>
       <div class="layout"><div class="stack">
         <section class="panel stack">
-          <div class="eta-row"><div><small>${method === 'delivery' ? 'Estimated arrival' : 'Ready around'}</small><strong>${esc(clock(order.promise))}</strong></div><span class="chip warn">Waiting for the restaurant</span></div>
+          <div class="eta-row"><div><small>${order.table ? 'At your table around' : method === 'delivery' ? 'Estimated arrival' : 'Ready around'}</small><strong>${esc(clock(order.promise))}</strong></div><span class="chip warn">Waiting for the restaurant</span></div>
           <ol class="mini-track"><li class="done"><span></span>Order placed</li><li><span></span>Accepted</li><li><span></span>Preparing</li><li><span></span>${method === 'delivery' ? 'On the way' : 'Ready'}</li></ol>
           <div class="row"><button type="button" class="btn brass" data-track-open="${esc(order.id)}">Track my order</button><button type="button" class="btn" data-print>Print receipt</button><button type="button" class="btn" data-new-order>Start a new order</button></div>
           <p class="muted small demo-link">Demo: <a href="owner-dashboard.html?role=manager&amp;panel=orders&amp;order=${esc(queueId(order))}#owner-orders">see this order arrive in the restaurant’s live orders</a></p>
         </section>
         <section class="panel stack">
-          <h2 class="sec">${svg(method === 'delivery' ? 'truck' : method === 'curbside' ? 'car' : 'store')} ${method === 'delivery' ? 'Delivering to' : 'Pick up at'}</h2>
-          ${method === 'delivery' ? `<p><strong>${esc(order.guest.address)}</strong>${order.guest.apt ? ', ' + esc(order.guest.apt) : ''}</p>${order.guest.notes ? `<p class="muted">Driver note: ${esc(order.guest.notes)}</p>` : ''}`
+          <h2 class="sec">${svg(method === 'delivery' ? 'truck' : method === 'curbside' ? 'car' : 'store')} ${order.table ? 'Dine-in' : method === 'delivery' ? 'Delivering to' : 'Pick up at'}</h2>
+          ${order.table ? `<p class="notice">We’ll bring it to <strong>Table ${order.table}</strong>. Want something else? <a href="${menuHref}">Order more from the menu</a>.</p>`
+            : method === 'delivery' ? `<p><strong>${esc(order.guest.address)}</strong>${order.guest.apt ? ', ' + esc(order.guest.apt) : ''}</p>${order.guest.notes ? `<p class="muted">Driver note: ${esc(order.guest.notes)}</p>` : ''}`
             : `<p><strong>${esc(branch().name)}</strong><br>${esc(address())}</p>
             ${method === 'curbside' ? `<p class="notice">Park by the side entrance and tap <strong>“I’m here”</strong> on the tracking page. We’ll bring it to your ${esc([order.guest.color, order.guest.make, order.guest.model].filter(Boolean).join(' '))}.</p>` : '<p class="notice">Head to the counter and give your name or order number.</p>'}
             <div class="row"><a class="text-btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address())}">Get directions</a><a class="text-btn" href="tel:+17188461800">Call the restaurant</a></div>`}
@@ -543,7 +608,7 @@
           ${order.status !== 'collected' && order.status !== 'cancelled' ? '<button type="button" class="btn" data-edit-vehicle>Update vehicle</button>' : ''}
         </div>` : ''}
         ${order.method === 'pickup' && order.status === 'ready' ? `<p class="notice">Show reference <strong>${esc(order.id)}</strong> at the counter.</p>` : ''}
-        ${order.method === 'delivery' ? `<div class="stack"><h2>Delivery</h2><p>${esc(order.guest.address || 'Address missing')}</p>${order.guest.notes ? `<p class="muted">${esc(order.guest.notes)}</p>` : ''}</div>` : ''}
+        ${order.method === 'delivery' ? `<div class="stack"><h2>Delivery</h2><p>${esc(order.guest.address || 'Address missing')}</p>${order.guest.notes ? `<p class="muted">${esc(order.guest.notes)}</p>` : ''}${order.driver ? `<p class="notice${order.status === 'delivered' ? ' good' : ''}">${order.status === 'delivered' ? 'Delivered by' : 'Your driver:'} <strong>${esc(order.driver)}</strong></p>` : ''}</div>` : ''}
       </section>${summary(order.lines, order)}</div>`;
   }
 
@@ -713,9 +778,9 @@
     const spice = order.lines.find(line => line.options && line.options.length)?.options[0] || 'Medium';
     const ticket = {
       id: queueId(order), branchId: 'richmond', method: order.method, payment: order.payAtCounter ? 'Pay at pickup' : 'Paid',
-      name: guest.name, phone: String(guest.phone || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3'), channel: guest.channel === 'email' ? 'Email' : 'SMS',
+      name: guest.name + (order.table ? ' · Table ' + order.table : ''), email: String(guest.email || '').slice(0, 100), table: order.table || null, phone: String(guest.phone || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3'), channel: guest.channel === 'email' ? 'Email' : 'SMS',
       address: [guest.address, guest.apt].filter(Boolean).join(', '),
-      vehicle: { make: guest.make || '', model: guest.model || '', color: guest.color || '', plate: guest.plate || '', instructions: guest.notes || '' },
+      vehicle: { make: guest.make || '', model: guest.model || '', color: guest.color || '', plate: guest.plate || '', instructions: order.table ? 'Dine-in Table ' + order.table : guest.notes || '' },
       items, dishes, spice, cost: { subtotal: order.cost.subtotal - order.cost.discount, tax: order.cost.tax, fee: order.cost.fee, tip: order.cost.tip, total: order.cost.total },
       etaMinutes: minutes, scheduledMinutes: order.when === 'later' ? Math.max(0, minutes - 30) : null
     };
@@ -730,17 +795,18 @@
     if (!bag.lines.length) { state.step = 'bag'; save(); render(); return; }
     const cost = pricing(bag.lines);
     const counter = state.payMethod === 'counter' && state.method !== 'delivery';
-    const promise = state.when === 'later' ? slotTime(state.slot, state.slotDate) : Date.now() + readyIn[state.method][1] * 60000;
+    const promise = state.table ? Date.now() + 25 * 60000 : state.when === 'later' ? slotTime(state.slot, state.slotDate) : Date.now() + readyIn[state.method][1] * 60000;
     const created = {
       id: 'RH-' + String(Date.now()).slice(-4),
       method: state.method,
       when: state.when,
+      table: state.table || 0,
       guest: { ...state.guest },
       lines: bag.lines.map(item => ({ ...item, packed: false })),
       cost,
       payMethod: counter ? 'counter' : state.payMethod,
       payAtCounter: counter,
-      kitchenNote: state.instructions || '',
+      kitchenNote: [state.table ? 'Dine-in Table ' + state.table : '', state.instructions || ''].filter(Boolean).join(' · '),
       utensils: Boolean(state.utensils),
       status: 'received',
       paymentLabel: counter ? 'Pay at pickup · awaiting restaurant acceptance' : 'Payment received · awaiting restaurant acceptance',
@@ -768,6 +834,9 @@
     state.payment = 'received';
     state.step = 'done';
     state.assisted = false;
+    state.placing = false;
+    state.priceBump = null;
+    state.soldOut = null;
     save();
     say('Order ' + created.id + ' placed. Waiting for the restaurant to accept it.');
     render();
@@ -780,8 +849,13 @@
       if (on) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    if (state.view === 'track') syncFromRestaurant();
     main.innerHTML = state.view === 'staff' ? staff() : state.view === 'track' ? track() : guest();
   }
+  // A kitchen or dashboard tab moved the order on: show it straight away.
+  addEventListener('storage', event => {
+    if (event.key === RESTAURANT_BOARD && state.view === 'track' && syncFromRestaurant()) render();
+  });
 
   main.addEventListener('click', event => {
     const method = event.target.closest('[data-method]');
@@ -797,6 +871,13 @@
     if (when) { state.when = when.dataset.when; save(); render(); }
     if (go) { state.step = go.dataset.go; save(); render(); window.scrollTo(0, 0); }
     if (pay) {
+      if (pay.disabled || state.placing) return;
+      if (pay.dataset.pay === 'received') {
+        // One tap places one order: the button locks at once and the order is sent once.
+        state.placing = true; state.payment = 'received'; save(); render(); say('Placing your order…');
+        setTimeout(place, 700);
+        return;
+      }
       state.payment = pay.dataset.pay;
       if (state.payment === 'received') place();
       else { save(); render(); say(state.payment === 'declined' ? 'Card declined. Nothing was charged and your bag is saved.' : state.payment === 'checking' ? 'Confirming your payment.' : 'Back to payment.'); }
@@ -851,7 +932,34 @@
     if (event.target.closest('[data-new-order]') && webMode()) { location.href = menuHref; return; }
     if (event.target.closest('[data-new-order]')) { Object.assign(state, { step: 'fulfill', qty: {}, promo: '', promoTry: '', promoError: '', payment: 'none', instructions: '', utensils: false, lastOrder: '' }); save(); render(); window.scrollTo(0, 0); }
     if (event.target.closest('[data-print]')) window.print();
+    if (event.target.closest('[data-leave-table]')) { state.table = 0; save(); render(); say('Choose pickup, curbside or delivery.'); }
+    const demoChange = event.target.closest('[data-demo-change]');
+    if (demoChange) {
+      const lines = bagLines().lines;
+      if (!lines.length) return;
+      if (demoChange.dataset.demoChange === 'price') {
+        const item = lines[0];
+        state.priceBump = { key: item.key, name: item.name, from: item.unit, to: item.unit + 100, ok: false };
+        say(`${item.name} now costs ${money(item.unit + 100)}. Confirm the new price to pay.`);
+      } else {
+        const item = lines[lines.length - 1];
+        removeLine(item.key);
+        state.soldOut = { name: item.name, ok: false };
+        say(`${item.name} sold out and was taken out of your order.`);
+      }
+      state.payment = 'none'; save(); render();
+      main.querySelector('.change-box')?.scrollIntoView({ block: 'center' });
+    }
+    if (event.target.closest('[data-price-ok]') && state.priceBump) { state.priceBump.ok = true; save(); render(); say('New price accepted.'); }
+    if (event.target.closest('[data-price-remove]') && state.priceBump) { removeLine(state.priceBump.key); const name = state.priceBump.name; state.priceBump = null; save(); render(); say(name + ' removed.'); }
+    if (event.target.closest('[data-soldout-ok]') && state.soldOut) { state.soldOut.ok = true; save(); render(); say('Continuing without it.'); }
   });
+  function removeLine(key) {
+    if (webMode()) { const line = R.bag.find(entry => 'web:' + entry.key === key); if (line) R.update(line.key, 0); }
+    else { state.qty = { ...state.qty, [key]: 0 }; }
+  }
+  addEventListener('online', () => { if (state.step === 'pay') render(); });
+  addEventListener('offline', () => { if (state.step === 'pay') render(); });
 
   main.addEventListener('change', event => {
     if (event.target.matches('[data-note]')) { state.instructions = event.target.value.slice(0, 200); save(); }

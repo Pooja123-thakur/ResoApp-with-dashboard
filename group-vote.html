@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vote on your event · Royal India Palace</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23fbf6eb'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23703246' font-family='serif'%3ER%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Help choose the menu and date for a group event at Royal India Palace.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="order-flow.css?v=21">
+<script src="website-looks.js?v=1"></script>
+<script src="festivals.js?v=2"></script>
+<script src="order-flow-look.js?v=3"></script>
+<style>
+  .gv{display:grid;gap:18px;padding:28px 0 48px}
+  .gv h1{font:400 clamp(28px,4vw,40px)/1.15 var(--f-d);margin:0;color:var(--ink)}
+  .gv .lead{margin:6px 0 0;color:var(--muted)}
+  .gv-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+  .gv-opts{display:grid;gap:10px}
+  .gv-opt{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+  .gv-opt:has(input:checked){border:2px solid var(--navy-3);padding:13px}
+  .gv-opt input{width:20px;height:20px;accent-color:var(--navy-3)}
+  .gv-opt small{display:block;color:var(--muted)}
+  .gv-opt b{font-size:15px;white-space:nowrap}
+  .gv fieldset{border:0;padding:0;margin:0 0 6px;display:grid;gap:10px}
+  .gv legend{font:400 22px/1.2 var(--f-d);color:var(--ink);margin-bottom:8px}
+  .gv-bars{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .gv-bars li{display:grid;gap:4px}
+  .gv-bars span{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+  .gv-bars i{display:block;height:10px;border-radius:6px;background:color-mix(in srgb,var(--navy-3) 14%,transparent);position:relative;overflow:hidden}
+  .gv-bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--navy-3);border-radius:6px;transition:width .4s ease}
+  .gv-who{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .gv .field{display:grid;gap:6px;font-weight:600}
+  .gv .field input{padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .gv-done{padding:14px;border-radius:12px;background:#dceadf;color:#173d26}
+  .gv-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--muted);font-size:15px;margin-top:10px}
+  @media (max-width:820px){.gv-grid{grid-template-columns:1fr}.gv-who{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<svg class="of-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><filter id="logo-gold" color-interpolation-filters="sRGB"><feColorMatrix type="luminanceToAlpha" result="logo-alpha"/><feFlood flood-color="#f4d18a"/><feComposite in2="logo-alpha" operator="in"/></filter></svg>
+<header class="of-header">
+  <div class="of-wrap of-header-in">
+    <a class="of-brand" href="index.html"><img src="resimages/rip/logo.webp" alt="" width="1400" height="1008"><span>Royal India Palace<small>Events & catering</small></span></a>
+    <nav class="of-nav" aria-label="Site"><a href="index.html">Home</a><a href="index.html#menu-book">Menu</a><a href="restaurant.html?view=banquets">Events</a></nav>
+  </div>
+</header>
+<main id="main" class="of-wrap gv" tabindex="-1"></main>
+<footer class="of-footer"><div class="of-wrap of-footer-in"><p>Royal India Palace · 118-06 Atlantic Ave, South Richmond Hill, NY 11419</p><p><a href="tel:+17188461800">(718) 846-1800</a></p></div></footer>
+<p class="sr-only" id="live" role="status"></p>
+<script>
+(() => {
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const id = (new URLSearchParams(location.search).get('event') || 'EVT-1047').replace(/[^\w-]/g, '').slice(0, 20);
+  const KEY = 'palace-event-votes';
+  // Sample event. A live vote is created by the restaurant from Catering & Events and shared as a link.
+  const event = {
+    id, host: 'Priya Mehta', title: 'Team holiday dinner', guests: 18, closes: 'Mon, Dec 28',
+    packages: [['royal', 'Royal Feast', 'Butter chicken, lamb rogan josh, paneer tikka, biryani, naan, gulab jamun', '$42 a guest'], ['tandoor', 'Tandoori Classic', 'Mixed grill platter, dal makhani, veg korma, rice, naan, kheer', '$34 a guest'], ['veg', 'Garden Vegetarian', 'Paneer butter masala, chole, aloo gobi, veg biryani, naan, rasmalai', '$30 a guest']],
+    dates: [['jan2', 'Sat, Jan 2 · 7 PM'], ['jan9', 'Sat, Jan 9 · 7 PM'], ['jan16', 'Sat, Jan 16 · 7 PM']],
+    seed: { royal: 8, tandoor: 4, veg: 0, jan2: 9, jan9: 3, jan16: 0 }
+  };
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}')[id] || { votes: [], sent: false }; } catch { return { votes: [], sent: false }; } };
+  const write = v => { try { const all = JSON.parse(localStorage.getItem(KEY) || '{}'); all[id] = v; localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* This visit only. */ } };
+  const main = document.querySelector('#main'), live = document.querySelector('#live');
+  function counts() {
+    const c = { ...event.seed };
+    for (const v of read().votes) { c[v.pkg] = (c[v.pkg] || 0) + 1; c[v.date] = (c[v.date] || 0) + 1; }
+    return c;
+  }
+  const bars = (list, c) => { const top = Math.max(1, ...list.map(([k]) => c[k] || 0)); return `<ul class="gv-bars">${list.map(([k, name]) => `<li><span><span>${esc(name)}</span><b>${c[k] || 0}</b></span><i style="--w:${Math.round((c[k] || 0) / top * 100)}%"></i></li>`).join('')}</ul>`; };
+  function render(note = '') {
+    const state = read(), c = counts(), voted = event.seed.royal + event.seed.tandoor + event.seed.veg + state.votes.length;
+    const mine = state.votes.find(v => v.me);
+    main.innerHTML = `<div><p class="kicker">Group vote · ${esc(event.id)}</p><h1>${esc(event.title)}</h1>
+        <p class="lead">${esc(event.host)} invited ${event.guests} people to choose the menu and date. Voting closes ${esc(event.closes)}.</p>
+        <div class="gv-meta"><span>${voted} of ${event.guests} have voted</span><span>Prices before tax and service</span></div></div>
+      ${note ? `<p class="gv-done" role="status">${note}</p>` : ''}
+      <div class="gv-grid">
+        <section class="panel stack">${state.sent ? `<p class="gv-done"><strong>The host sent the group’s choice to the Palace.</strong> The events team will send a quote within one business day.</p>` : mine ? `<p class="gv-done"><strong>Thanks, ${esc(mine.name)}! Your vote is in.</strong> You can change it until voting closes.</p><button type="button" class="btn" data-change>Change my vote</button>` : `<form id="voteForm" class="stack">
+          <fieldset><legend>Which menu?</legend><div class="gv-opts">${event.packages.map(([k, name, what, price], i) => `<label class="gv-opt"><input type="radio" name="pkg" value="${k}"${i === 0 ? ' required' : ''}><span><strong>${esc(name)}</strong><small>${esc(what)}</small></span><b>${esc(price)}</b></label>`).join('')}</div></fieldset>
+          <fieldset><legend>Which date?</legend><div class="gv-opts">${event.dates.map(([k, name], i) => `<label class="gv-opt"><input type="radio" name="date" value="${k}"${i === 0 ? ' required' : ''}><span><strong>${esc(name)}</strong></span><span></span></label>`).join('')}</div></fieldset>
+          <div class="gv-who"><label class="field">Your name<input name="name" required maxlength="40" autocomplete="name"></label><label class="field">Dietary needs (optional)<input name="diet" maxlength="80" placeholder="e.g. vegetarian, nut allergy"></label></div>
+          <button class="btn brass lg" type="submit">Send my vote</button>
+          <p class="muted small">Your name is shown only to ${esc(event.host)} and the Palace events team.</p></form>`}
+        </section>
+        <aside class="panel stack" aria-label="Results so far">
+          <h2 class="sec">Results so far</h2>
+          <h3 style="margin:0">Menu</h3>${bars(event.packages, c)}
+          <h3 style="margin:8px 0 0">Date</h3>${bars(event.dates, c)}
+          ${state.sent ? '' : `<hr style="border:0;border-top:1px solid var(--line);margin:8px 0"><p class="muted small">For ${esc(event.host)} (the host):</p><button type="button" class="btn" data-send>Send the top choice to the Palace</button>`}
+        </aside>
+      </div>`;
+  }
+  main.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = new FormData(e.target), state = read();
+    state.votes = state.votes.filter(v => !v.me);
+    state.votes.push({ me: true, name: String(d.get('name')).trim().slice(0, 40), diet: String(d.get('diet') || '').slice(0, 80), pkg: String(d.get('pkg')), date: String(d.get('date')), at: new Date().toISOString() });
+    write(state); live.textContent = 'Vote sent.'; render();
+  });
+  main.addEventListener('click', e => {
+    if (e.target.closest('[data-change]')) { const s = read(); s.votes = s.votes.filter(v => !v.me); write(s); render(); }
+    if (e.target.closest('[data-send]')) {
+      const c = counts(), pick = list => list.reduce((a, b) => (c[b[0]] || 0) > (c[a[0]] || 0) ? b : a);
+      const s = read(); s.sent = true; s.choice = { pkg: pick(event.packages)[1], date: pick(event.dates)[1] }; write(s);
+      render(`Sent: <strong>${esc(s.choice.pkg)}</strong> on <strong>${esc(s.choice.date)}</strong>.`);
+      live.textContent = 'Choice sent to the Palace.';
+    }
+  });
+  render();
+})();
+</script>
+<script src="website-language.js?v=1" defer></script>
+</body>
+</html>

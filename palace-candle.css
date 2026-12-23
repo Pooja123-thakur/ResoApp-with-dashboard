@@ -1,8 +1,6 @@
 /* The homepage opening, "Candlelight": each offer's photograph glows out of a dark room in that offer's own colour,
    on the right for one offer and on the left for the next. palace-hero.js fills it; only transforms and opacity move.
-   .hero.lk marks this layout, .is-night its dark wall. The base rules for the stage are in palace.css.
-   The nine other layouts that were tried are kept in palace-heroes.css and palace-heroes.js, which no page loads.
-   To try them again, load both in index.html and put data-look-picker on the .hero section. */
+   .hero.lk marks this layout, .is-night its dark wall. The base rules for the stage are in palace.css. */
 
 /* ---------- The words, the buttons and the offer arrows ---------- */
 /* The room is dark in both the light and the dark theme, so its words are always light.

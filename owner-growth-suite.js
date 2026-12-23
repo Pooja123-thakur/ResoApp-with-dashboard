@@ -149,11 +149,12 @@
   }
   S.register('offers',{title:'Offers & Promotions',render:offers,act:offerAct,submit:offerSubmit});
 
-  const campaignChannels=['Email','SMS','Push'];
+  const campaignChannels=['Email','SMS','WhatsApp','Push','In-app'];
   const campaignData=()=>store('marketing',()=>({campaigns:[
     ['Weekend Feast – 20% Off','Email',12480,'Sent',32.4,7.1,5.6,2480],['Family Meal Deal','SMS',8920,'Scheduled',0,0,0,0],
     ['New Menu Launch','Push',18500,'Draft',0,0,0,0],['Birthday Special','Email',6210,'Sent',28.1,6.3,4.9,1760],
-    ['Catering & Events','Email',4860,'Sent',24.7,5.5,6.1,1930]
+    ['Catering & Events','Email',4860,'Sent',24.7,5.5,6.1,1930],
+    ['Diwali Sweets Pre-order','WhatsApp',2140,'Scheduled',0,0,0,0],['Rewards Wallet Reminder','In-app',3900,'Sent',41.2,12.8,7.4,1210]
   ].map(([title,channel,audience,status,opened,clicked,conversion,revenue],i)=>({id:'campaign-'+i,title,channel,audience,status,opened,clicked,conversion,revenue,date:day(i===1?4:-i),time:'10:00',zone:'ET',subject:title,copy:'Make plans at Royal India Palace. Explore your favorite dishes, dining options and upcoming events.',segment:'Opted-in Guests',unsubscribe:true,consent:true})),
     templates:['Palace dining update','Weekend family meal','Private events at the Palace']}));
   function campaignFields(row){
@@ -180,7 +181,7 @@
     const audience=panel('Audience & Segmentation',list(['Opted-in Guests','Loyalty Members','VIP','Inactive / opted-in'].map((name,i)=>[name,S.service().customers().records.filter(row=>i===0?row.consent.length:i===1?row.tier:i===2?row.segment==='VIP':row.segment==='Inactive'&&row.consent.length).length,'people'])));
     return page('Marketing Campaigns','Create and review email, SMS and push campaign drafts and schedules.','megaphone',
       action('campaign-new','+ Create Campaign','os-primary')+action('campaign-templates','Templates')+action('export','Export')+action('campaign-settings','Settings'),
-      tabs([['overview','Overview','menu'],['email','Email Campaigns','link'],['sms','SMS Campaigns','people'],['push','Push Notifications','bell'],['automations','Automations','gear'],['reports','Reports & Analytics','report']],group)+
+      tabs([['overview','Overview','menu'],['email','Email Campaigns','link'],['sms','SMS Campaigns','people'],['whatsapp','WhatsApp','send'],['push','Push Notifications','bell'],['in-app','In-app Messages','monitor'],['automations','Automations','gear'],['reports','Reports & Analytics','report']],group)+
       kpis([['Total Campaigns',all.length,'link'],['Messages Sent (Sample)',sum(sent,row=>row.audience),'send'],['Recipients Reached (Sample)',sum(sent,row=>row.audience),'people'],['Open Rate',avg('opened'),'report'],['Click-Through Rate',avg('clicked'),'tag'],
         ['Conversion Rate',avg('conversion'),'cart'],['Revenue Generated',amount(sum(sent,row=>row.revenue)),'coin']])+
       (group==='reports'?performance:group==='automations'?panel('Automations & Journeys',empty('No live automation provider is connected. Schedule campaign drafts for review.'),link(locationUrl('social'),'Open Social Calendar')):

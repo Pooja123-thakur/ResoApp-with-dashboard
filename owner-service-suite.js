@@ -32,6 +32,16 @@
       field('guests','Guest Count',record.guests||1,'number',{required:true,min:1,max:500})+field('venue','Venue / Hall',record.venue,venues.map(([name])=>name))+
       field('package','Menu Package',record.package)+field('dietary','Dietary Requirements',record.dietary,'textarea')+field('coordinator','Coordinator',record.coordinator||'Meera Desai')+field('setup','Setup / Delivery',record.setup||'In-house Setup');
   }
+  /* Quote validity, versions and the guests' group vote (blueprint 16.3). Expired quotes can't be accepted until resent. */
+  const quoteState=row=>!row.valid?['No expiry set','slate']:row.valid<day()?['Expired '+row.valid,'red']:['Valid until '+row.valid,'green'];
+  const sampleVote={voted:12,invited:18,packages:[['Royal Feast',8],['Tandoori Classic',4]],dates:[['Sat, Jan 2',9],['Sat, Jan 9',3]],closes:'Dec 28'};
+  function quoteExtras(row){
+    const [label,tone]=quoteState(row), vote=row.vote||(row.id==='EVT-1047'?sampleVote:null);
+    const bars=items=>{const top=Math.max(...items.map(([,n])=>n),1);return `<ul class="ev-votes">${items.map(([name,n])=>`<li><span>${esc(name)}</span><i style="--w:${Math.round(n/top*100)}%"></i><b>${n}</b></li>`).join('')}</ul>`;};
+    return `<div class="suite-split equal">${panel('Quote Versions',`<p>${pill(label,tone)}</p>`+(row.revisions?.length?list(row.revisions.map(r=>['Version '+r.v+' · '+amount(r.quote)+(r.change?' · '+r.change:''),'Sent '+r.at.slice(0,10)+' · valid until '+r.valid,'box'])):empty('No quote sent yet. Saving creates version 1; each later save sends a revised version.')))}
+      ${panel('Group Vote',vote?`<p class="adm-muted">${vote.voted} of ${vote.invited} guests voted · closes ${esc(vote.closes)}</p><h3 class="adm-sub">Package</h3>${bars(vote.packages)}<h3 class="adm-sub">Date</h3>${bars(vote.dates)}`
+        :`<p class="adm-muted">Let the host’s guests vote on the package and date before you quote.</p>`,`<a class="btn" href="group-vote.html?event=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">${vote?'Open Vote Page':'Start a Group Vote'}</a>`)}</div>`;
+  }
   function events(){
     const state=eventData(),rows=state.records,group=tab(),section=sub();
     const stages=[['overview','Catering Overview','cloche'],['catering','Catering Orders','truck'],['banquet','Banquet Bookings','people'],['private','Private Dining','food'],['public','Public Events','tag'],['packages','Packages & Menus','box'],['calendar','Event Calendar','calendar']];
@@ -45,13 +55,15 @@
       filters('Search by name, event type, phone or email…',[['type','All Event Types',eventTypes]])+
       table(['Inquiry #','Customer','Event Type','Event Date','Guests','Status','Value (Est.)'],filtered.map(row=>({id:row.id,cells:[open(row.id,'#'+row.id),esc(row.name),esc(row.type),esc(row.date),esc(row.guests),badge(row.status),amount(row.quote)]}))));
     const detail=current?titleDetail('Event Inquiry – #'+current.id,tabs([['details','Details'],['quote','Quote & Payment'],['setup','Event Setup'],['notes','Notes & Activity']],section,'sub')+
-      (section==='quote'?form('event-quote',field('quote','Total Quote (USD)',current.quote||0,'number',{required:true,min:0,step:'.01'})+field('deposit','Demo Deposit (USD)',current.deposit||0,'number',{required:true,min:0,step:'.01'})+field('due','Due Date',current.due||current.date,'date'),submit('Save Quote'),current.id)
+      (section==='quote'?form('event-quote',field('quote','Total Quote (USD)',current.quote||0,'number',{required:true,min:0,step:'.01'})+field('deposit','Demo Deposit (USD)',current.deposit||0,'number',{required:true,min:0,step:'.01'})+field('due','Deposit Due Date',current.due||current.date,'date')+
+          field('valid','Quote Valid Until',current.valid||S.day(14),'date',{required:true})+field('change','What changed in this version (optional)','','text',{maxlength:120,placeholder:'e.g. Added a dessert station'}),submit(current.revisions?.length?'Send Revised Quote':'Save Quote'),current.id)+
+        quoteExtras(current)
       :section==='setup'?list([['Venue',current.venue,'building'],['Coordinator',current.coordinator,'people'],['Setup',current.setup,'truck'],['Package',current.package||'Unassigned','cloche']])
       :section==='notes'?history(current)+form('event-note',field('note','Internal Note','','textarea',{required:true}),submit('Add Note'),current.id)
       :`<div class="suite-split equal">${panel(current.name,list([['Phone',current.phone||'—','headset'],['Email',current.email||'—','link']]))}
         ${panel('Event Date',list([['Date',current.date,'calendar'],['Time',current.time+' – '+current.end,'clock'],['Location',S.env().branchName(),'pin']]))}</div>
         <div class="suite-info-grid">${[['Event Type',current.type],['Guest Count',current.guests+' guests'],['Venue / Hall',current.venue],['Cuisine / Menu Package',current.package||'Unassigned'],['Dietary Requirements',current.dietary||'None recorded'],['Coordinator',current.coordinator]].map(([key,value])=>`<div><small>${key}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
-        ${metrics([['Total Quote',amount(current.quote),'box','purple'],['Demo Deposit',amount(current.deposit),'coin','green'],['Balance Due',amount((current.quote||0)-(current.deposit||0)),'card','orange']])}`)+
+        ${metrics([['Quote Status',quoteState(current)[0],'clock',quoteState(current)[1]==='red'?'red':'blue'],['Total Quote',amount(current.quote),'box','purple'],['Demo Deposit',amount(current.deposit),'coin','green'],['Balance Due',amount((current.quote||0)-(current.deposit||0)),'card','orange']])}`)+
       `<div class="suite-actions">${action('event-message','Draft Message')}${action('event-edit','Modify Event')}${action('event-status','Update Status','os-primary')}</div>`,badge(current.status)):empty('Select an inquiry.');
     if(group==='packages')return page('Catering & Banquet Management','Review approved package examples and menu options.','calendar',action('event-new','+ Create Inquiry','os-primary'),tabs(stages,group)+
       `<div class="suite-three">${[['Royal Wedding Package','galaxy1'],['Palace Buffet','buffet'],['Outdoor Catering','dishes-wine']].map(([name,photo])=>panel(name,image(photo)+link('restaurant.html?view=catering','View Catering Menu'))).join('')}</div>`);
@@ -84,7 +96,8 @@
     }else if(!row)return;
     if(name==='event-quote'){
       if(Number(values.deposit)>Number(values.quote)){S.env().error('Deposit must be within the quote total.');return;}
-      Object.assign(row,values,{status:row.status==='Confirmed'?'Confirmed':Number(values.deposit)>0?'Deposit Pending':'Quoted'});log(row,'Demo quote saved');
+      const {change,...quote}=values;row.revisions||=[];row.revisions.unshift({v:row.revisions.length+1,quote:Number(values.quote),valid:values.valid,change,at:new Date().toISOString()});
+      Object.assign(row,quote,{status:row.status==='Confirmed'?'Confirmed':Number(values.deposit)>0?'Deposit Pending':'Quoted'});log(row,row.revisions.length>1?'Revised quote sent (version '+row.revisions.length+')':'Quote sent (version 1)');
     }
     if(name==='event-status'){
       if(values.status==='Confirmed'&&state.records.some(other=>other.id!==row.id&&other.status==='Confirmed'&&other.venue===row.venue&&other.date===row.date&&other.time<row.end&&row.time<other.end)){S.env().error('That venue already has an overlapping confirmed event.');return;}
@@ -95,13 +108,30 @@
   }
   S.register('events',{title:'Catering & Banquet Management',render:events,act:eventAct,submit:eventSubmit});
 
-  const peopleData=()=>store('customers',()=>({records:(S.env().branchId()==='richmond'?['Jordan Lee','Neha Sharma','Karan Gupta','Priya Singh','Daniel Ortiz','Leela Kapoor','Amit Verma','Sarah Patel']:['Ellis Reed','Robin Chen'])
+  /* A guest who orders on the website joins the customer list with that first order (name, phone, email, how they
+     want updates), and each later order adds to their count and spend. */
+  function addWebsiteGuests(data){
+    const branch=S.env().branchId();
+    for(const order of (S.env().session()?.orders||[]).filter(item=>/^(?:RH|WEB)-\d/.test(item.id)&&item.name&&(branch==='all'||item.branchId===branch))){
+      const name=String(order.name).replace(/ · Table \d+$/,''), key='WEB-'+(String(order.phone||'').replace(/\D/g,'').slice(-10)||name.toLowerCase().replace(/[^a-z]+/g,'-'));
+      let row=data.records.find(item=>item.id===key);
+      if(!row){
+        row={id:key,name,email:order.email||'',phone:order.phone||'',segment:'New',tier:'Member',since:day(),visit:day(),orders:0,spend:0,cuisine:'',spice:order.spice||'',
+          diet:'Preferences to confirm',favorites:'',consent:order.channel?[order.channel]:[],consentDate:day(),tags:['Website order'],seen:[]};
+        data.records.unshift(row);
+      }
+      row.seen||=[];
+      if(!row.seen.includes(order.id)){row.seen.push(order.id);row.orders+=1;row.spend=Math.round((row.spend+(order.cost?.total||0)/100)*100)/100;row.visit=day();}
+    }
+    return data;
+  }
+  const peopleData=()=>addWebsiteGuests(store('customers',()=>({records:(S.env().branchId()==='richmond'?['Jordan Lee','Neha Sharma','Karan Gupta','Priya Singh','Daniel Ortiz','Leela Kapoor','Amit Verma','Sarah Patel']:['Ellis Reed','Robin Chen'])
     .map((name,i)=>({id:'CUST-'+(10048-i),name,email:name.toLowerCase().replace(' ','.')+'@example.test',phone:'718-555-01'+String(42+i),
       segment:['VIP','Returning','VIP','New','Returning','VIP','Returning','New'][i],tier:['Gold','Silver','Gold','Member','Silver','Platinum','Silver','Member'][i],
       since:day(-80-i*30),visit:day(-i),orders:[24,12,18,3,9,28,11,2][i],spend:[1248.60,642,1120,118.50,436.75,1876,598.40,86][i],
       cuisine:i%2?'Indo-Chinese':'Indian, Tandoor',spice:i%2?'Mild':'Medium',diet:'Preferences to confirm',
       favorites:'Butter Chicken, Garlic Naan',consent:i%3===0?['Email']:i%3===1?['Email','SMS']:[],consentDate:day(-90),
-      tags:i%3===0?['Frequent Diner','Catering Interest']:['Returning Guest']})),segments:['VIP','Returning','New','Inactive']}));
+      tags:i%3===0?['Frequent Diner','Catering Interest']:['Returning Guest']})),segments:['VIP','Returning','New','Inactive']})));
   const customer=()=>peopleData().records.find(row=>row.id===ui().selected);
   const memberTier=record=>{const p=balance(record);return p>=7500?'Platinum':p>=5000?'Gold':p>=1000?'Silver':'Member';};
   function customers(){
@@ -120,7 +150,8 @@
       :`<div class="suite-split equal">${panel('Customer Preferences',list([['Favorite Cuisine',row.cuisine||'—','food'],['Spice Level',row.spice||'—','heat'],['Dietary',row.diet||'—','cloche'],['Favorites',row.favorites||'—','star']]),action('customer-edit','Edit Preferences'))}
        ${panel('Loyalty & Rewards',list([['Membership',memberTier(row),'star'],['Points Balance',balance(row),'coin'],['Total Orders',row.orders,'bag'],['Total Spend',amount(row.spend),'card']]))}
        ${panel('Communication & Consent',form('consent',['Email','SMS','WhatsApp'].map(name=>checkbox('consent',name,row.consent.includes(name),name)).join(''),submit('Save Consent'),row.id)+`<small>${row.consent.length?'Demo opt-in recorded '+esc(row.consentDate):'No marketing consent recorded.'}</small>`)}
-       ${panel('Quick Actions',`<div class="os-quick-stack">${link(locationUrl('offers'),'Create Offer for Customer')}${link(locationUrl('loyalty','adjustments'),'Adjust Loyalty Points')}${action('customer-message','Draft Message')}${action('customer-inactive',row.segment==='Inactive'?'Reactivate':'Mark Inactive')}</div>`)}</div>
+       ${panel('Quick Actions',`<div class="os-quick-stack">${link(locationUrl('offers'),'Create Offer for Customer')}${link(locationUrl('loyalty','adjustments'),'Adjust Loyalty Points')}${action('customer-message','Draft Message')}${action('customer-inactive',row.segment==='Inactive'?'Reactivate':'Mark Inactive')}</div>`)}
+       ${panel('Privacy Requests',`<p class="adm-muted">When a guest asks for a copy of their data, or to be deleted, log it here. Receipts stay for tax records.</p><div class="os-quick-stack">${link(locationUrl('privacy')+'&request=export&guest='+encodeURIComponent(row.name),'Export Guest Data')}${link(locationUrl('privacy')+'&request=delete&guest='+encodeURIComponent(row.name),'Delete Guest Data')}</div>`)}</div>
        ${panel('Customer Tags / Segments',`<div class="suite-actions">${row.tags.map(name=>action('tag-remove',name+' ×','',{'data-value':name})).join('')}${action('tag-add','+ Add Tag')}</div>`)}`),action('customer-edit','Edit')):empty('Select a customer.');
     return page('Customer Management (CRM)','Manage customer profiles, order history, preferences and loyalty by location.','people',
       action('customer-new','+ Add Customer','os-primary')+action('customer-import','Import Customers')+action('segments','Manage Segments')+action('merge','Merge Duplicates'),
@@ -184,7 +215,7 @@
   const loyaltyData=()=>store('loyalty',()=>({active:true,earn:10,redeem:100,min:500,expiry:12,notify:7,autoExpiry:true,branches:[S.env().branchId()],
     rewards:[['Free Garlic Naan',500,'sample-garlic-naan'],['Free Dessert (Gulab Jamun)',750,'dishes-wine'],['$10 Off Next Order',1000,'sample-butter-chicken']].map(([name,points,photo],i)=>({id:'reward-'+i,name,points,photo,status:'Active'})),
     tiers:[['Gold',5000,'Premium rewards'],['Silver',1000,'Exclusive offers'],['Member',0,'Earn points on orders']].map(([name,threshold,benefit])=>({id:name,name,threshold,benefit})),
-    ledger:peopleData().records.map((person,i)=>({id:'loyalty-start-'+i,member:person.id,points:[5480,1620,5050,350,910,7600,1360,240][i],reason:'Opening demo balance',date:day(-i)})),
+    ledger:peopleData().records.map((person,i)=>({id:'loyalty-start-'+i,member:person.id,points:[5480,1620,5050,350,910,7600,1360,240][i]??0,reason:'Opening demo balance',date:day(-i)})),
     requests:peopleData().records.slice(4,6).map((person,i)=>({id:'ADJ-'+(1002-i),member:person.id,points:i?-100:250,reason:i?'Order cancellation correction':'Missing points review',date:day(),status:'Pending'}))}));
   const balance=record=>sum(loyaltyData().ledger.filter(item=>item.member===record.id),item=>item.points);
   const memberName=id=>peopleData().records.find(record=>record.id===id)?.name||'Former member';
