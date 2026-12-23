@@ -43,7 +43,7 @@
   .ok{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#e4f2ef;color:#124b42;font-size:14px}
   .demo{margin-top:18px;padding:12px;border-radius:10px;background:#f6f8fa;font-size:14px;color:var(--muted)}
   .demo strong{color:var(--ink)}
-  .accounts{display:grid;gap:6px;margin-top:8px}
+  .accounts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-top:8px}
   .accounts button{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:14px/1.2 "Mukta",system-ui,sans-serif;cursor:pointer;text-align:left}
   .accounts button:hover{border-color:var(--teal)}
   .accounts small{color:var(--muted)}
@@ -91,7 +91,7 @@
       <form id="formPin" role="tabpanel" aria-labelledby="tabPin" hidden novalidate>
         <label>Location<select name="branch"><option value="richmond">Richmond Hill</option><option value="astoria">Astoria</option></select></label>
         <label>Your 4-digit PIN<input name="pin" class="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>
-        <p class="lead" style="font-size:14px">For shared kitchen and counter tablets. A PIN only opens the kitchen, counter or delivery screens.</p>
+        <p class="lead" style="font-size:14px">For shared tablets at the front desk, floor, kitchen and counter. A PIN only opens that person’s own screens.</p>
         <button class="btn" type="submit">Sign in</button>
       </form>
       <div class="demo"><strong>Preview accounts</strong> (no real sign-in: password <strong>palace</strong>, PIN <strong>1234</strong>, code <strong>246810</strong>)
@@ -131,9 +131,17 @@
     { email: 'raj@royalindiapalace.com', name: 'Raj Patel', role: 'owner', label: 'Owner', branches: ['richmond', 'astoria'] },
     { email: 'alex@royalindiapalace.com', name: 'Alex Rivera', role: 'manager', label: 'Branch manager', branches: ['richmond'] },
     { email: 'anita@royalindiapalace.com', name: 'Anita Desai', role: 'finance', label: 'Finance', branches: ['richmond', 'astoria'] },
+    { email: 'marcus@royalindiapalace.com', name: 'Marcus Bell', role: 'gm', label: 'General manager', branches: ['richmond', 'astoria'] },
+    { email: 'nora@royalindiapalace.com', name: 'Nora Ahmed', role: 'shiftlead', label: 'Shift lead', branches: ['richmond'] },
+    { email: 'vikram@royalindiapalace.com', name: 'Vikram Rao', role: 'headchef', label: 'Head chef', branches: ['richmond'] },
+    { email: 'sofia@royalindiapalace.com', name: 'Sofia Martinez', role: 'events', label: 'Catering & events manager', branches: ['richmond', 'astoria'] },
+    { email: 'hannah@royalindiapalace.com', name: 'Hannah Lee', role: 'marketing', label: 'Marketing manager', branches: ['richmond', 'astoria'] },
     { email: 'admin@restaurantos.example', name: 'Platform Admin', role: 'superadmin', label: 'Restaurant OS team', branches: [] }
   ];
-  const pins = { '1234': { name: 'Suresh Kumar', role: 'kitchen', label: 'Kitchen staff' }, '2345': { name: 'Kevin Brooks', role: 'runner', label: 'Counter runner' }, '3456': { name: 'Fatima Ali', role: 'dispatcher', label: 'Dispatcher' } };
+  // Shared-tablet PINs for floor, kitchen and delivery staff (preview only).
+  const pins = { '1234': { name: 'Suresh Kumar', role: 'kitchen', label: 'Line cook' }, '2345': { name: 'Kevin Brooks', role: 'runner', label: 'Counter runner' }, '3456': { name: 'Fatima Ali', role: 'dispatcher', label: 'Dispatcher' },
+    '4567': { name: 'Daniel Kim', role: 'host', label: 'Front desk / host' }, '5678': { name: 'Grace Chen', role: 'server', label: 'Server' }, '6789': { name: 'Jasmine Torres', role: 'cashier', label: 'Cashier' },
+    '7890': { name: 'Omar Haddad', role: 'expo', label: 'Expo & packing' }, '8901': { name: 'Marco Silva', role: 'driver', label: 'Delivery driver' } };
   const names = { richmond: 'Richmond Hill', astoria: 'Astoria' };
   const $ = s => document.querySelector(s);
   const live = $('#live');

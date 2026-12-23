@@ -213,28 +213,60 @@
   /* Role workspaces: one shell and theme for everyone; each role sees only the modules for its job. */
   const stationUrl = name => pageUrl('kitchen') + (name ? '&station=' + encodeURIComponent(name) : '');
   const roles = {
-    owner:{ short:'Owner', label:'Owner', person:'Raj Patel', initials:'RP', title:'Restaurant OS', subtitle:'Owner workspace', home:pageUrl('overview'), homeLabel:'Overview', pages:null, ordering:true, assistant:true,
+    owner:{ group:'Management', short:'Owner', label:'Owner', person:'Raj Patel', initials:'RP', title:'Restaurant OS', subtitle:'Owner workspace', home:pageUrl('overview'), homeLabel:'Overview', pages:null, ordering:true, assistant:true,
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
-    manager:{ short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
+    gm:{ group:'Management', short:'GM', label:'General manager', person:'Marcus Bell', initials:'MB', title:'Restaurant OS', subtitle:'General manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
+      pages:['overview','orders','kitchen','menu','menu-versions','reservations','booking-rules','qr','events','venues','customers','loyalty','gifts','redeem','reviews','offers','marketing','festivals','social','reports','finance','ledger','forecast','website','branding','site-settings','app','locations','team','settings','setup','privacy','integrations','pos','agents','ai-activity','help'],
+      mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
+    manager:{ group:'Management', short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
       pages:['overview','orders','kitchen','menu','reservations','events','venues','customers','reviews','offers','festivals','reports','locations','team','help','qr','booking-rules','forecast','redeem'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
-    kitchen:{ short:'Kitchen', label:'Kitchen staff', person:'Suresh Kumar', initials:'SK', title:'Kitchen Display', subtitle:'Kitchen workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display',
+    shiftlead:{ group:'Management', short:'Shift lead', label:'Shift lead (floor manager)', person:'Nora Ahmed', initials:'NA', title:'Restaurant OS', subtitle:'Shift lead workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
+      pages:['overview','orders','kitchen','menu','reservations','qr','customers','redeem','reviews','reports','forecast','team','help'],
+      mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
+    host:{ group:'Front of house', short:'Front desk', label:'Front desk / host', person:'Daniel Kim', initials:'DK', title:'Front Desk', subtitle:'Front desk workspace', home:pageUrl('reservations'), homeLabel:'Reservations', assistant:true,
+      pages:['reservations','qr','customers','redeem','events','venues','help'],
+      mobile:[['Bookings',pageUrl('reservations'),'calendar'],['Tables',pageUrl('qr'),'table']] },
+    server:{ group:'Front of house', short:'Server', label:'Server', person:'Grace Chen', initials:'GC', title:'Tables & Orders', subtitle:'Server workspace', home:pageUrl('qr'), homeLabel:'Tables',
+      pages:['qr','orders','menu','redeem','help'],
+      mobile:[['Tables',pageUrl('qr'),'table'],['Orders',orderBoard,'cart']] },
+    cashier:{ group:'Front of house', short:'Cashier', label:'Cashier', person:'Jasmine Torres', initials:'JT', title:'Counter', subtitle:'Cashier workspace', home:orderBoard, homeLabel:'Live orders',
+      pages:['orders','redeem','gifts','help'],
+      mobile:[['Orders',orderBoard,'cart'],['Redeem',pageUrl('redeem'),'star']] },
+    headchef:{ group:'Kitchen', short:'Head chef', label:'Head chef / kitchen manager', person:'Vikram Rao', initials:'VR', title:'Kitchen', subtitle:'Head chef workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display', assistant:true,
+      pages:['kitchen','orders','menu','menu-versions','forecast','reviews','help'],
+      mobile:[['Kitchen',stationUrl(''),'monitor'],['Menu',pageUrl('menu'),'food']] },
+    kitchen:{ group:'Kitchen', short:'Line cook', label:'Line cook (kitchen staff)', person:'Suresh Kumar', initials:'SK', title:'Kitchen Display', subtitle:'Kitchen workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display',
       pages:['kitchen','menu','help'],
       nav:[['monitor','All stations',stationUrl('')],['heat','Tandoor',stationUrl('Tandoor')],['cloche','Curry',stationUrl('Curry')],['bowl','Wok',stationUrl('Wok')],['food','Appetizers',stationUrl('Appetizers')],['box','Packing',stationUrl('Packing')],['warning','Sold-out items',pageUrl('menu')+'&availability=sold-out']],
       mobile:[['Queue',stationUrl(''),'monitor'],['Packing',stationUrl('Packing'),'box']] },
-    runner:{ short:'Runner', label:'Counter & curbside runner', person:'Kevin Brooks', initials:'KB', title:'Pickup & Curbside', subtitle:'Runner workspace', home:queueUrl('&queue=curbside'), homeLabel:'Pickup & curbside',
+    expo:{ group:'Kitchen', short:'Expo', label:'Expo & packing', person:'Omar Haddad', initials:'OH', title:'Expo & Packing', subtitle:'Expo workspace', home:stationUrl('Packing'), homeLabel:'Packing',
+      pages:['kitchen','orders','help'],
+      nav:[['box','Packing',stationUrl('Packing')],['monitor','All stations',stationUrl('')],['car','Pickup & curbside',queueUrl('&queue=curbside')],['truck','Delivery',queueUrl('&queue=delivery')]],
+      mobile:[['Packing',stationUrl('Packing'),'box'],['Handoff',queueUrl('&queue=curbside'),'car']] },
+    runner:{ group:'Pickup & delivery', short:'Runner', label:'Counter & curbside runner', person:'Kevin Brooks', initials:'KB', title:'Pickup & Curbside', subtitle:'Runner workspace', home:queueUrl('&queue=curbside'), homeLabel:'Pickup & curbside',
       pages:['orders','help'],
       nav:[['car','Pickup & Curbside',queueUrl('&queue=curbside')],['clock','Scheduled pickups',queueUrl('&queue=scheduled')]],
       mobile:[['Handoff',queueUrl('&queue=curbside'),'car'],['Scheduled',queueUrl('&queue=scheduled'),'clock']] },
-    dispatcher:{ short:'Dispatcher', label:'Dispatcher', person:'Fatima Ali', initials:'FA', title:'Delivery', subtitle:'Dispatch workspace', home:queueUrl('&queue=delivery'), homeLabel:'Delivery',
+    dispatcher:{ group:'Pickup & delivery', short:'Dispatcher', label:'Delivery dispatcher', person:'Fatima Ali', initials:'FA', title:'Delivery', subtitle:'Dispatch workspace', home:queueUrl('&queue=delivery'), homeLabel:'Delivery',
       pages:['orders','help'],
       nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['warning','Delivery issues',attentionBoard]],
       mobile:[['Delivery',queueUrl('&queue=delivery'),'truck'],['Issues',attentionBoard,'warning']] },
-    finance:{ short:'Finance', label:'Finance', person:'Anita Desai', initials:'AD', title:'Finance', subtitle:'Finance workspace', home:pageUrl('finance'), homeLabel:'Payments',
+    driver:{ group:'Pickup & delivery', short:'Driver', label:'Delivery driver', person:'Marco Silva', initials:'MS', title:'Deliveries', subtitle:'Driver workspace', home:queueUrl('&queue=delivery'), homeLabel:'My deliveries',
+      pages:['orders','help'],
+      nav:[['truck','My deliveries',queueUrl('&queue=delivery')],['warning','Delivery issues',attentionBoard]],
+      mobile:[['Deliveries',queueUrl('&queue=delivery'),'truck'],['Issues',attentionBoard,'warning']] },
+    events:{ group:'Office', short:'Events', label:'Catering & events manager', person:'Sofia Martinez', initials:'SM', title:'Catering & Events', subtitle:'Events workspace', home:pageUrl('events'), homeLabel:'Catering & banquets', assistant:true,
+      pages:['events','venues','booking-rules','reservations','customers','festivals','reports','help'],
+      mobile:[['Events',pageUrl('events'),'cloche'],['Spaces',pageUrl('venues'),'building']] },
+    marketing:{ group:'Office', short:'Marketing', label:'Marketing manager', person:'Hannah Lee', initials:'HL', title:'Marketing', subtitle:'Marketing workspace', home:pageUrl('offers'), homeLabel:'Offers & promotions', assistant:true,
+      pages:['offers','marketing','festivals','social','reviews','customers','loyalty','gifts','website','branding','site-settings','app','reports','help'],
+      mobile:[['Offers',pageUrl('offers'),'tag'],['Campaigns',pageUrl('marketing'),'megaphone']] },
+    finance:{ group:'Office', short:'Finance', label:'Finance & accounts', person:'Anita Desai', initials:'AD', title:'Finance', subtitle:'Finance workspace', home:pageUrl('finance'), homeLabel:'Payments',
       pages:['finance','reports','orders','help','ledger'],
       nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['report','Ledger',pageUrl('ledger')],['warning','Issues & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
       mobile:[['Payments',pageUrl('finance'),'card'],['Refunds',attentionBoard,'warning']] },
-    superadmin:{ short:'Super Admin', label:'Restaurant OS team (Super Admin)', person:'Platform Admin', initials:'PA', title:'Restaurant OS', subtitle:'Platform admin', home:pageUrl('tenants'), homeLabel:'Restaurants',
+    superadmin:{ group:'Platform', short:'Super Admin', label:'Restaurant OS team (Super Admin)', person:'Platform Admin', initials:'PA', title:'Restaurant OS', subtitle:'Platform admin', home:pageUrl('tenants'), homeLabel:'Restaurants',
       pages:[...platformOnly,'help'],
       nav:[['building','Restaurants',pageUrl('tenants')],['coin','Plans & billing',pageUrl('plans')],['report','Usage & cost',pageUrl('usage')],['monitor','System health',pageUrl('health')],['headset','Support access',pageUrl('support')],['warning','Security & audit',pageUrl('security')],['gear','Features & maintenance',pageUrl('flags')],['link','AI agent registry',pageUrl('agent-registry')]],
       mobile:[['Restaurants',pageUrl('tenants'),'building'],['Health',pageUrl('health'),'monitor']] }
@@ -271,7 +303,7 @@
   const navGroup = ([glyph,label,links]) => `<details><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`;
   nav.innerHTML = role.nav
     ? role.nav.map(entry=>Array.isArray(entry[2]) ? navGroup(entry) : navLink(entry[1],entry[2],entry[0])).join('')
-    : navLink('Overview',pageUrl('overview'),'home') + navAreas.map(([glyph,label,links],i)=>`<div class="od-area">${navLink(label,links[0][1],glyph,i).replace('</span></a>',`</span>${links.length>1?overviewUI.icon('chevron'):''}</a>`)}${
+    : (allowedPage('overview') ? navLink('Overview',pageUrl('overview'),'home') : '') + navAreas.map(([glyph,label,links],i)=>`<div class="od-area">${navLink(label,links[0][1],glyph,i).replace('</span></a>',`</span>${links.length>1?overviewUI.icon('chevron'):''}</a>`)}${
         links.length>1?`<div class="od-area-pages">${links.map(([name,href],j)=>`<a href="${esc(href)}" data-area-page="${i}:${j}">${esc(name)}</a>`).join('')}</div>`:''}</div>`).join('');
   nav.classList.toggle('od-nav-flat', !role.nav || role.nav.every(entry=>!Array.isArray(entry[2])));
   {
@@ -294,7 +326,7 @@
     account.querySelector('div').innerHTML = `<p class="od-account-who"><strong>${esc(role.person)}</strong><small>${esc(role.label)}</small></p>
       <a href="index.html">View website</a>${ownerLinks}<a href="owner-dashboard.html?page=help">Help &amp; support</a>
       <p class="od-account-head">Switch role <small>(demo)</small></p>
-      <div class="od-role-list">${Object.entries(roles).map(([id,item])=>`<button type="button" data-switch-role="${id}" aria-pressed="${id===roleId}">${esc(item.label)}</button>`).join('')}</div>`;
+      <div class="od-role-list">${Object.entries(roles).map(([id,item],index,all)=>(index===0||all[index-1][1].group!==item.group?`<p class="od-role-group">${esc(item.group)}</p>`:'')+`<button type="button" data-switch-role="${id}" aria-pressed="${id===roleId}">${esc(item.label)}</button>`).join('')}</div>`;
     acceptButton0.hidden = !role.ordering;
     document.querySelector('#assistantBtn').hidden = !role.assistant;
     document.querySelector('#viewSite').hidden = Boolean(role.pages) && !role.ordering;
@@ -335,7 +367,7 @@
       stages:stations(), locations, range, pending:callbacks().length, insightsOpen,
       bookings:todayBookings(), nextReservations:nextReservations(),
       openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
-      money, pageUrl, queueUrl
+      money, pageUrl, queueUrl, allowed:allowedPage
     });
   }
 

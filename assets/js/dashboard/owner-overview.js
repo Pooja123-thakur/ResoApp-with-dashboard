@@ -70,7 +70,8 @@
   const title = (name, tail = '') => `<h2>${name}${tail ? ` <small>${tail}</small>` : ''}</h2>`;
   const card = (name, head, html) => `<section class="od-card ${name}"><header>${head}</header>${html}</section>`;
   const statusTone = order => order.tone === 'warn' ? 'red' : ['Ready','Checked in','Acknowledged'].includes(order.status) ? 'green' : 'blue';
-  const stat = (label,value,detail,glyph,tone,url) => `<a class="od-stat tone-${tone}" href="${esc(url)}"><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span></a>`;
+  // A number links to its page only when this role may open that page.
+  const stat = (label,value,detail,glyph,tone,url) => `<${url?'a':'div'} class="od-stat tone-${tone}"${url?` href="${esc(url)}"`:''}><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span></${url?'a':'div'}>`;
   function render(context) {
     const { branchId, branchName, person, orders, alerts, sampleMode, locations, range, pending, money, pageUrl, queueUrl, openingHours, paused, stages, insightsOpen } = context;
     const snapshot = sample[branchId];
@@ -102,15 +103,16 @@
     };
     const booked = context.bookings || [];
     const covers = booked.reduce((all, item) => all + Number(item.party || 0), 0);
+    const can = context.allowed || (() => true);
     const overviewMetrics = [
-      ['Net sales',money(total),change(total,lastWeek),'coin','teal',pageUrl('reports')],
-      ['Orders',count,change(count,average ? Math.round(lastWeek / average) : 0),'bag','teal',queueUrl()],
-      ['Guests booked',covers,`${booked.length} reservations${pending ? ` · ${pending} to confirm` : ''}`,'people','teal',pageUrl('reservations')],
-      ['Avg. order',money(average),`${snapshot?.ontime || 0}% of orders on time`,'star','teal',pageUrl('reports')]
+      ['Net sales',money(total),change(total,lastWeek),'coin','teal',can('reports')?pageUrl('reports'):''],
+      ['Orders',count,change(count,average ? Math.round(lastWeek / average) : 0),'bag','teal',can('orders')?queueUrl():''],
+      ['Guests booked',covers,`${booked.length} reservations${pending ? ` · ${pending} to confirm` : ''}`,'people','teal',can('reservations')?pageUrl('reservations'):''],
+      ['Avg. order',money(average),`${snapshot?.ontime || 0}% of orders on time`,'star','teal',can('reports')?pageUrl('reports'):'']
     ];
     const featured = [['Butter Chicken','sample-butter-chicken',128,179200],['Chicken Biryani','dishes-wine',96,134400],['Tandoori Chicken','tandoori-chicken',74,118400],['Vegetable Samosa','samosa',62,31000],['Mango Lassi','sample-mango-lassi',58,8700]];
     // Four everyday actions, as one quiet row under the greeting; everything else is in the sidebar.
-    const quick = [['menu','Menu item','plus'],['offers','Offer','tag'],['reservations','Reservation','calendar'],['pause','Pause ordering','pause']];
+    const quick = [['menu','Menu item','plus'],['offers','Offer','tag'],['reservations','Reservation','calendar'],['pause','Pause ordering','pause']].filter(([id])=>id==='pause'||can(id));
     const next = context.nextReservations || [];
     return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">${greeting}, ${esc(first)}</h1>
           <p class="od-welcome-details"><time>${date}</time><span>Open ${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Ordering paused' : 'Accepting orders'}</small></p>

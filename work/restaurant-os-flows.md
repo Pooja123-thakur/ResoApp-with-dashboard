@@ -322,14 +322,29 @@ flowchart TB
 - Each order screen has **one main action** (for example **+ Create Order**). Print, settings and other occasional buttons sit under **More**.
 - The order detail panel opens only when an order is clicked. It slides in from the right over the board, so the lanes keep their full width, and it closes with × or Escape. The next step (for example **Accept order**) sits at the top, and the rest is under **More actions**.
 
-| Profile | Lands on | Sidebar sections | Phone tabs | Ask AI can… |
+| Group | Profile | Lands on | Sidebar | Phone tabs |
 |---|---|---|---|---|
-| **Owner** | Overview | Everything (section 10.1) | Home · Orders · Ask AI · More | Open any page, run controls, draft changes |
-| **Manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders · Ask AI · More | Open their pages, run controls, draft changes |
-| **Kitchen** | Kitchen display | Stations and sold-out items | Queue · Packing · Ask AI · More | Open stations and sold-out items |
-| **Runner** | Pickup & Curbside | Pickup & Curbside, Scheduled pickups | Handoff · Scheduled · Ask AI · More | Open their two queues |
-| **Dispatcher** | Delivery | Delivery dispatch, Scheduled, Exceptions | Delivery · Exceptions · Ask AI · More | Open their queues |
-| **Finance** | Payments | Payments, Tax & payouts, Refunds, Reports | Payments · Refunds · Ask AI · More | Open their pages |
+| Management | **Owner** | Overview | Every area (section 10.1) | Home · Orders |
+| Management | **General manager** | Overview | Every area except Account & billing and AI agents & API | Home · Orders |
+| Management | **Branch manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders |
+| Management | **Shift lead (floor manager)** | Overview | Orders, Reservations, Menu, Guests (guest list, counter redemption, reviews), Reports (reports, forecast), Team | Home · Orders |
+| Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Catering & event spaces | Bookings · Tables |
+| Front of house | **Server** | Table QR ordering | Orders, Table QR ordering, Menu items, Counter redemption | Tables · Orders |
+| Front of house | **Cashier** | Live orders | Orders, Gift cards & meal plans, Counter redemption | Orders · Redeem |
+| Kitchen | **Head chef / kitchen manager** | Kitchen display | Orders and kitchen display, Menu items and versions, Reviews, Forecast & staffing | Kitchen · Menu |
+| Kitchen | **Line cook** | Kitchen display | Stations and sold-out items | Queue · Packing |
+| Kitchen | **Expo & packing** | Packing station | Packing, All stations, Pickup & curbside, Delivery | Packing · Handoff |
+| Pickup & delivery | **Counter & curbside runner** | Pickup & curbside | Pickup & curbside, Scheduled pickups | Handoff · Scheduled |
+| Pickup & delivery | **Delivery dispatcher** | Delivery | Delivery dispatch, Scheduled, Delivery issues | Delivery · Issues |
+| Pickup & delivery | **Delivery driver** | My deliveries | My deliveries, Delivery issues | Deliveries · Issues |
+| Office | **Catering & events manager** | Catering & banquets | Catering & banquets, Event spaces, Booking rules, Reservations, Guests, Festival planner, Reports | Events · Spaces |
+| Office | **Marketing manager** | Offers & promotions | Offers, Campaigns, Festival planner, Social posts, Reviews, Guests, Loyalty, Gift cards, Website, Reports | Offers · Campaigns |
+| Office | **Finance & accounts** | Payments | Payments, Tax & payouts, Ledger, Issues & refunds, Reports | Payments · Refunds |
+| Platform | **Restaurant OS team (Super Admin)** | Restaurants | Restaurants, plans, usage, health, support, security, features, AI agent registry | Restaurants · Health |
+
+Every phone also has **Ask AI** and **More** tabs. Ask AI can open any page the profile is allowed to see. Managers, the front desk, the head chef, events and marketing can also draft changes with it. Kitchen, counter and delivery staff use it mainly for voice order steps.
+
+To sign in as one of these in the preview, use the demo accounts on `staff-login.html`. Managers and office staff use email (password **palace**). Floor, kitchen and delivery staff use a 4-digit PIN: 1234 line cook, 2345 runner, 3456 dispatcher, 4567 host, 5678 server, 6789 cashier, 7890 expo, 8901 driver.
 
 To switch profile, use the account menu (initials, top right) and choose **Switch role**. A profile only sees, searches and gets alerts for its own pages. Anything else shows a "not available for this role" page.
 

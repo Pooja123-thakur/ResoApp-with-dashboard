@@ -163,12 +163,17 @@
     'Owner':['Everything, including payouts, billing and team',['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team','Settings']],
     'General Manager':['Runs the restaurant day to day',['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team']],
     'Shift Manager':['Runs a shift and approves refunds up to $50',['Orders','Kitchen','Menu','Reservations','Payments & refunds']],
-    'Kitchen':['Sees kitchen tickets and marks food ready',['Kitchen']],
-    'Front of House':['Servers, hosts and cashiers',['Orders','Reservations']],
+    'Head Chef':['Runs the kitchen, the menu and sold-out items',['Orders','Kitchen','Menu']],
+    'Kitchen':['Line cooks and expo: kitchen tickets and packing',['Kitchen']],
+    'Front of House':['Hosts, servers and cashiers',['Orders','Reservations']],
+    'Catering & Events':['Inquiries, quotes, banquets and event spaces',['Reservations','Reports']],
+    'Marketing':['Offers, campaigns, reviews and the website',['Menu','Reports']],
+    'Finance':['Payments, payouts, refunds and the ledger',['Reports','Payments & refunds']],
     'Driver':['Sees the deliveries assigned to them',['Orders']]
   };
   const areas = ['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team','Settings'];
-  const jobs = [['Owner','Owner'],['General Manager','General Manager'],['Shift Manager','Shift Manager'],['Head Chef','Kitchen'],['Tandoor Chef','Kitchen'],['Line Cook','Kitchen'],['Server','Front of House'],['Host','Front of House'],['Cashier','Front of House'],['Runner','Front of House'],['Delivery Driver','Driver']];
+  const jobs = [['Owner','Owner'],['General Manager','General Manager'],['Shift Manager','Shift Manager'],['Head Chef','Head Chef'],['Tandoor Chef','Kitchen'],['Line Cook','Kitchen'],['Server','Front of House'],['Host','Front of House'],['Cashier','Front of House'],['Runner','Front of House'],['Expo','Kitchen'],['Dispatcher','Front of House'],['Delivery Driver','Driver'],
+    ['Catering & Events Manager','Catering & Events'],['Marketing Manager','Marketing'],['Accountant','Finance']];
   const teamSeed = () => {
     const people = rich() ? [
       ['Ravi Malhotra','Owner','Active','MTWTFSS','All day'],['Anita Desai','General Manager','Active','MTWTF..','10:00 AM – 6:00 PM'],['Alex Rivera','Shift Manager','Active','..WTFSS','4:00 PM – 11:30 PM'],
