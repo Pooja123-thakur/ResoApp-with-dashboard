@@ -29,6 +29,7 @@
     warning: 'm12 3 10 18H2zM12 9v5m0 3h.01', card: 'M3 5h18v14H3zm0 5h18m-15 5h4',
     tag: 'M3 4h8l9 9-7 7-10-9zm4 4h.01', plus: 'M12 7v10M7 12h10m5 0a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     pause: 'M9 8v8m6-8v8m7-4a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8',
     send: 'm3 4 19 8-19 8 4-8zm4 8h15', clock: 'M12 7v5l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     sun: 'M12 4V2M5 6 3 4m16 2 2-2M4 12H2m20 0h-2m-4 0a4 4 0 1 0-8 0m10 3a3 3 0 0 0-5-2 4 4 0 1 0-5 6h10a2 2 0 0 0 0-4'
   };
@@ -53,7 +54,6 @@
     astoria: { name: 'Astoria', sales: 192000, orders: 72, reservations: 10, events: 3, bookings: 8, waitlist: 1, tables: '4 / 12', temperature: '3°C', series: [1300,1450,1630,1790,2100,2670,2210], ontime: 91 }
   };
   const methodIcon = { Pickup: 'bag', Curbside: 'car', Delivery: 'truck' };
-  const filters = ['All', 'Pickup', 'Curbside', 'Delivery', 'Scheduled'];
   const stations = [['Tandoor','heat','orange'],['Curry','cloche','blue'],['Wok','bowl','purple'],['Appetizers','cloche','green'],['Packing','box','green']];
   function trend(values,labels,money) {
     const ceiling = Math.ceil(Math.max(...values) / 1000) * 1000 || 1000;
@@ -66,21 +66,17 @@
       <g class="chart-grid">${grid}</g><g class="chart-bars">${points.map(([x,y]) => `<rect x="${x-16}" y="${Math.min(y+7,137)}" width="32" height="${Math.max(0,130-y)}" rx="4"/>`).join('')}</g>
       <polyline points="${points.map(point=>point.join(',')).join(' ')}"/>${points.map(([x,y], i)=>`<circle cx="${x}" cy="${y}" r="5"/><text x="${x}" y="155" text-anchor="middle">${labels[i]}</text>`).join('')}</svg>`;
   }
-  const sparkPaths = ['M1 22 12 21 21 13 30 11 38 15 49 4 58 1','M1 22 11 17 18 19 29 12 37 15 48 10 57 2','M1 22 11 21 23 14 32 15 42 8 48 9 57 1'];
-  const spark = index => `<svg class="od-spark" viewBox="0 0 59 25" aria-hidden="true"><path d="${sparkPaths[index%3]}"/></svg>`;
   const link = (url, label) => `<a class="od-card-link" href="${esc(url)}">${esc(label)}${icon('arrow')}</a>`;
   const title = (name, tail = '') => `<h2>${name}${tail ? ` <small>${tail}</small>` : ''}</h2>`;
   const card = (name, head, html) => `<section class="od-card ${name}"><header>${head}</header>${html}</section>`;
   const statusTone = order => order.tone === 'warn' ? 'red' : ['Ready','Checked in','Acknowledged'].includes(order.status) ? 'green' : 'blue';
-  const stat = (label,value,detail,glyph,tone,url,index) => `<a class="od-stat tone-${tone}" href="${esc(url)}"><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span>${spark(index)}</a>`;
+  const stat = (label,value,detail,glyph,tone,url) => `<a class="od-stat tone-${tone}" href="${esc(url)}"><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span></a>`;
   function render(context) {
-    const { branchId, branchName, person, orders, alerts, sampleMode, locations, filter, range, pending, eventCount, money, pageUrl, queueUrl, openingHours, paused, stages } = context;
+    const { branchId, branchName, person, orders, alerts, sampleMode, locations, range, pending, money, pageUrl, queueUrl, openingHours, paused, stages, insightsOpen } = context;
     const snapshot = sample[branchId];
     const total = snapshot?.sales || 0;
     const count = snapshot?.orders || 0;
     const reservationCount = snapshot?.reservations || 0;
-    const selected = filter === 'All' ? orders : orders.filter(order => filter === 'Scheduled' ? order.scheduled : order.method === filter && !order.scheduled);
-    const matching = (name) => name === 'All' ? orders.length : orders.filter(order => name === 'Scheduled' ? order.scheduled : order.method === name && !order.scheduled).length;
     const stationCounts = Object.fromEntries(stations.map(([name]) => [name, stages[name] || 0]));
     const days = snapshot?.series || [0,0,0,0,0,0,0];
     const labels = range === 'Today' ? ['Noon','2 PM','4 PM','6 PM','8 PM','10 PM','Close']
@@ -95,17 +91,17 @@
       ['Net sales (today)',money(total),'Sample reporting','coin','green',pageUrl('reports')],
       ['Orders (today)',count,`${orders.length} active in demo`,'bag','blue',queueUrl()],
       ['Reservations',reservationCount,`${pending} requests to review`,'table','orange',pageUrl('reservations')],
-      ['Catering / Events',snapshot?.events || 0,`${eventCount} inquiries to review`,'people','purple',pageUrl('events')],
       ['Avg. order value',money(count ? total/count : 0),'Across today’s sample orders','star','gold',pageUrl('reports')]
     ];
     const featured = [['Butter Chicken','sample-butter-chicken',128,179200],['Chicken Biryani','dishes-wine',96,134400],['Tandoori Chicken','tandoori-chicken',74,118400],['Vegetable Samosa','samosa',62,31000],['Mango Lassi','sample-mango-lassi',58,8700]];
-    const quick = [['menu','Add menu item','plus','purple'],['offers','Create offer','tag','gold'],['reservations','Add reservation','calendar','purple'],['events','New catering inquiry','people','green'],['pause','Pause ordering','pause','orange'],['website','Edit website','monitor','blue']];
+    // Four everyday actions; catering and the website are one click away in the sidebar and the Ask AI bar.
+    const quick = [['menu','Add menu item','plus','purple'],['offers','Create offer','tag','gold'],['reservations','Add reservation','calendar','purple'],['pause','Pause ordering','pause','orange']];
     return `<section class="od-welcome" aria-labelledby="welcomeTitle"><div><h1 id="welcomeTitle">Good morning, ${esc(person || 'Restaurant Owner')}</h1><p>Here’s what’s happening at Royal India Palace · ${esc(branchName)}.</p><div class="od-welcome-details">${icon('calendar')} <time>${date}</time><span>${esc(openingHours)}</span><small class="chip ${paused ? 'warn' : 'good'}">${paused ? 'Paused' : 'Accepting orders'}</small></div></div>
-        <div class="od-welcome-actions"><div class="od-weather">${icon('sun')}<div><strong>${esc(snapshot?.temperature || '—')}</strong><small>${snapshot ? 'Sample weather' : 'Weather unavailable'}</small></div></div><a class="btn brass od-primary-action" href="${esc(queueUrl())}">${icon('cart')}View live orders</a></div></section>
+        <div class="od-welcome-actions"><a class="btn brass od-primary-action" href="${esc(queueUrl())}">${icon('cart')}View live orders</a></div></section>
       <div class="od-overview">
         <a class="od-mobile-orders" href="${esc(queueUrl())}">${icon('cart')} View live orders</a>
         ${festivalStrip(pageUrl, context.festivalTicks)}
-        <div class="od-metrics">${overviewMetrics.map((row,index)=>stat(...row,index)).join('')}</div>
+        <div class="od-metrics">${overviewMetrics.map(row=>stat(...row)).join('')}</div>
         <!-- What needs a decision now sits right under the numbers, before the live boards (action first, like Toast and Owner.com). -->
         <div class="od-grid-bottom">
           ${card('od-attention',icon('warning')+title(`Needs Your Attention (${alerts.length})`)+`<button type="button" class="od-card-link" data-open-alerts>View all</button>`,alerts.length ? `<ul>${alerts.slice(0,5).map(item=>`<li><a href="${esc(item.href)}">${icon(item.icon||'warning')}<span><strong>${esc(item.label)}</strong><small>${esc(item.detail)}</small></span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">You’re all caught up.</p>')}
@@ -113,13 +109,14 @@
         </div>
         <div class="od-grid-primary">
           ${card('od-orders-card',title('Live Orders',sampleMode ? '(Demo shift)' : '(Review session)')+link(queueUrl(),'View all orders'),
-            `<div class="od-filter-bar" aria-label="Order method">${filters.map(name=>`<button type="button" data-overview-filter="${name}" aria-pressed="${filter===name}">${name} (${matching(name)})</button>`).join('')}</div>
-            ${selected.length ? `<ul class="od-board-rows">${selected.slice(0,3).map(order=>`<li><a href="${esc(queueUrl('&order='+encodeURIComponent(order.id)))}"><span><strong>#${esc(order.id)}</strong><small>${esc(order.created)}</small></span><span class="od-order-guest tone-${order.method==='Delivery'?'blue':order.method==='Curbside'?'green':'gold'}">${icon(methodIcon[order.method])}<b>${esc(order.guest)}</b></span><span class="od-order-method">${esc(order.method)}</span><strong>${money(order.amount)}</strong><span class="od-status tone-${statusTone(order)}">${esc(order.status)}${order.timer ? `<small>${esc(order.timer)}</small>` : ''}</span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">No orders match this view.</p>'}`)}
+            `${orders.length ? `<ul class="od-board-rows">${orders.slice(0,3).map(order=>`<li><a href="${esc(queueUrl('&order='+encodeURIComponent(order.id)))}"><span><strong>#${esc(order.id)}</strong><small>${esc(order.created)}</small></span><span class="od-order-guest tone-${order.method==='Delivery'?'blue':order.method==='Curbside'?'green':'gold'}">${icon(methodIcon[order.method])}<b>${esc(order.guest)}</b></span><span class="od-order-method">${esc(order.method)}</span><strong>${money(order.amount)}</strong><span class="od-status tone-${statusTone(order)}">${esc(order.status)}${order.timer ? `<small>${esc(order.timer)}</small>` : ''}</span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">No orders in progress.</p>'}`)}
           ${card('od-kitchen-card',title('Kitchen Status')+link(pageUrl('kitchen'),'View kitchen'),
             `<ul class="od-station-list">${stations.map(([name,glyph,tone])=>`<li class="tone-${tone}">${icon(glyph)}<strong>${name}</strong><progress max="${Math.max(4,stationCounts[name])}" value="${stationCounts[name]}" aria-label="${name} workload"></progress><small>${stationCounts[name]} ${name==='Packing'?'ready':'in progress'}</small></li>`).join('')}</ul>`)}
           ${card('od-res-card',title('Reservations')+link(pageUrl('reservations'),'View calendar'),
             `<ul class="od-compact-list">${[['Today',(snapshot?.bookings||0)+' bookings','calendar'],['Pending requests',pending,'calendar'],['Waitlist',snapshot?.waitlist||0,'people'],['Available tables',snapshot?.tables||'—','table']].map(([name,value,glyph])=>`<li>${icon(glyph)}<strong>${name}</strong><b>${value}</b></li>`).join('')}</ul><img src="resimages/rip/tables-mural.webp" alt="Royal India Palace dining room" width="900" height="180">`)}
         </div>
+        <!-- Sales, top dishes and branch numbers fold away; Reports has the full picture. -->
+        <details class="od-insights" id="odInsights"${insightsOpen ? ' open' : ''}><summary>${icon('report')}<span><strong>More insights</strong><small>Sales trend · Top dishes · Branch performance</small></span></summary>
         <div class="od-grid-secondary">
           ${card('od-sales-card',title('Sales Trend')+`<label><span class="sr-only">Sales period</span><select id="salesRange">${['Today','Last 7 days','Last 30 days'].map(name=>`<option${name===range?' selected':''}>${name}</option>`).join('')}</select></label>`,
             `<div class="od-sales-detail">${trend(series,labels,money)}<dl>${[[money(sum*100),'Net sales'],[periodOrders,'Orders'],[money(periodOrders ? sum*100/periodOrders : 0),'Avg. order value'],[(snapshot?.ontime||0)+'%','On-time fulfilment']].map(([value,label])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl></div>`)}
@@ -127,8 +124,8 @@
             `<ul class="od-compact-list">${snapshot ? featured.map(([name,photo,orders,sales])=>`<li><img src="resimages/rip/${photo}.webp" alt="" width="52" height="35"><strong>${name}</strong><small>${Math.round(orders*(branchId==='richmond'?1:.73))} orders</small><b>${money(sales*(branchId==='richmond'?1:.73)).split('.')[0]}</b></li>`).join('') : ''}</ul>`)}
           ${card('od-branch-card',title('Branch Performance')+`<label><span class="sr-only">Branch performance scope</span><select id="performanceRange"><option>All branches</option><option${locations==='Current branch'?' selected':''}>Current branch</option></select></label>`,
             `<table class="od-branch-table"><thead><tr><th>Location</th><th>Sales</th><th>Orders</th></tr></thead><tbody>${Object.entries(sample).filter(([id])=>locations!=='Current branch'||id===branchId).map(([id,item])=>`<tr${id===branchId?' class="current"':''}><th scope="row"><button type="button" data-branch-select="${id}">${icon('pin')}${item.name}</button></th><td>${money(item.sales).split('.')[0]}</td><td>${item.orders}</td></tr>`).join('')}</tbody></table>`)}
-        </div>
-        <p class="sample-note"><span class="sample-dot"></span> Demo workspace · Sample metrics and weather · No live provider connection</p>
+        </div></details>
+        <p class="sample-note"><span class="sample-dot"></span> Demo workspace · Sample metrics · No live provider connection</p>
       </div>`;
   }
   Object.assign(window, { OwnerOverview: { icon, sample, render } });

@@ -830,6 +830,195 @@
     setTimeout(()=>URL.revokeObjectURL(url),10000);
   }
 
+  /* ---------- Voice: "228 ready", "start 229", "butter chicken done for 228", "undo" ----------
+     Cooks speak instead of tapping. Each command takes the same step the buttons take (flowActions, the station
+     and dish ticks), writes it to the order's history, and can be undone once. */
+  const numberWords = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10, eleven:11, twelve:12,
+    thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90 };
+  // "two twenty eight", "two two eight", "two hundred twenty eight" and "2 2 8" all become 228.
+  function spokenDigits(text) {
+    const tokens = text.toLowerCase().replace(/['’]/g, '').replace(/[-–]/g, ' ').replace(/[^a-z0-9#\s]/g, ' ').split(/\s+/).filter(Boolean);
+    const out = [];
+    let run = [];
+    const flush = () => {
+      if (run.length) {
+        let digits = '', hundreds = null, part = null;
+        for (const word of run) {
+          if (word === 'hundred') { hundreds = (part ?? 1) * 100; part = null; continue; }
+          if (/^\d+$/.test(word)) { if (part != null) digits += part; part = null; digits += word; continue; }
+          const value = numberWords[word];
+          if (value >= 20 && value % 10 === 0) { if (part != null) digits += part; part = value; }
+          else if (part != null && part >= 20 && part % 10 === 0 && value < 10) { part += value; }
+          else { if (part != null) digits += part; part = value; }
+        }
+        if (hundreds != null) digits += String(hundreds + (part ?? 0));
+        else if (part != null) digits += part;
+        out.push(digits);
+      }
+      run = [];
+    };
+    for (const word of tokens) {
+      if (/^\d+$/.test(word) || Object.hasOwn(numberWords, word) || (word === 'hundred' && run.length)) run.push(word);
+      else { flush(); out.push(word); }
+    }
+    flush();
+    return out.join(' ');
+  }
+  const stationWords = [['Tandoor', /\btandoor\w*|\bgrill\b/], ['Curry', /\bcurr(y|ies)\b|\bgrav(y|ies)\b/], ['Wok', /\bwok\b|\bstir fry\b/], ['Appetizers', /\bappeti[sz]ers?\b|\bstarters?\b/]];
+  let voiceUndo = null;
+  function voiceCommand(heard) {
+    const text = spokenDigits(heard);
+    const scope = state.orders.filter(order => state.dashboardBranch === 'all' || order.branchId === state.dashboardBranch);
+    const kitchenTickets = scope.filter(order => order.ticketReleased && order.readyAt == null && active(order));
+    const say = (reply, ok = false) => ({ reply, ok });
+    const name = order => 'Order ' + order.id.replace(/^[A-Z]+-/, '');
+
+    if (/\b(undo|go back|cancel that|wrong order|my mistake)\b/.test(text)) {
+      if (!voiceUndo) return say('There is nothing to undo.');
+      const index = state.orders.findIndex(order => order.id === voiceUndo.order.id);
+      if (index < 0) return say('That order is no longer on the board.');
+      state.orders[index] = voiceUndo.order;
+      state.feed = voiceUndo.feed;
+      const reply = name(voiceUndo.order) + ' is back to ' + statusLabel(voiceUndo.order).toLowerCase() + '.';
+      voiceUndo = null;
+      return say(reply, true);
+    }
+
+    const number = text.match(/\b\d{2,6}\b/)?.[0];
+    const station = stationWords.find(([, match]) => match.test(text))?.[0] || '';
+    const dish = dishes.find(item => text.includes(item.name.toLowerCase()))
+      || dishes.find(item => item.name.toLowerCase().split(/\s+/).some(word => word.length > 3 && !['chicken', 'paneer', 'vegetable', 'masala', 'special'].includes(word) && new RegExp('\\b' + word + 's?\\b').test(text)));
+    let order = null;
+    if (number) {
+      const matches = scope.filter(item => item.id.replace(/\D/g, '').endsWith(number)).sort((a, b) => Number(active(b)) - Number(active(a)) || b.createdAt - a.createdAt);
+      order = matches[0];
+      if (!order) return say(`I couldn’t find order ${number}.`);
+    }
+
+    // "What's next?" "How many tickets?" A short list the cook can hear.
+    if (!order && /\b(what'?s next|next order|what('?s| is) (cooking|pending|left)|how many|tickets?|what do (we|i) have|anything (left|pending)|pending)\b/.test(text)) {
+      if (!kitchenTickets.length) return say('No tickets in the kitchen right now.');
+      const oldest = [...kitchenTickets].sort((a, b) => (a.prepAt ?? a.createdAt) - (b.prepAt ?? b.createdAt));
+      return say(`${kitchenTickets.length} ticket${kitchenTickets.length === 1 ? '' : 's'} in the kitchen. Oldest is ${name(oldest[0]).toLowerCase()}, ${Math.max(0, state.now - (oldest[0].prepAt ?? oldest[0].createdAt))} minutes.`);
+    }
+    if (order && /\b(status|where is|where'?s|what about|how long|check)\b/.test(text)) {
+      const age = Math.max(0, state.now - (order.prepAt ?? order.createdAt));
+      return say(`${name(order)} is ${statusLabel(order).toLowerCase()}${active(order) ? `, ${age} minutes` : ''}.`);
+    }
+
+    const intent = /\bdelivered\b/.test(text) ? 'delivered'
+      : /\b(out for delivery|dispatch(ed)?|courier|driver)\b/.test(text) ? 'out'
+        : /\b(collected|picked up|handed (over|off)|hand ?off|given)\b/.test(text) ? 'collect'
+          : /\b(acknowledge|arrived|is here|are here)\b/.test(text) ? 'acknowledge'
+            : /\bbring(ing)?\b/.test(text) ? 'bring'
+              : /\b(accept|approve)\b/.test(text) ? 'accept'
+                : /\b(reject|decline)\b/.test(text) ? 'reject'
+                  : /\b(ready|packed|pack it|bag it)\b/.test(text) ? 'ready'
+                    : /\b(prepared|cooked|done|finished|complete|completed)\b/.test(text) ? 'done'
+                      : /\b(start|begin|fire|cook|cooking|preparing|make)\b/.test(text) ? 'start' : '';
+    if (!intent) return say(number ? `What should I do with ${name(order).toLowerCase()}? Say ready, done, or start.` : 'Say an order number and what happened, like “228 ready”.');
+
+    // "Butter chicken done" with no number: the oldest ticket still waiting for that dish.
+    if (!order && intent === 'done' && (dish || station)) {
+      order = [...kitchenTickets].sort((a, b) => (a.prepAt ?? a.createdAt) - (b.prepAt ?? b.createdAt)).find(item => dish
+        ? item.items[dish.id] && !item.dishesDone?.includes(dish.id) && !item.preparedStations?.includes(window.OwnerOperations.stationFor(dish))
+        : dishes.some(d => item.items[d.id] && window.OwnerOperations.stationFor(d) === station) && !item.preparedStations?.includes(station));
+      if (!order) return say(`No open ticket is waiting for ${dish ? dish.name.toLowerCase() : station.toLowerCase()}.`);
+    }
+    if (!order) return say('Which order? Say the number, like “228 ' + (intent === 'start' ? 'start' : intent === 'accept' ? 'accept' : 'ready') + '”.');
+
+    if (!active(order)) return say(`${name(order)} is already ${statusLabel(order).toLowerCase()}.`);
+    if (intent === 'reject') { state.selectedId = order.id; state.osNoSelection = false; openStaffAction('reject', order); return say(`Give a reason to reject ${name(order).toLowerCase()}.`); }
+
+    const snapshot = { order: structuredClone(order), feed: structuredClone(state.feed) };
+    const can = key => flowActions(order).some(([, step]) => step === key);
+    const orderStations = () => dishes.filter(item => order.items[item.id]).map(window.OwnerOperations.stationFor).filter(name => name !== 'Packing');
+    const finishStation = name => {
+      order.preparedStations ||= [];
+      if (!order.preparedStations.includes(name)) { order.preparedStations.push(name); addEvent('Staff', name + ' prepared', 'Marked by voice.', order); }
+      if (orderStations().every(item => order.preparedStations.includes(item))) order.kdsPacking = true;
+    };
+    const startIfNeeded = () => {
+      if (order.status === 'received') return false;
+      if (order.status === 'confirmed') transition(order, 'prepare');
+      return true;
+    };
+    let reply = '';
+    switch (intent) {
+      case 'accept':
+        if (!can('accept')) return say(`${name(order)} is already ${statusLabel(order).toLowerCase()}.`);
+        transition(order, 'accept'); reply = `${name(order)} accepted.`; break;
+      case 'start':
+        if (order.status === 'received') return say(`${name(order)} still needs to be accepted.`);
+        if (order.status !== 'confirmed') return say(`${name(order)} is already ${statusLabel(order).toLowerCase()}.`);
+        transition(order, 'prepare'); reply = `Started ${name(order).toLowerCase()}.`; break;
+      case 'done': {
+        if (order.readyAt != null) return say(`${name(order)} is already ${statusLabel(order).toLowerCase()}.`);
+        if (!startIfNeeded()) return say(`${name(order)} still needs to be accepted.`);
+        if (dish && order.items[dish.id]) {
+          order.dishesDone ||= [];
+          if (!order.dishesDone.includes(dish.id)) order.dishesDone.push(dish.id);
+          const home = window.OwnerOperations.stationFor(dish);
+          const mine = dishes.filter(item => order.items[item.id] && window.OwnerOperations.stationFor(item) === home).map(item => item.id);
+          if (mine.every(id => order.dishesDone.includes(id))) finishStation(home);
+          reply = `${dish.name} done for ${name(order).toLowerCase()}.`;
+        } else if (station) {
+          if (!orderStations().includes(station)) return say(`${name(order)} has nothing from ${station.toLowerCase()}.`);
+          finishStation(station); reply = `${station} done for ${name(order).toLowerCase()}.`;
+        } else {
+          if (order.kdsPacking) return say(`${name(order)} is already in packing. Say “${order.id.replace(/\D/g, '')} packed” when it’s bagged.`);
+          orderStations().forEach(finishStation); order.kdsPacking = true;
+          reply = `${name(order)} prepared. It’s in packing.`;
+        }
+        if (order.kdsPacking && !reply.includes('packing')) reply += ' Everything is cooked, so it moved to packing.';
+        break;
+      }
+      case 'ready':
+        if (order.readyAt != null) return say(`${name(order)} is already ${statusLabel(order).toLowerCase()}.`);
+        if (!startIfNeeded()) return say(`${name(order)} still needs to be accepted.`);
+        orderStations().forEach(finishStation); order.kdsPacking = true;
+        transition(order, 'ready');
+        reply = `${name(order)} is packed and ${order.method === 'delivery' ? 'waiting for the courier' : order.method === 'curbside' ? 'ready for curbside' : 'ready for pickup'}.`;
+        break;
+      default: {
+        const key = intent === 'collect' && order.method === 'delivery' ? 'out' : intent;
+        if (!can(key)) return say(`${name(order)} is ${statusLabel(order).toLowerCase()}, so I can’t mark it ${{ out: 'out for delivery', delivered: 'delivered', collect: 'collected', acknowledge: 'arrived', bring: 'on its way out' }[key]} yet.`);
+        transition(order, key);
+        reply = `${name(order)} ${{ out: 'is out for delivery', delivered: 'is delivered', collect: 'is collected', acknowledge: 'arrival acknowledged', bring: 'is on its way to the car' }[key]}.`;
+      }
+    }
+    addEvent('Staff', 'Voice update', `“${String(heard).slice(0, 80)}” · ${reply}`, order, 'voice-' + state.feed.length);
+    voiceUndo = snapshot;
+    return say(reply + ' Say undo if that was wrong.', true);
+  }
+  // Tap to talk, or hands-free (keeps listening) on the kitchen screen.
+  function startVoice(continuous) {
+    const voice = window.StaffVoice;
+    if (!voice?.supported) { state.feedback = 'Voice needs Chrome, Edge or Safari.'; return render(); }
+    if (voice.listening) { voice.stop(); state.voiceMode = ''; return render(); }
+    state.voiceMode = continuous ? 'hands-free' : 'once';
+    state.voiceHeard = '';
+    voice.listen({
+      continuous,
+      onHeard: words => { const line = screen.querySelector('.os-voice-heard'); if (line) line.textContent = '“' + words + '”'; },
+      onPhrase: words => {
+        const result = voiceCommand(words);
+        state.feedback = result.reply;
+        state.voiceHeard = words;
+        render();
+        voice.speak(result.reply.replace(' Say undo if that was wrong.', ''));
+        if (embedded) window.parent.postMessage({ type: 'palace-voice-done', from: 'board', heard: words, reply: result.reply, ok: result.ok }, targetOrigin);
+      },
+      onState: status => {
+        if (status === 'listening') return render();
+        if (status === 'blocked') state.feedback = 'The microphone is blocked. Allow it in the browser’s address bar, then try again.';
+        if (status === 'missed' && state.voiceMode === 'once') state.feedback = 'I didn’t hear anything. Tap Speak and try again.';
+        state.voiceMode = '';
+        render();
+      }
+    });
+  }
+
   const navigation = new Set(['start', 'menu', 'bag', 'checkout']);
   document.addEventListener('click', event => {
     if (event.target.closest('[data-owner-home]')) {
@@ -960,6 +1149,8 @@
         else screen.requestFullscreen?.().catch(()=>{});
         return;
       case 'os-timers': state.osTimers = state.osTimers === false; break;
+      case 'os-voice': return startVoice(false);
+      case 'os-voice-handsfree': return startVoice(true);
       case 'os-location':
         state.settingsBranch = state.dashboardBranch;
         state.osPreviousMode = state.dashboardMode;
@@ -1257,7 +1448,17 @@
   } else if (entry.get('view') === 'flow') state.view = 'flow';
   if (embedded) {
     addEventListener('message', event => {
-      if (event.source !== window.parent || (!localFile && event.origin !== location.origin) || event.data?.type !== 'palace-open-queue') return;
+      if (event.source !== window.parent || (!localFile && event.origin !== location.origin)) return;
+      // Spoken or typed in the Ask AI bar ("accept 226"): the board takes the step and says what it did.
+      if (event.data?.type === 'palace-voice' && typeof event.data.text === 'string') {
+        const heard = event.data.text.slice(0, 200);
+        const result = voiceCommand(heard);
+        state.feedback = result.reply;
+        render();
+        window.parent.postMessage({ type: 'palace-voice-done', from: 'assistant', heard, reply: result.reply, ok: result.ok }, targetOrigin);
+        return;
+      }
+      if (event.data?.type !== 'palace-open-queue') return;
       openQueue(event.data);
       render();
       screen.focus({ preventScroll: true });

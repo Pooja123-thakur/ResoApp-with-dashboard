@@ -301,13 +301,20 @@ flowchart TB
   subgraph SHELL["One shell for every profile"]
     direction TB
     SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>this profile's sections"]
-    TOP["Top bar: branch, Accepting orders,<br/>search, View site, Assistant, bell, account"]
-    MAIN["Page content"]
-    DOCK["Ask AI bar at the bottom"]
+    TOP["Top bar: branch, Accepting orders,<br/>search, View site, bell, account"]
+    MAIN["Page content: 4 key numbers, search,<br/>one main action; the rest under More"]
+    DOCK["Ask AI bar at the bottom:<br/>type or tap the microphone"]
   end
   PHONE["On a phone: bottom tabs.<br/>Two role tabs, then Ask AI, then More"]
   SHELL -. "narrow screen" .-> PHONE
 ```
+
+**Kept simple on every page** (`simple-view.js`):
+
+- A row of number tiles shows the **four** that matter; **+N more** shows the rest.
+- Dropdown filters fold behind a **Filters** button next to search. It stays open while a filter is in use and shows how many are set.
+- Each order screen has **one main action** (for example **+ Create Order**). Print, settings and other occasional buttons sit under **More**.
+- The order detail panel opens only when an order is clicked. It shows the next step, and the rest is under **More actions**.
 
 | Profile | Lands on | Sidebar sections | Phone tabs | Ask AI can… |
 |---|---|---|---|---|
@@ -330,7 +337,7 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 
 | Group | Pages |
 |---|---|
-| Overview | Welcome, next festival, numbers, Needs your attention, Quick actions, live orders, kitchen, reservations, sales, top dishes, branches |
+| Overview | Welcome, next festival, 4 numbers, Needs your attention, 4 Quick actions, live orders, kitchen, reservations. **More insights** (folded): sales trend, top dishes, branches |
 | Orders & Operations | Live orders · Kitchen display · Pickup & Curbside · Delivery · Scheduled Orders · Exceptions & Refunds |
 | Menu & Catalog | Menu Items · Categories · Menus · Modifiers & Add-ons · Dietary & Allergens · Nutrition · Multilingual Content · Import / Export |
 | Reservations | Reservations · Table Management · Waitlist · Reservation Settings |
@@ -351,7 +358,7 @@ flowchart TD
   O2 --> O3["Needs your attention:<br/>orders waiting, requests, payments, sold-out items"]
   O3 --> O4{"Anything urgent?"}
   O4 -- Yes --> O5["Tap the item: it opens the right page"]
-  O4 -- No --> O6["Quick actions: add a dish, create an offer,<br/>add a reservation, pause ordering, edit website"]
+  O4 -- No --> O6["Quick actions: add a dish, create an offer,<br/>add a reservation, pause ordering"]
   O5 --> O7["Ask AI: brief, to check again"]
   O6 --> O8["Weekly: Website Builder, Festival planner,<br/>Reports, Marketing"]
 ```
@@ -399,6 +406,20 @@ flowchart TD
   K5 -- Delivery --> K8["Dispatcher"]
   K2 -. "ran out?" .-> K9["Sold-out items: turn the dish off"]
 ```
+
+**Voice in the kitchen.** Cooks don't need to type or touch the screen. They tap **Speak**, or turn on **Hands-free** to keep listening while they cook. Then they say what happened:
+
+| Say | What changes |
+|---|---|
+| "228 ready" / "228 packed" | Every station done, packed, ready for pickup, curbside or courier |
+| "228 done" / "228 prepared" | All of 228's dishes cooked; it moves to Packing |
+| "228 curry done" | Only the Curry station for 228 |
+| "butter chicken done" | The oldest ticket still waiting for butter chicken |
+| "start 229" | An accepted order starts cooking |
+| "status of 227" / "what's next" | Answered aloud, nothing changes |
+| "undo" | Puts back the last change made by voice |
+
+The screen speaks back what it did, for example "Order 228 is packed and ready for pickup." While it speaks, the microphone ignores what it hears, so the reply never counts as a new command. Spoken numbers work as digits or words ("two twenty eight"). Each change uses the same rules as the buttons. It is added to the order's history and to **AI activity**.
 
 ### 10.4 Runner (counter and curbside)
 
@@ -456,7 +477,8 @@ Ask AI is the bar at the bottom of every page, or the **Ask AI** tab on a phone.
 
 ```mermaid
 flowchart TD
-  IN["User types or taps a suggestion"] --> A1{"What kind of request?"}
+  IN["User types, or taps the microphone and speaks"] --> A1{"What kind of request?"}
+  A1 -- "an order step, e.g. accept 226,<br/>228 ready, status of 227, undo" --> B0["The order board takes the step<br/>and the answer shows and is spoken<br/>(any page, no page change)"]
   A1 -- "brief, what needs attention" --> B1["Summary: orders in progress,<br/>attention items, ordering open or paused,<br/>next festival"]
   A1 -- "pause or resume ordering" --> B2["Opens the confirm box<br/>(nothing changes until Yes)"]
   A1 -- "an order number, e.g. RH-1842" --> B3["Opens that order"]
@@ -583,8 +605,9 @@ flowchart LR
 | Checkout and tracking | `order-flow.html`, `order-flow.js`, `order-flow.css`, `order-flow-look.js` |
 | Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
 | Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `runCommand`, inbox), `owner-dashboard.css` |
+| Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (4 numbers, Filters, More) |
 | Overview | `owner-overview.js` |
-| Live orders, kitchen, handoff | `work/restaurant-ordering-mockups.js`, `work/os-operations.js` (stations) |
+| Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |
 | Website Builder | `owner-website-builder.js`, `owner-admin.css` |
 | Spec coverage and market review | `work/restaurant-os-spec-coverage.md`, `work/restaurant-os-market-review.md` |
 

@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/dashboard/owner-dashboard.css?v=logo1">
-<link rel="stylesheet" href="assets/css/dashboard/owner-workspaces.css?v=dish1">
+<link rel="stylesheet" href="assets/css/dashboard/owner-dashboard.css?v=simple1">
+<link rel="stylesheet" href="assets/css/dashboard/owner-workspaces.css?v=simple2">
 <script src="assets/js/shared/restaurant-data.js?v=fest12"></script>
 <script src="assets/js/shared/restaurant-review.js?v=shared1" defer></script>
-<script src="assets/js/dashboard/owner-overview.js?v=fest2" defer></script>
+<script src="assets/js/dashboard/owner-overview.js?v=simple1" defer></script>
 <link rel="stylesheet" href="assets/css/dashboard/owner-suite.css?v=3">
 <script src="assets/js/dashboard/owner-suite.js?v=2" defer></script>
 <script src="assets/js/dashboard/owner-site-suite.js?v=3" defer></script>
@@ -30,7 +30,9 @@
 <script src="assets/js/dashboard/owner-operations-plus.js?v=1" defer></script>
 <script src="assets/js/dashboard/owner-platform-suite.js?v=1" defer></script>
 <script src="assets/js/shared/offline-banner.js?v=1" defer></script>
-<script src="assets/js/dashboard/owner-dashboard.js?v=shared1" defer></script>
+<script src="assets/js/dashboard/staff-voice.js?v=1" defer></script>
+<script src="assets/js/dashboard/simple-view.js?v=1" defer></script>
+<script src="assets/js/dashboard/owner-dashboard.js?v=simple1" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -64,7 +66,7 @@
       <div id="ownerContent"></div>
       <section class="os-host" id="owner-orders" aria-labelledby="orderWorkspaceTitle" hidden>
         <header class="workspace-header"><h1 id="orderWorkspaceTitle" tabindex="-1">Live orders</h1><span class="chip">Demo workspace</span></header>
-        <iframe id="ownerQueue" title="Order queue and fulfillment" height="760" allowfullscreen></iframe>
+        <iframe id="ownerQueue" title="Order queue and fulfillment" height="760" allow="microphone; fullscreen" allowfullscreen></iframe>
       </section>
       <section id="ownerWorkspace" aria-labelledby="workspaceTitle" hidden>
         <header class="workspace-header"><h1 id="workspaceTitle" tabindex="-1"></h1><span class="chip" id="workspaceScope"></span></header>

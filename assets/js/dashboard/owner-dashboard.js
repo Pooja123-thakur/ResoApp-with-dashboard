@@ -315,8 +315,8 @@
 
   let proposal = null;
   let promptText = '';
-  let filter = 'All';
   let range = 'Last 7 days';
+  let insightsOpen = false; // "More insights" on the overview stays as the owner left it when the numbers refresh
   let locations = 'All branches';
 
   function overview() {
@@ -324,7 +324,7 @@
     return overviewUI.render({
       branchId, branchName:branchName(), person:role.person, orders:activeOrders(), alerts:actionsNeeded(), festivalTicks:id=>(state.suite?.festivals?.ticks?.[id]||[]).length,
       sampleMode:!orderSession?.orders.some(order=>!order.id.startsWith('SHIFT-')),
-      stages:stations(), locations, filter, range, pending:callbacks().length, eventCount:openInquiries().length,
+      stages:stations(), locations, range, pending:callbacks().length, insightsOpen,
       openingHours:`${fmt(state.hoursOpen)} – ${fmt(state.hoursClose)}`, paused:isPaused(),
       money, pageUrl, queueUrl
     });
@@ -464,13 +464,15 @@
   function runCommand(request) {
     const before = location.href;
     const done = runCommandInner(request);
-    if (done) aiLog(request, document.querySelector('#assistantResult') && location.href === before ? 'Answered with a summary' : 'Opened a page or control', 'Automatic · no change made', 'navigate');
+    // Order steps are logged when the board answers (palace-voice-done), with what it actually did.
+    if (done && !isOrderStep(request.toLowerCase().trim())) aiLog(request, document.querySelector('#assistantResult') && location.href === before ? 'Answered with a summary' : 'Opened a page or control', 'Automatic · no change made', 'navigate');
     return done;
   }
   function runCommandInner(request) {
     const text = request.toLowerCase().trim();
     if (!text) return false;
     const go = (href, label) => { say('Opening ' + label + '…'); assistantDialog.open && assistantDialog.close(); location.href = href; return true; };
+    if (isOrderStep(text)) { assistantDialog.open && assistantDialog.close(); sendOrderStep(request); return true; }
     if (/^(?:daily )?brief\b|what needs (?:my )?attention|how are we doing|what'?s (?:going on|happening)|summar(?:y|ise|ize)|catch me up/.test(text)) {
       promptText = request; proposal = brief(); openAssistant('', '#assistantResult'); return true;
     }
@@ -499,7 +501,7 @@
       <form id="assistantForm">
         <label class="sr-only" for="assistantPrompt">Ask the restaurant assistant</label>
         <textarea id="assistantPrompt" name="prompt" maxlength="400" rows="2" required placeholder="What would you like to change in your restaurant today?">${esc(promptText)}</textarea>
-        <div class="assistant-actions"><span>Guided preview · Changes stay in this demo</span><button class="btn brass" type="submit">Try AI Assistant</button></div>
+        <div class="assistant-actions"><span>Guided preview · Changes stay in this demo</span>${window.StaffVoice?.supported ? `<button class="btn od-dialog-mic" type="button" id="assistantDialogMic" aria-pressed="false">${overviewUI.icon('mic')}Speak</button>` : ''}<button class="btn brass" type="submit">Try AI Assistant</button></div>
       </form>
       <div class="assistant-prompts" aria-label="Example requests">${prompts.map(text => `<button type="button" data-prompt="${esc(text)}">${esc(text)}</button>`).join('')}</div>
       ${proposal ? `<div class="assistant-result" id="assistantResult" tabindex="-1">
@@ -1148,7 +1150,6 @@
     orders = orderRows(orderSession);
     proposal = null;
     promptText = '';
-    filter = 'All';
     catalogScope = 'all';
     catalogPage = 1;
     reservationSelection = '';
@@ -1212,6 +1213,10 @@
       render();
       window.scrollTo(0,0);
       revealQueue(url.searchParams);
+    } else if (message?.type === 'palace-voice-done' && typeof message.reply === 'string') {
+      const reply = message.reply.slice(0, 240);
+      if (message.from === 'assistant') { showReply(reply); window.StaffVoice?.speak(reply.replace(' Say undo if that was wrong.', '')); }
+      aiLog(String(message.heard || ''), reply, message.ok ? 'Order step · staff can say undo' : 'Answered · no change made', message.from === 'board' ? 'voice-kitchen' : 'order-status');
     } else if (message?.type === 'palace-queue-updated') {
       const firstLoad = !orderSession?.orders.length;
       orderSession = window.RestaurantReview?.readOwnerSession()?.checkout;
@@ -1236,24 +1241,23 @@
     }
   });
 
-  const promptExamples = [
-    ['Change tomorrow’s hours','Change tomorrow’s opening hours to 12 PM to 9 PM','calendar'],
-    ['Create a weekend offer','Create a weekend family meal offer','tag'],
-    ['Increase all biryani prices by $1','Increase all biryani prices by $1','report'],
-    ['Show orders needing attention','Show orders needing attention','menu']
-  ];
-  assistantBar.innerHTML = `<button class="od-assistant-open" type="button" data-ask>${overviewUI.icon('spark')}<span><b>Ask AI</b><small>Opens pages, does the work</small></span></button>
+  // Ask AI bar: type or speak. The microphone (staff-voice.js) fills the box with what it heard and sends it.
+  assistantBar.innerHTML = `<button class="od-assistant-open" type="button" data-ask>${overviewUI.icon('spark')}<span><b>Ask AI</b></span></button>
     <form id="assistantBarForm" class="od-assistant-prompt"><label class="sr-only" for="assistantBarInput">Ask the assistant</label><input type="text" id="assistantBarInput" name="prompt" maxlength="400" placeholder="Ask me to help with your restaurant…"></form>
-    ${promptExamples.map(([label,prompt,glyph])=>`<button class="od-assistant-example" type="button" data-start-prompt="${esc(prompt)}">${overviewUI.icon(glyph)}${label}</button>`).join('')}
+    ${window.StaffVoice?.supported ? `<button class="od-assistant-mic" type="button" id="assistantMic" aria-pressed="false" aria-label="Speak to the assistant" title="Speak instead of typing">${overviewUI.icon('mic')}</button>` : ''}
     <button class="od-assistant-send" type="submit" form="assistantBarForm" aria-label="Send assistant request">${overviewUI.icon('send')}</button>`;
+  // What the board did with a spoken or typed order step; sits above the Ask AI bar (or the phone tab bar).
+  const replyToast = Object.assign(document.createElement('p'), { className:'od-voice-toast', id:'assistantToast', hidden:true });
+  replyToast.setAttribute('role','status');
+  document.body.append(replyToast);
   if (roleId === 'superadmin') { assistantBar.hidden = true; document.documentElement.classList.add('od-no-dock'); }
   function updateAssistantBar() {
     const id = page();
     const queue = paramsNow().get('queue');
     const type = paramsNow().get('status')==='attention'?'exceptions':id==='orders'&&queue?queue:id;
     const prompts = {
-      orders:['Ask, update or get order insights…','Show orders needing attention','Check order status'],
-      kitchen:['Ask about kitchen status, prep time, or workload…','Show kitchen workload','Check preparation times'],
+      orders:['Say or type “accept 226”, “228 ready”, or ask about orders…','Show orders needing attention','Check order status'],
+      kitchen:['Say or type “228 ready”, “start 229”, “butter chicken done”…','Show kitchen workload','Check preparation times'],
       menu:[itemEditorOpen()?'Ask about menu items, modifiers or pricing…':'Ask anything about your menu…','Suggest new menu items','Increase all biryani prices by $1'],
       reservations:['Ask about reservations, seating, or tables…','Show today’s reservations','Check table availability'],
       curbside:['Ask about pickup, curbside, or handoff…','Show curbside orders','Check arrived guests'],
@@ -1276,16 +1280,56 @@
     const input = assistantBar.querySelector('#assistantBarInput');
     if (!input) return;
     input.placeholder = prompts?.[0] || 'Ask me to help with your restaurant…';
-    assistantBar.querySelectorAll('.od-assistant-example').forEach((item,index)=>{
-      const [defaultLabel,defaultPrompt,icon] = promptExamples[index];
-      const prompt = prompts ? prompts[index+1] : defaultPrompt;
-      item.hidden = !prompt;
-      if (prompt) {
-        item.dataset.startPrompt = prompt;
-        item.innerHTML = overviewUI.icon(icon) + esc(prompts ? prompt : defaultLabel);
+  }
+  /* Order steps said or typed in the bar ("accept 226", "228 ready", "butter chicken done", "undo") go to the order
+     board, which takes the same step as its buttons and answers; the answer shows above the bar and is spoken. */
+  const ORDER_STEP = /\b(accept|approve|reject|decline|start|begin|fire|prepared|cooked|done|finished|ready|packed|acknowledge|arrived|collected|picked up|handed|dispatch(ed)?|courier|out for delivery|delivered)\b/;
+  const SPOKEN_NUMBER = /\b\d{2,6}\b|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/;
+  const isOrderStep = raw => { const text = raw.replace(/['’]/g, ''); return !/\b(reservation|booking|table|event|catering|offer|campaign|menu item|price|hours|website)\b/.test(text) &&
+    (/^(undo|undo that|go back)$/.test(text) || ((ORDER_STEP.test(text) || /\b(status of|where is|wheres|how long)\b/.test(text)) && (SPOKEN_NUMBER.test(text) || (['kitchen','orders'].includes(page()) && /\b(done|prepared|cooked|finished)\b/.test(text)))) ||
+     (['kitchen','orders'].includes(page()) && /\b(whats next|how many tickets|whats pending)\b/.test(text))); };
+  let toastTimer = 0;
+  function showReply(text) {
+    replyToast.textContent = text;
+    replyToast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { replyToast.hidden = true; }, 7000);
+  }
+  function sendOrderStep(request) {
+    if (!queueReady) { showReply('The order board is still loading. Try again in a moment.'); return; }
+    queueFrame.contentWindow.postMessage({ type:'palace-voice', text:request }, queueOrigin);
+  }
+  // Tap the microphone, speak, and what was heard is sent like typed text. Tap again to stop early.
+  function listenInto(input, form, mic) {
+    const voice = window.StaffVoice;
+    if (voice.listening) { voice.stop(); return; }
+    const before = input.placeholder;
+    voice.listen({
+      onHeard: words => { input.value = words.slice(0, 400); },
+      onState: status => {
+        const on = status === 'listening';
+        mic.setAttribute('aria-pressed', String(on));
+        mic.classList.toggle('is-on', on);
+        if (on) { input.value = ''; input.placeholder = 'Listening… say “228 ready” or ask anything'; return; }
+        input.placeholder = before;
+        if (status === 'blocked') showReply('The microphone is blocked. Allow it in the browser’s address bar, then try again.');
+        else if (status === 'missed') showReply('I didn’t hear anything. Tap the microphone and try again.');
+        else if (input.value.trim()) form.requestSubmit();
       }
     });
   }
+  assistantBar.addEventListener('click', event => {
+    const mic = event.target.closest('#assistantMic');
+    if (!mic) return;
+    event.stopImmediatePropagation();
+    listenInto(assistantBar.querySelector('#assistantBarInput'), assistantBar.querySelector('#assistantBarForm'), mic);
+  }, true);
+  assistantDialog.addEventListener('click', event => {
+    const mic = event.target.closest('#assistantDialogMic');
+    if (!mic) return;
+    event.stopImmediatePropagation();
+    listenInto(assistantDialog.querySelector('#assistantPrompt'), assistantDialog.querySelector('#assistantForm'), mic);
+  }, true);
   document.querySelector('#assistantBtn').addEventListener('click', () => openAssistant(''));
   document.querySelector('#mobileAsk')?.addEventListener('click', () => openAssistant(''));
   function openAssistant(prompt, focus = '#assistantPrompt') {
@@ -1390,16 +1434,10 @@
     openSearch(new FormData(event.target).get('query'));
   });
 
+  dashboard.addEventListener('toggle', event => { if (event.target.id === 'odInsights') insightsOpen = event.target.open; }, true);
   dashboard.addEventListener('click', event => {
     if (event.target.closest('[data-open-alerts]')) {
       openAlerts();
-      return;
-    }
-    const overviewFilter = event.target.closest('[data-overview-filter]');
-    if (overviewFilter) {
-      filter = overviewFilter.dataset.overviewFilter;
-      renderOverview();
-      main.querySelector('[data-overview-filter][aria-pressed="true"]').focus();
       return;
     }
     const branchButton = event.target.closest('[data-branch-select]');

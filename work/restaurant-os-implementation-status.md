@@ -4,7 +4,7 @@ This is the local review build for Royal India Palace. The overview uses the sup
 
 | UX ID | Review surface | Current behavior and remaining work |
 |---|---|---|
-| UX01 | Overview | Scoped dashboard, KPIs, order filters, kitchen and reservations summary, sales chart, top items, branch comparison, alerts and quick actions. Historical totals and weather are fixtures. Live analytics and freshness signals need provider data. |
+| UX01 | Overview | Scoped dashboard, four KPIs, kitchen and reservations summary, alerts and four quick actions; sales chart, top items and branch comparison fold under More insights. Historical totals are fixtures. Live analytics and freshness signals need provider data. |
 | UX02 | Orders & Operations → Live orders | Four-column live board, scoped filters, order detail tabs, demo acceptance/rejection, payment trace, ETA and activity. Authenticated dispatch, concurrent acceptance and server-side verification remain pending. |
 | UX03 | Kitchen display | Station cards with item quantities, timing, priority, marking prepared, packing checklist and readiness updates. The list and performance views share ticket state. Production station authorization and scheduling persistence need a kitchen service. |
 | UX04 | Pickup & curbside | Separate pickup and curbside tables, vehicle and arrival details, acknowledgement, runner and collection simulation. Atomic claims and verified real handoff remain provider and backend work. |

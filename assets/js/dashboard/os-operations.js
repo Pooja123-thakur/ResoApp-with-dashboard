@@ -64,6 +64,12 @@
       exceptions:[['Total Exceptions',rows.length,'warning','red'],['Refund Requests',count(pendingRefund),'card','blue'],['Refunds Processed',count(o=>o.payment==='Refunded'),'coin','green'],['Cancelled Orders',count(o=>o.status==='cancelled'),'warning','red'],['Order Modifications',count(o=>Boolean(o.delay)),'link','purple'],['Disputes (Open)',count(o=>o.exceptionType==='Dispute'&&o.exceptionResolvedAt==null),'tag','gold']],
       scheduled:[['Scheduled',rows.length,'calendar','purple'],['Awaiting Acceptance',count(awaiting),'clock','gold'],['In Preparation',count(prepping),'chef','blue']]
     }[mode];
+    // The four numbers that matter on each screen come first; the others sit behind "+N more" (simple-view.js).
+    const keyNumbers = {orders:['Active Orders','Awaiting Acceptance','Scheduled','Exceptions'],kds:['Active Tickets','Avg. Prep Time','On-time Fulfilment','Completed'],
+      'pickup-handoff':['Ready for Handoff','At Curbside','In Progress','Completed'],delivery:['Out for Delivery','Ready for Pickup','Preparing','Avg. Delivery Time'],
+      exceptions:['Total Exceptions','Refund Requests','Disputes (Open)','Cancelled Orders'],scheduled:[]}[mode];
+    const rank = name => { const at = keyNumbers.indexOf(name); return at < 0 ? keyNumbers.length : at; };
+    metrics.sort((a,b)=>rank(a[0])-rank(b[0]));
     const query = state.orderSearch.trim().toLowerCase();
     const method = state.osMethod || 'all';
     const statusFilter = state.queueFilter || 'all';
@@ -95,15 +101,24 @@
     const orderLink = (label,id,kind='') => button(label,'select-order',kind,id);
     const tabbar = tabButtons(tabs.map(([id,name,test])=>[id,mode==='kds'?name:`${name} (${count(test)})`]),tab[0],'os-tab');
     const stageOptions = [['all','All statuses'],['active','Active'],['new','Awaiting acceptance'],['kitchen','In preparation'],['ready','Ready for handoff'],['out','Out for delivery'],['closed','Closed']];
-    const tools = mode==='kds' ? `${fieldSelect('Station','osStation',[['all','All stations'],...stationDefinitions.map(([name])=>[name,name])],state.osStation||'all')}
+    const tools = mode==='kds' ? `${search}${fieldSelect('Station','osStation',[['all','All stations'],...stationDefinitions.map(([name])=>[name,name])],state.osStation||'all')}
       ${fieldSelect('Order type','osMethod',[['all','All order types'],['pickup','Pickup'],['curbside','Curbside'],['delivery','Delivery']],method)}
       ${fieldSelect('Priority','osPriority',[['all','All priorities'],['high','High priority'],['standard','Standard']],state.osPriority||'all')}
-      ${fieldSelect('Sort','osSort',[['oldest','Oldest first'],['newest','Newest first']],state.osSort||'oldest')}${button(state.osTimers===false?'Show timers':'Hide timers','os-timers')}${search}`
+      ${fieldSelect('Sort','osSort',[['oldest','Oldest first'],['newest','Newest first']],state.osSort||'oldest')}`
       : `${search}${fieldSelect('Status','queueFilter',mode==='exceptions'?[['all','All statuses'],['refunds','Refund pending'],['closed','Closed'],['active','Active'],['modified','Modified']]:stageOptions,statusFilter)}
       ${fieldSelect('Date','osDay',[['today','Demo shift'],['scheduled','Scheduled']],day)}
       ${fieldSelect('Channel','osSource',[['all','All channels'],['online','Online'],['sample','Sample shift']],source)}
-      ${mode==='delivery'?fieldSelect('Driver','osDriver',[['all','All drivers'],['unassigned','Unassigned'],...driverNames.map(name=>[name,name])],driver)+fieldSelect('Zone','osZone',[['all','All zones'],['local','Local demo zone']],zone):''}
-      <span class="os-scope">${icons('pin')}${e(state.branches[state.dashboardBranch]?.name || 'All locations')}</span>${button('Refresh','os-refresh')}`;
+      ${mode==='delivery'?fieldSelect('Driver','osDriver',[['all','All drivers'],['unassigned','Unassigned'],...driverNames.map(name=>[name,name])],driver)+fieldSelect('Zone','osZone',[['all','All zones'],['local','Local demo zone']],zone):''}`;
+    // Secondary buttons fold into one "More" menu, so each screen shows one main action.
+    const more = (items,label='More') => (items=items.filter(Boolean)).length ? `<details class="os-more"><summary class="btn">${label}</summary><div class="os-more-menu">${items.join('')}</div></details>` : '';
+    // Voice for busy hands (staff-voice.js): "Speak" once, or hands-free on the kitchen screen.
+    const voice = window.StaffVoice?.supported && ['kds','orders'].includes(mode);
+    const listening = voice && window.StaffVoice.listening;
+    const handsFree = listening && state.voiceMode==='hands-free';
+    const voiceButtons = voice ? `<button class="btn os-voice-btn${listening&&!handsFree?' is-on':''}" type="button" data-action="os-voice" aria-pressed="${Boolean(listening&&!handsFree)}" title="Say an order and what happened, like “228 ready”">${icons('mic')}${listening&&!handsFree?'Listening…':'Speak'}</button>`
+      + (mode==='kds'?`<button class="btn os-voice-btn${handsFree?' is-on':''}" type="button" data-action="os-voice-handsfree" aria-pressed="${Boolean(handsFree)}" title="Keep listening while you cook">${handsFree?'Hands-free on':'Hands-free'}</button>`:'') : '';
+    const voiceBar = !voice ? '' : listening ? `<div class="os-voice-bar is-on" role="status"><strong>${handsFree?'Hands-free · listening':'Listening…'}</strong><span class="os-voice-heard">Say an order number and what happened</span></div>`
+      : mode==='kds' ? `<p class="os-voice-bar">Hands busy? Tap <b>Speak</b> and say <b>“228 ready”</b>, <b>“start 229”</b>, <b>“butter chicken done”</b> or <b>“undo”</b>.</p>` : '';
     // Accepted and due now (a scheduled order waits for its time and is not pushed forward).
     const startNow = order => order.status==='confirmed' && !(order.releaseAt > state.now);
     const rowAction = order => {
@@ -191,30 +206,32 @@
         ${mode==='kds'? `<section><h4>Kitchen Progress</h4><ol class="os-progress">${['Received','Preparing','Packing','Ready'].map((label,i)=>`<li${i<=(order.kdsPacking?2:1)?' class="done"':''}>${label}</li>`).join('')}</ol></section>`:''}
         <section><h4>Actions</h4><div class="os-record-actions">${prepActions}
           ${mode==='kds'?'':actions.map(([label,key],index)=>button(label,key,index===0?'primary':'')).join('')}
-          ${mode!=='kds'&&kitchen(order)?button('Open Packing Checklist','os-kitchen','',order.id):''}
           ${mode==='delivery'&&active(order)?button(order.driver?'Reassign Driver':'Assign Driver','os-driver'):''}
-          ${active(order)?button(mode==='orders'?'Update ETA':'Report Issue','issue'):''}
-          ${button('Add Note','os-note')}${mode==='orders'&&order.payment==='Paid'?button('Issue Refund','os-refund'):''}
           ${mode==='exceptions'&&order.payment==='Refund pending'&&view!=='Resolution'?button('Confirm demo refund','refund'):''}
-          ${mode==='pickup-handoff'?button('Customer view','inspect-guest'):''}${button(mode==='pickup-handoff'?'Customer updates':'Notifications','inspect-notifications')}
+          ${more([mode!=='kds'&&kitchen(order)?button('Open Packing Checklist','os-kitchen','',order.id):'',
+            active(order)?button(mode==='orders'?'Update ETA':'Report Issue','issue'):'',
+            button('Add Note','os-note'), mode==='orders'&&order.payment==='Paid'?button('Issue Refund','os-refund'):'',
+            mode==='pickup-handoff'?button('Customer view','inspect-guest'):'', button(mode==='pickup-handoff'?'Customer updates':'Notifications','inspect-notifications')],'More actions')}
         </div></section></aside>`;
     }
     const map = () => `<div class="os-dispatch-map"><section class="os-sheet"><h3>Delivery Map</h3><div class="os-map" role="img" aria-label="Sample route diagram from restaurant to delivery address"><svg viewBox="0 0 320 125" aria-hidden="true"><path d="M24 88 87 69 123 47 167 60 204 77 250 58 294 30"/></svg><span class="origin">Kitchen</span><span class="destination">Drop-off</span><span class="courier">${icons('truck')}</span></div><p class="os-subtle">Demo route diagram · live GPS disconnected</p></section>
       <section class="os-sheet"><h3>Demo Drivers</h3><ul class="os-driver-list">${driverNames.map(name=>`<li>${icons('people')}<span><strong>${name}</strong><small>${rows.filter(order=>order.driver===name&&active(order)).length} active deliveries</small></span></li>`).join('')}</ul></section></div>`;
     const panels = mode==='orders'?board():mode==='kds'?kdsBoard():mode==='pickup-handoff'? `<div class="os-handoff-tables">${table(visible.filter(order=>order.method==='pickup'),'pickup','Pickup Orders')}${table(visible.filter(order=>order.method==='curbside'),'curbside','Curbside Orders')}</div>`
       : mode==='delivery'?`<div class="os-delivery-tables">${table(visible,'delivery')}${map()}</div>`:table(visible,mode);
-    const pageActions = mode==='kds' ? tabbar+button('Full Screen','os-fullscreen')
-      : mode==='orders'? `${button('Kitchen Display','os-kitchen')}${button('Print Queue','os-print')}${button('+ Create Order','os-create-order','os-gold')}`
-      : mode==='pickup-handoff'?button('Refresh','os-refresh','primary')+button('Arrival Alert Settings','os-location')+button('Curbside Zones','os-location')+button('Print Queue','os-print')
-      : mode==='delivery'?button('Dispatch Order','out','primary','',!current||current.status!=='ready')+button('Assign Driver','os-driver','','',!current||!active(current))+button('Delivery Zones','os-delivery-zones')+button('Print Queue','os-print')
-      : mode==='exceptions'?button('Create Exception','os-case','primary')+button('Refund Settings','os-refund-policy')+button('Dispute Queue','os-tab','','disputes')+button('Export','os-export')
-      : button('Print Queue','os-print');
+    // Delivery's dispatch and driver steps live on the order card and in its detail panel, so the header keeps only settings.
+    const pageActions = mode==='kds' ? voiceButtons+tabButtons([['stations','Station View'],['list','List View']],tab[0],'os-tab')
+        +more([button('Performance','os-tab','','performance'),button(state.osTimers===false?'Show timers':'Hide timers','os-timers'),button('Full Screen','os-fullscreen')])
+      : mode==='orders'? voiceButtons+button('+ Create Order','os-create-order','os-gold')+more([button('Kitchen Display','os-kitchen'),button('Print Queue','os-print')])
+      : mode==='pickup-handoff'?more([button('Arrival Alert Settings','os-location'),button('Curbside Zones','os-location'),button('Print Queue','os-print')])
+      : mode==='delivery'?more([button('Delivery Zones','os-delivery-zones'),button('Print Queue','os-print')])
+      : mode==='exceptions'?button('Create Exception','os-case','primary')+more([button('Refund Settings','os-refund-policy'),button('Dispute Queue','os-tab','','disputes'),button('Export','os-export')])
+      : more([button('Print Queue','os-print')]);
     return `<div class="os-ops os-mode-${mode}"><header class="os-page-head"><div>${icons(icon)}<div><h1>${title}</h1><p>${lead}</p></div></div><div class="os-page-actions">${pageActions}</div></header>
       <div class="os-metrics">${metrics.map(([name,value,glyph,tone])=>`<div class="os-kpi tone-${tone}"><i>${icons(glyph)}</i><span><strong>${value}</strong><small>${name}</small></span></div>`).join('')}</div>
-      ${mode==='kds'?'':tabbar}<div class="os-toolbar">${tools}</div>
+      ${voiceBar}${mode==='kds'?'':tabbar}<div class="os-toolbar">${tools}</div>
       ${state.feedback?`<p class="notice good" role="status">${e(state.feedback)}</p>`:''}
       <div class="os-ops-grid"><div class="os-main-panel">${panels}</div>${details(current)}</div>
-      <footer class="os-summary"><strong>${mode==='kds'?'Today’s Kitchen Summary':'Today’s Operations'}</strong><span>Demo clock ${clock(state.now)} ET</span>${button('+1 min','advance','','1')}${button('+5 min','advance','','5')}<span>Avg. prep <b>${mean(prepTimes)}</b></span><span>On-time <b>${onTime}</b></span></footer></div>`;
+      <footer class="os-summary"><span>Demo clock ${clock(state.now)} ET</span>${button('+1 min','advance','','1')}${button('+5 min','advance','','5')}</footer></div>`;
   }
   window.OwnerOperations = { render, views, driverNames, stationFor };
 })();
