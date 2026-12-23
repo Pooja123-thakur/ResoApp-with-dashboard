@@ -302,3 +302,14 @@
   .os-page-actions .os-more:last-child .os-more-menu{left:auto;right:0}
 }
 @media print{.os-more,.os-more-numbers,.os-filter-toggle,.os-voice-bar{display:none!important}}
+
+/* Page heads: just the name of the page and its actions. The sidebar already shows the icon,
+   and the one-line description is kept for screen readers only. */
+.os-page-head>div:first-child>svg{display:none}
+.os-page-head>div:first-child p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.os-page-head h1{letter-spacing:-.01em}
+
+/* Long rows of tabs show five; "More" shows the rest, and the tab you are on always stays in view. */
+.os-tabs.is-trim:not(.is-open)>.os-tab-extra:not([aria-pressed="true"]):not([aria-current]){display:none}
+.os-tabs-more{flex:none;border:1px dashed var(--line,#dde4ea);border-radius:999px;background:#fff;color:var(--action-dark,#235f56);font:inherit;font-size:14px;font-weight:700;padding:6px 12px;cursor:pointer}
+.os-tabs-more:hover{border-color:var(--action,#2f7d70)}

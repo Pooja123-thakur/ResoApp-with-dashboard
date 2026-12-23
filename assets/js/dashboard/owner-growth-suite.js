@@ -44,7 +44,7 @@
         field('template','Use Template','',[['','Select a response template'],...data.templates.map((text,i)=>[i,text])],{'data-response-template':true}),
         submit('Save Draft')+submit('Approve Demo Response','approve','os-success')+action('resolve-review','Mark as Resolved'),selected.id),badge(selected.status)):'';
     const avg=data.reviews.length?(sum(data.reviews,row=>row.rating)/data.reviews.length).toFixed(1)+' / 5':'—';
-    return page('Customer Reviews & Complaints','Monitor reviews, manage complaints and prepare responses.','star',
+    return page('Reviews & Complaints','Monitor reviews, manage complaints and prepare responses.','star',
       action('review-new','+ Add Review (Internal)','os-primary')+action('export','Export')+action('review-settings','Settings'),
       tabs([['overview','Overview','menu'],['inbox','Reviews Inbox','people'],['cases','Complaints & Cases','warning'],['templates','Response Templates','box'],['insights','Insights & Reports','report'],['integrations','Integrations','link']],group)+
       kpis([['Overall Rating',avg,'star'],['Total Reviews',data.reviews.length,'people'],['Positive',data.reviews.filter(row=>row.rating>=4).length,'plus'],
@@ -83,7 +83,7 @@
     }
     close();save('Feedback workspace updated.');
   }
-  S.register('reviews',{title:'Customer Reviews & Complaints',render:reviews,act:reviewAct,submit:reviewSubmit,change:control=>{
+  S.register('reviews',{title:'Reviews & Complaints',render:reviews,act:reviewAct,submit:reviewSubmit,change:control=>{
     if(control.matches('[data-response-template]')&&control.value!=='')control.form.elements.response.value=reviewData().templates[Number(control.value)];
   }});
 
@@ -179,7 +179,7 @@
     const row=choose(rows),sent=all.filter(item=>item.status==='Sent'),avg=key=>sent.length?(sum(sent,item=>item[key])/sent.length).toFixed(1)+'%':'—';
     const performance=panel('Campaign Performance (Selected Campaign)',row?kpis([['Open Rate',(row.opened||0)+'%','report'],['Click Rate',(row.clicked||0)+'%','tag'],['Conversion',(row.conversion||0)+'%','cart'],['Revenue',amount(row.revenue),'coin']])+trend([18,22,row.opened||26,25,22,27,row.opened||26]):empty());
     const audience=panel('Audience & Segmentation',list(['Opted-in Guests','Loyalty Members','VIP','Inactive / opted-in'].map((name,i)=>[name,S.service().customers().records.filter(row=>i===0?row.consent.length:i===1?row.tier:i===2?row.segment==='VIP':row.segment==='Inactive'&&row.consent.length).length,'people'])));
-    return page('Marketing Campaigns','Create and review email, SMS and push campaign drafts and schedules.','megaphone',
+    return page('Campaigns','Create and review email, SMS and push campaign drafts and schedules.','megaphone',
       action('campaign-new','+ Create Campaign','os-primary')+action('campaign-templates','Templates')+action('export','Export')+action('campaign-settings','Settings'),
       tabs([['overview','Overview','menu'],['email','Email Campaigns','link'],['sms','SMS Campaigns','people'],['whatsapp','WhatsApp','send'],['push','Push Notifications','bell'],['in-app','In-app Messages','monitor'],['automations','Automations','gear'],['reports','Reports & Analytics','report']],group)+
       kpis([['Total Campaigns',all.length,'link'],['Messages Sent (Sample)',sum(sent,row=>row.audience),'send'],['Recipients Reached (Sample)',sum(sent,row=>row.audience),'people'],['Open Rate',avg('opened'),'report'],['Click-Through Rate',avg('clicked'),'tag'],
@@ -210,7 +210,7 @@
     Object.assign(row,values,{audience,unsubscribe:fields.has('unsubscribe'),consent:fields.has('consent'),status:mode==='publish'?'Scheduled':'Draft'});
     ui().selected=row.id;log(row,'Campaign saved in demo');close();save('Campaign updated.');
   }
-  S.register('marketing',{title:'Marketing Campaigns',render:marketing,act:campaignAct,submit:campaignSubmit});
+  S.register('marketing',{title:'Campaigns',render:marketing,act:campaignAct,submit:campaignSubmit});
 
   const platforms=['Facebook','Instagram','TikTok'];
   const socialData=()=>store('social',()=>({posts:['Weekend Buffet','Kitchen Behind the Scenes','Chef’s Special Butter Chicken','Friday Dinner Offer','Lunch Combo Launch','Catering & Events','Our Signature Biryani'].map((title,i)=>({
@@ -232,7 +232,7 @@
       panel('Social Schedule',filters('Search posts…',[['platform','All Platforms',platforms]])+tabs([['month','Month'],['week','Week'],['list','List']],ui().calendarMode||'month','calendar-mode')+
         (group==='calendar'&&(!ui().calendarMode||ui().calendarMode==='month')?calendar(month,rows):
           table(['Post','Platforms','Date & Time','Status'],rows.filter(row=>ui().calendarMode!=='week'||(row.date>=day()&&row.date<=day(6))).map(row=>({id:row.id,cells:[open(row.id,row.title),esc(row.platforms.join(', ')),esc(row.date+' '+row.time),badge(row.status)]})),{limit:8})));
-    return page('Social Media Calendar','Plan, draft, approve and schedule restaurant social posts for review.','calendar',
+    return page('Social Posts','Plan, draft, approve and schedule restaurant social posts for review.','calendar',
       action('post-new','+ Create Post','os-primary')+action('social-bulk','Bulk Schedule')+action('export','Export')+action('social-settings','Settings'),
       tabs([['calendar','Calendar','calendar'],['library','Content Library','box'],['approvals','Post Approvals','plus'],['published','Published Posts','send'],['analytics','Analytics','report']],group)+
       kpis([['Scheduled Posts',data.posts.filter(row=>row.status==='Scheduled').length,'calendar'],['Published Posts',data.posts.filter(row=>row.status==='Published').length,'send'],['Total Engagements',sum(data.posts,row=>row.engagements),'star'],
@@ -267,6 +267,6 @@
     }
     close();save('Social calendar updated.');
   }
-  S.register('social',{title:'Social Media Calendar',render:social,act:socialAct,submit:socialSubmit});
+  S.register('social',{title:'Social Posts',render:social,act:socialAct,submit:socialSubmit});
   window.OwnerGrowth={trend};
 })();

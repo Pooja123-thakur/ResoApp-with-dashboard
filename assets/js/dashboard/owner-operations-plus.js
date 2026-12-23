@@ -139,7 +139,7 @@
     const S_ = d.settings;
     const settings = panel('Table Ordering Settings', `<ul class="adm-toggles">${[['order', 'Guests can order from their table', 'Scanning the table code opens the menu with the table already chosen'], ['pay', 'Guests can pay at the table', 'Card, Apple Pay or Google Pay from their phone, or pay the server'], ['call', 'Show a “Call a server” button', 'Alerts the floor on this screen and on the manager’s phone'], ['bill', 'Show an “Ask for the bill” button', ''], ['auto', 'Send table orders to the kitchen without a server checking', 'Off: a server confirms the first order at each table'], ['idle', 'Close a table after 3 hours with no orders', 'The code keeps working for the next guests']].map(([key, name, sub]) => `<li><span><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${toggle('qr-setting', key, S_[key], name)}</li>`).join('')}</ul>`) +
       note('A code that is turned off shows guests “Please ask a server” instead of the menu. Making a new code turns the old one off at once.');
-    return page('Tables & QR Ordering', 'Guests scan the code on their table to see the menu, order and pay. Watch every table here.', 'table',
+    return page('Table QR Ordering', 'Guests scan the code on their table to see the menu, order and pay. Watch every table here.', 'table',
       action('qr-new', '+ New QR Code', 'os-primary') + `<a class="btn" href="order-flow.html?table=12" target="_blank" rel="noopener">Try table 12 as a guest</a>`,
       metrics([['Tables in use', `${open.length} of ${d.tables.length}`, 'table', 'blue'], ['Asking for help', String(asks.length), 'bell', asks.length ? 'red' : 'green'], ['Open bills', amount(open.reduce((n, t) => n + t.total, 0)), 'coin', 'orange'], ['Codes turned off', String(d.tables.filter(t => t.codeStatus !== 'Active').length), 'warning', 'slate']]) +
       tabs([['sessions', 'Live Tables', 'table'], ['codes', 'QR Codes', 'menu'], ['settings', 'Settings', 'gear']], group) +
@@ -172,7 +172,7 @@
     const d = store('qr', qrSeed);
     if (name === 'qr-new') { const v = Object.fromEntries(data); d.other.unshift({ id: uid('QR'), name: v.name, for: { menu: 'Opens the menu', pickup: 'Order ahead for pickup', campaign: 'Campaign: ' + v.name }[v.kind], code: v.name.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase() || 'NEW', scans: 0, status: 'Active' }); ui().tab = 'codes'; close(); save('QR code created.'); }
   }
-  S.register('qr', { title: 'Tables & QR Ordering', render: qr, act: qrAct, submit: qrSubmit });
+  S.register('qr', { title: 'Table QR Ordering', render: qr, act: qrAct, submit: qrSubmit });
 
   /* ------------------------------------------------------------------ Booking & deposit rules (blueprint 16) */
   const rulesSeed = () => ({
@@ -189,7 +189,7 @@
   function rules() {
     const d = store('booking-rules', rulesSeed), t = d.tables, h = d.halls, c = d.catering;
     const guestText = `Tables are held ${t.hold} minutes after the booking time. Parties of ${t.depositFrom} or more pay a $${t.deposit} per guest deposit, taken off the bill. Cancel free up to ${t.freeCancel} hours before; after that, or if nobody comes, the deposit is kept.`;
-    return page('Booking & Deposit Rules', 'How long tables and halls are held, when a deposit is needed, and what happens if a guest cancels.', 'calendar',
+    return page('Booking Rules', 'How long tables and halls are held, when a deposit is needed, and what happens if a guest cancels.', 'calendar',
       link(locationUrl('reservations'), 'Reservations') + link(locationUrl('venues'), 'Event Spaces'),
       metrics([['Holds right now', String(d.holds.length), 'clock', 'blue'], ['Ending within an hour', String(d.holds.filter(x => Date.parse(x.expires) - Date.now() < 3600000).length), 'warning', 'orange'], ['Table deposit from', t.depositFrom + ' guests', 'people', 'purple'], ['Quotes valid for', c.valid + ' days', 'box', 'green']]) +
       panel('Active Holds', table(['Held', 'For', 'Time left', ''], d.holds.map(x => ({ id: x.id, cells: [`<strong>${esc(x.what)}</strong>`, esc(x.who), pill(left(x.expires), Date.parse(x.expires) - Date.now() < 3600000 ? 'red' : 'blue'), action('hold-extend', 'Extend', 'os-small', { 'data-value': x.id }) + action('hold-confirm', 'Confirm Booking', 'os-small os-primary', { 'data-value': x.id }) + action('hold-release', 'Release', 'os-small', { 'data-value': x.id })] })), { paginate: false }) + `<p class="adm-muted">A hold ends by itself when time runs out, and the table or hall is free again.</p>`) +
@@ -218,7 +218,7 @@
     try { localStorage.setItem('palace-booking-rules', JSON.stringify({ tables: d.tables, halls: d.halls, catering: d.catering })); } catch { /* The page still shows them. */ }
     save('Rules saved. The website shows the new wording.');
   }
-  S.register('booking-rules', { title: 'Booking & Deposit Rules', render: rules, act: rulesAct, submit: rulesSubmit });
+  S.register('booking-rules', { title: 'Booking Rules', render: rules, act: rulesAct, submit: rulesSubmit });
 
   /* ------------------------------------------------------------------ Menu versions (blueprint 15.1) */
   const versionsSeed = () => ({
@@ -359,13 +359,13 @@
     const rows = [...real, ...aiSample].sort((a, b) => b.at.localeCompare(a.at)), who = ui().who || '';
     const shown = rows.filter(r => !who || r.role === who);
     const tone = a => /Blocked|Denied/.test(a) ? 'red' : /Waiting/.test(a) ? 'gold' : /Approved|Confirmed/.test(a) ? 'green' : 'slate';
-    return page('AI Activity Log', 'Everything the assistant did, who asked, and who approved it. Nothing that changes prices, refunds or spends money happens without a person.', 'spark',
+    return page('AI Activity', 'Everything the assistant did, who asked, and who approved it. Nothing that changes prices, refunds or spends money happens without a person.', 'spark',
       link(locationUrl('agents'), 'Assistant permissions') + action('ai-export', 'Export CSV'),
       metrics([['Actions logged', String(rows.length), 'report', 'blue'], ['Waiting for approval', String(rows.filter(r => /Waiting/.test(r.approval)).length), 'clock', 'gold'], ['Blocked by policy', String(rows.filter(r => /Blocked/.test(r.approval)).length), 'warning', 'red'], ['Guest conversations', String(rows.filter(r => r.role === 'Guest').length), 'people', 'purple']]) +
       panel('Activity', `<div class="os-toolbar suite-filters"><label class="field"><span class="os-sr">Who</span><select data-suite-filter="who">${[['', 'Everyone'], ['Owner', 'Owner'], ['Manager', 'Manager'], ['Guest', 'Guests'], ['System', 'Automations']].map(([v, l]) => `<option value="${v}"${v === who ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>` +
         table(['Time', 'Asked by', 'Request', 'What the AI did', 'Approval', 'Tool'], shown.map((r, i) => ({ id: 'ai' + i, cells: [esc(clock(r.at)), `<strong>${esc(r.who)}</strong><small class="adm-muted"> · ${esc(r.role)}</small>`, esc(r.request), esc(r.did), pill(r.approval, tone(r.approval)), `<code>${esc(r.tool)}</code>`] })), { limit: 10 })));
   }
-  S.register('ai-activity', { title: 'AI Activity Log', render: aiActivity, act(cmd) {
+  S.register('ai-activity', { title: 'AI Activity', render: aiActivity, act(cmd) {
     if (cmd !== 'ai-export') return;
     let real = []; try { real = JSON.parse(localStorage.getItem('palace-ai-log') || '[]'); } catch { /* Sample only. */ }
     csv('ai-activity', ['Time', 'Asked by', 'Role', 'Request', 'Did', 'Approval', 'Tool'], [...real, ...aiSample].map(r => [r.at, r.who, r.role, r.request, r.did, r.approval, r.tool]));
@@ -387,7 +387,7 @@
   });
   function agentAccess() {
     const d = store('agent-access', agentsSeed), tone = s => s === 'Verified' ? 'green' : s === 'Blocked' || s === 'Revoked' ? 'red' : 'gold';
-    return page('AI Agents & API Access', 'Let trusted outside AI assistants find your menu, check tables and request bookings, within limits you set.', 'link',
+    return page('AI Agents & API', 'Let trusted outside AI assistants find your menu, check tables and request bookings, within limits you set.', 'link',
       action('key-new', '+ Create API Key', 'os-primary') + link(locationUrl('ai-activity'), 'AI activity log'),
       metrics([['Verified agents', String(d.agents.filter(a => a.status === 'Verified').length), 'spark', 'green'], ['Calls this week', String(d.agents.reduce((n, a) => n + (a.status === 'Verified' ? a.calls : 0), 0)), 'report', 'blue'], ['Waiting for you', String(d.requests.length), 'clock', d.requests.length ? 'orange' : 'green'], ['Blocked', String(d.agents.filter(a => /Blocked|Revoked/.test(a.status)).length), 'warning', 'red']]) +
       (d.requests.length ? panel('Waiting for Your OK', d.requests.map(r => `<div class="plus-request"><div><strong>${esc(r.agent)}</strong><p>${esc(r.what)}</p><small class="adm-muted">${esc(r.value)}</small></div><div class="suite-actions">${action('agent-approve', 'Approve', 'os-primary', { 'data-value': r.id })}${action('agent-decline', 'Decline', '', { 'data-value': r.id })}</div></div>`).join('')) : '') +
@@ -418,7 +418,7 @@
     if (name === 'agent-limits') { d.rules.quote = Number(data.get('quote')); d.rules.budget = Number(data.get('budget')); save('Limits saved.'); }
     if (name === 'key-new') { const fresh = 'key_live_' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10); d.keys.unshift({ id: 'key_live_…' + fresh.slice(-4), name: String(data.get('name')), created: day(), last: null }); env().save(); env().refresh(); modal('Your New API Key', `<p>Copy it now. It won’t be shown again.</p><p><code class="plus-key">${esc(fresh)}</code></p>`); }
   }
-  S.register('agent-access', { title: 'AI Agents & API Access', render: agentAccess, act: agentAct, submit: agentSubmit });
+  S.register('agent-access', { title: 'AI Agents & API', render: agentAccess, act: agentAct, submit: agentSubmit });
 
   /* ------------------------------------------------------------------ Counter redemption (blueprint 17.2) */
   const redeemSeed = () => ({

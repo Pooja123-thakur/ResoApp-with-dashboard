@@ -52,7 +52,7 @@
     const taxes=panel('Taxes, Tips & Discounts',metrics([['Taxes Collected',amount(sales*.08875),'box','green'],['Tips Received',amount(sales*.052),'coin','orange'],['Discounts Given',amount(sales*.07),'tag','red']]));
     const key=panel('Key Insights',list([['Reporting period',config.period,'calendar'],['Selected locations',detail.length,'pin'],['Avg. order value',amount(orders?sales/orders:0),'card'],['Comparison',compare?'Sample prior period':'No comparison selected','report']]),'','suite-insights');
     const focus={sales:`<div class="suite-report-chart-row">${chart}${channel}${fulfil}</div>`,orders:fulfil,menu:tops,customers:retention,bookings:booking,financials:taxes};
-    return page('Reports & Analytics','Track sales, orders, menu performance and customers using sample reporting data.','report',
+    return page('Reports','Track sales, orders, menu performance and customers using sample reporting data.','report',
       action('report-generate','+ Generate Report','os-primary')+action('export','Export')+action('report-settings','Settings'),
       tabs([['overview','Overview','menu'],['sales','Sales & Revenue','coin'],['orders','Orders','bag'],['menu','Menu Performance','food'],['customers','Customers','people'],['bookings','Reservations & Catering','calendar'],['financials','Financials','report']],group)+
       form('report-filter',typeFields(config),submit('Apply'))+
@@ -67,7 +67,7 @@
     if(cmd==='report-settings')modal('Report Defaults',form('report-settings',field('period','Default Period',reportState().period,['Today','7 days','30 days'])+field('compare','Default Comparison',reportState().compare,['Previous Period','No Comparison']),submit('Save Defaults')));
     if(cmd==='export')csv('demo-branch-report',['Location','Period','Sales','Orders','Reservations','Catering Events'],numbers.detail.map(row=>[row.name,numbers.config.period,row.total.toFixed(2),row.orders,row.reservations,row.events]));
   }
-  S.register('reports',{title:'Reports & Analytics',render:reports,act:reportAct,submit:(name,data)=>{
+  S.register('reports',{title:'Reports',render:reports,act:reportAct,submit:(name,data)=>{
     if(name==='report-filter')ui().report=Object.fromEntries(data);
     if(name==='report-settings'){Object.assign(reportState(),Object.fromEntries(data));delete ui().report;}
     close();save('Demo report settings applied.');
@@ -118,7 +118,7 @@
       panel('Payout Account',list([['Bank account','Business checking •••• 6789','building'],['Schedule','Daily','clock'],['Last payout',amount(earlier[0].net)+' · Paid','coin']]),link(S.locationUrl('settings')+'&view=payments','Change')));
     const discrepancy=panel('Reconciliation Discrepancies ('+exceptions.length+')',table(['Issue','Order','Amount','Status','Action'],exceptions.map(row=>({id:row.id,cells:[esc(row.status),esc(row.id),amount(row.refund),pill(data.reviewed[row.id]?'In Review':'Open',data.reviewed[row.id]?'gold':'red'),action('review','Review','',{'data-value':row.id})]})),{limit:6}),action('finance-view','View All','',{'data-value':'reconciliation'}));
     const audit=panel('Payment Audit Log',table(['Time','Order','Event','Detail'],(S.env().session()?.feed||[]).filter(event=>event.audience==='Payment'&&all.some(row=>row.id===event.orderId)).map((event,index)=>({id:index,cells:[esc(S.env().clock(event.at)),esc(event.orderId),esc(event.title),esc(event.detail)]})),{limit:8}));
-    return page('Payments, Settlements & Reconciliation','Track demo payments, review settlements and resolve payment discrepancies.','card',
+    return page('Payments & Payouts','Track demo payments, review settlements and resolve payment discrepancies.','card',
       action('refund-help','+ Process Refund','os-primary')+action('export','Export')+action('audit','Audit History')+action('finance-settings','Settings'),
       tabs([['overview','Overview','menu'],['transactions','Transactions','card'],['settlements','Settlements','building'],['reconciliation','Reconciliation','plus'],['refunds','Refunds','clock'],['audit','Audit Log','box']],group)+
       `<div class="suite-fin-filter">${form('finance-filter',typeFields(config,true),submit('Apply'))}${panel('Payment Simulator',pill('Demo Mode','green')+'<p class="os-subtle">No payment or POS provider connected.</p>')}</div>`+
@@ -140,7 +140,7 @@
     }
     if(cmd==='export')csv('demo-transactions',['Order','Payment ID','Method','Amount','Status','Date','Branch'],transactions().map(row=>[row.id,row.ref,row.source,row.amount,row.status,row.date,row.branch]));
   }
-  S.register('finance',{title:'Payments, Settlements & Reconciliation',render:financial,act:financeAct,submit:(name,data,mode,element)=>{
+  S.register('finance',{title:'Payments & Payouts',render:financial,act:financeAct,submit:(name,data,mode,element)=>{
     const values=Object.fromEntries(data);
     if(name==='finance-filter')ui().finance=values;
     if(name==='finance-settings')financePrefs().feeRate=Number(values.feeRate);

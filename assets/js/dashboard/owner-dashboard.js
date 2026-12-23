@@ -12,7 +12,6 @@
   const sidebar = document.querySelector('#ownerSidebar');
   const suite = window.OwnerSuite;
   const nav = document.querySelector('#ownerNav');
-  const subnav = document.querySelector('#odSubnav');
   const acceptButton0 = document.querySelector('#acceptingBtn');
   const moneyFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   for (const slot of document.querySelectorAll('[data-icon]')) slot.innerHTML = overviewUI.icon(slot.dataset.icon);
@@ -87,7 +86,7 @@
     ['events','Catering & events'], ['venues','Event spaces'], ['offers','Create offer'], ['menu','Menu catalog'],
     ['website','Website builder'], ['branding','Theme & Branding'], ['site-settings','Pages, languages & domains'], ['app','Mobile app'],
     ['customers','Customer Management'], ['loyalty','Loyalty & Rewards'], ['gifts','Gift Cards & Meal Plans'], ['reviews','Reviews & complaints'],
-    ['marketing','Marketing Campaigns'], ['festivals','Festival planner'], ['social','Social Media Calendar'], ['reports','Reports'], ['finance','Payments & reconciliation'],
+    ['marketing','Campaigns'], ['festivals','Festival planner'], ['social','Social Posts'], ['reports','Reports'], ['finance','Payments & reconciliation'],
     ['locations','Locations & hours'], ['team','Team & permissions'], ['integrations','Integrations'],
     ['setup','Restaurant setup'], ['settings','Business settings'], ['agents','Automations'],
     ['platform','Account & billing'], ['help','Help & support'],
@@ -193,21 +192,22 @@
     document.title = `${title} · Royal India Palace`;
   }
 
-  /* One entry per area in the sidebar; the area's pages are tabs across the top of the page (renderSubnav).
-     Views that a page already has as its own tabs (Sales reports, Waitlist, SEO, Membership tiers, Packages,
-     Event calendar, Tax & payouts, Audience) are not repeated here, and per-dish sections (modifiers,
-     allergens, nutrition, translations) live in each dish's details. */
+  /* The sidebar, in the order an owner's day runs: service first, then menu and guests, then the business.
+     Each area opens in place to show its pages, so there is one place to navigate and no second tab bar.
+     Views a page already offers itself (Waitlist, floor plan, categories, sales, tax, SEO, tiers, packages,
+     calendar) are not repeated here; search and Ask AI still find them by name (navTargets). Per-dish
+     sections (modifiers, allergens, nutrition, translations) open from each dish. */
   const navGroups = [
-    ['cart','Orders',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled',queueUrl('&queue=scheduled')],['Exceptions & refunds',attentionBoard]]],
-    ['food','Menu',[['Menu items',pageUrl('menu')],['Categories',pageUrl('menu')+'&setting=categories'],['Menus',pageUrl('menu')+'&setting=menus'],['Menu versions',pageUrl('menu-versions')],['Import & export',pageUrl('setup')+'&view=import']]],
-    ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Floor & tables',pageUrl('reservations')+'&view=tables'],['Booking & deposit rules',pageUrl('booking-rules')],['Tables & QR ordering',pageUrl('qr')],['Reservation settings',pageUrl('reservations')+'&view=settings']]],
-    ['cloche','Catering & Events',[['Catering & banquets',pageUrl('events')],['Event spaces',pageUrl('venues')]]],
-    ['people','Guests & Loyalty',[['Customers',pageUrl('customers')],['Loyalty & tiers',pageUrl('loyalty')],['Gift cards & meal plans',pageUrl('gifts')],['Counter redemption',pageUrl('redeem')],['Reviews & complaints',pageUrl('reviews')]]],
-    ['megaphone','Marketing',[['Campaigns & automations',pageUrl('marketing')],['Offers & promotions',pageUrl('offers')],['Festival planner',pageUrl('festivals')],['Social calendar',pageUrl('social')]]],
-    ['monitor','Website & App',[['Website builder',pageUrl('website')],['Theme & branding',pageUrl('branding')],['Pages, SEO & domains',pageUrl('site-settings')],['Mobile app',pageUrl('app')]]],
-    ['report','Reports & Finance',[['Reports',pageUrl('reports')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
-    ['building','Business',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')],['Business settings',pageUrl('settings')],['Restaurant setup',pageUrl('setup')],['Account & billing',pageUrl('platform')],['Privacy requests',pageUrl('privacy')]]],
-    ['link','Integrations & AI',[['Connected apps',pageUrl('integrations')],['POS & kitchen',pageUrl('pos')],['AI automations',pageUrl('agents')],['AI agents & API',pageUrl('agent-access')],['AI activity',pageUrl('ai-activity')]]]
+    ['cart','Orders',[['Live orders',orderBoard],['Kitchen display',pageUrl('kitchen')],['Pickup & curbside',queueUrl('&queue=curbside')],['Delivery',queueUrl('&queue=delivery')],['Scheduled',queueUrl('&queue=scheduled')],['Issues & refunds',attentionBoard]]],
+    ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Booking rules',pageUrl('booking-rules')],['Table QR ordering',pageUrl('qr')]]],
+    ['food','Menu',[['Menu items',pageUrl('menu')],['Menu versions',pageUrl('menu-versions')]]],
+    ['people','Guests',[['Guests',pageUrl('customers')],['Loyalty & rewards',pageUrl('loyalty')],['Gift cards & meal plans',pageUrl('gifts')],['Counter redemption',pageUrl('redeem')],['Reviews & complaints',pageUrl('reviews')]]],
+    ['cloche','Events',[['Catering & banquets',pageUrl('events')],['Event spaces',pageUrl('venues')]]],
+    ['megaphone','Marketing',[['Offers & promotions',pageUrl('offers')],['Campaigns',pageUrl('marketing')],['Festival planner',pageUrl('festivals')],['Social posts',pageUrl('social')]]],
+    ['report','Reports',[['Reports',pageUrl('reports')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
+    ['monitor','Website',[['Website builder',pageUrl('website')],['Theme & branding',pageUrl('branding')],['Pages & SEO',pageUrl('site-settings')],['Mobile app',pageUrl('app')]]],
+    ['building','Settings',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')],['Business settings',pageUrl('settings')],['Setup guide',pageUrl('setup')],['Account & billing',pageUrl('platform')],['Privacy requests',pageUrl('privacy')]]],
+    ['link','Integrations',[['Connected apps',pageUrl('integrations')],['POS & kitchen',pageUrl('pos')],['Automations',pageUrl('agents')],['AI agents & API',pageUrl('agent-access')],['AI activity',pageUrl('ai-activity')]]]
   ];
 
   /* Role workspaces: one shell and theme for everyone; each role sees only the modules for its job. */
@@ -228,11 +228,11 @@
       mobile:[['Handoff',queueUrl('&queue=curbside'),'car'],['Scheduled',queueUrl('&queue=scheduled'),'clock']] },
     dispatcher:{ short:'Dispatcher', label:'Dispatcher', person:'Fatima Ali', initials:'FA', title:'Delivery', subtitle:'Dispatch workspace', home:queueUrl('&queue=delivery'), homeLabel:'Delivery',
       pages:['orders','help'],
-      nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['warning','Delivery exceptions',attentionBoard]],
-      mobile:[['Delivery',queueUrl('&queue=delivery'),'truck'],['Exceptions',attentionBoard,'warning']] },
+      nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['warning','Delivery issues',attentionBoard]],
+      mobile:[['Delivery',queueUrl('&queue=delivery'),'truck'],['Issues',attentionBoard,'warning']] },
     finance:{ short:'Finance', label:'Finance', person:'Anita Desai', initials:'AD', title:'Finance', subtitle:'Finance workspace', home:pageUrl('finance'), homeLabel:'Payments',
       pages:['finance','reports','orders','help','ledger'],
-      nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['report','Ledger',pageUrl('ledger')],['warning','Exceptions & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
+      nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['report','Ledger',pageUrl('ledger')],['warning','Issues & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
       mobile:[['Payments',pageUrl('finance'),'card'],['Refunds',attentionBoard,'warning']] },
     superadmin:{ short:'Super Admin', label:'Restaurant OS team (Super Admin)', person:'Platform Admin', initials:'PA', title:'Restaurant OS', subtitle:'Platform admin', home:pageUrl('tenants'), homeLabel:'Restaurants',
       pages:[...platformOnly,'help'],
@@ -271,7 +271,8 @@
   const navGroup = ([glyph,label,links]) => `<details><summary>${overviewUI.icon(glyph)}<span>${label}</span>${overviewUI.icon('chevron')}</summary><div>${links.map(([label,href])=>navLink(label,href)).join('')}</div></details>`;
   nav.innerHTML = role.nav
     ? role.nav.map(entry=>Array.isArray(entry[2]) ? navGroup(entry) : navLink(entry[1],entry[2],entry[0])).join('')
-    : navLink('Overview',pageUrl('overview'),'home') + navAreas.map(([glyph,label,links],i)=>navLink(label,links[0][1],glyph,i)).join('');
+    : navLink('Overview',pageUrl('overview'),'home') + navAreas.map(([glyph,label,links],i)=>`<div class="od-area">${navLink(label,links[0][1],glyph,i).replace('</span></a>',`</span>${links.length>1?overviewUI.icon('chevron'):''}</a>`)}${
+        links.length>1?`<div class="od-area-pages">${links.map(([name,href],j)=>`<a href="${esc(href)}" data-area-page="${i}:${j}">${esc(name)}</a>`).join('')}</div>`:''}</div>`).join('');
   nav.classList.toggle('od-nav-flat', !role.nav || role.nav.every(entry=>!Array.isArray(entry[2])));
   {
     const brand = document.querySelector('.od-brand');
@@ -429,6 +430,9 @@
     { label: 'Waitlist', href: pageUrl('reservations') + '&view=waitlist' }, { label: 'Sales reports', href: pageUrl('reports') + '&view=sales' },
     { label: 'Tax & payouts', href: pageUrl('finance') + '&view=settlements' }, { label: 'Membership tiers', href: pageUrl('loyalty') + '&view=tiers' },
     { label: 'Event calendar', href: pageUrl('events') + '&view=calendar' }, { label: 'SEO & languages', href: pageUrl('site-settings') + '&view=seo' },
+    { label: 'Categories', href: pageUrl('menu') + '&setting=categories' }, { label: 'Menus', href: pageUrl('menu') + '&setting=menus' },
+    { label: 'Floor & tables', href: pageUrl('reservations') + '&view=tables' }, { label: 'Reservation settings', href: pageUrl('reservations') + '&view=settings' },
+    { label: 'Import & export', href: pageUrl('setup') + '&view=import' }, { label: 'Customers', href: pageUrl('customers') },
     { label: 'Festival planner', href: pageUrl('festivals') }, { label: 'Help & support', href: pageUrl('help') }]
     .filter((item, i, all) => item.href && allowedHref(item.href) && all.findIndex(other => other.href === item.href) === i);
   function findPage(text) {
@@ -564,7 +568,7 @@
   const resTone = status => ({Seated:'green',Confirmed:'blue','Arriving Soon':'gold','Callback needed':'orange',Waitlist:'purple','No Show':'red',Cancelled:'red',Completed:'green'})[status]||'slate';
   const occupancy = id => allReservations().find(record=>resDate(record)===reservationDate&&resTable(record)===id&&['Confirmed','Seated','Arriving Soon'].includes(statusFor(record)));
   function reservationsPage() {
-    head('Reservations Management');
+    head('Reservations');
     const requested = paramsNow().get('view');
     const view = ['requests','waitlist','tables','settings'].includes(requested) ? requested : reservationView;
     const records = allReservations();
@@ -624,7 +628,7 @@
       <div class="os-res-actions"><button class="btn" type="button" data-edit-res="${esc(current.id)}">Modify</button>
         <button class="btn" type="button" data-move-res="${esc(current.id)}">Move Table</button><label class="field">Status<select data-reservation="${esc(current.id)}">${selectOptions(resStatuses.map(status=>[status,status]),statusFor(current))}</select></label>
         <button class="btn" type="button" data-res-status="Cancelled">Cancel</button><button class="btn" type="button" data-res-status="No Show">No Show</button></div></aside>`;
-    return `<div class="os-workspace">${osHead('Reservations Management','Manage dine-in reservations, table availability, waitlist and special requests.','calendar',
+    return `<div class="os-workspace">${osHead('Reservations','Manage dine-in reservations, table availability, waitlist and special requests.','calendar',
       `<button class="btn os-primary" type="button" data-new-res="request">+ New Reservation</button><button class="btn" type="button" data-new-res="walk-in">Walk-in</button><button class="btn" type="button" data-res-view="waitlist">Waitlist</button><details class="os-action-menu"><summary class="btn">Bulk Actions</summary><div><button class="btn" type="button" data-res-bulk>Confirm selected requests</button></div></details>`)}
       ${osKpis([["Today's Reservations",day.length,'calendar','purple'],['Total Guests',day.reduce((sum,record)=>sum+Number(record.party),0),'people','blue'],['Seated',day.filter(record=>statusFor(record)==='Seated').length,'plus','green'],['On Waitlist',waitingList.length,'clock','gold'],['No Show',day.filter(record=>statusFor(record)==='No Show').length,'warning','red'],['Upcoming Reservations',future.length,'calendar','purple']])}
       ${osTableTabs(tabs.map(([id,label,count])=>[id,`${label} (${count})`]),view,'data-res-view')}
@@ -751,7 +755,7 @@
 
   function menuPage() {
     if (itemEditorOpen()) return itemEditor(paramsNow().get('item')||'');
-    head('Menu & Catalog');
+    head('Menu');
     const items = catalogItems();
     const cuisines = Object.entries(data.cuisines||{});
     const settings = paramsNow().get('setting');
@@ -760,7 +764,7 @@
     const tabs = [['all','All Items',items.length],['signature','Signature',items.filter(item=>item.featured>=0||item.signature).length],
       ['popular','Popular',items.filter(item=>sampleFeatured.includes(item.id)).length],['new','New Drafts',items.filter(item=>item.id.startsWith('draft-')).length],
       ['sold-out','Out of Stock',items.filter(item=>state.unavailable.includes(item.id)).length]];
-    return `<div class="os-workspace">${osHead('Menu & Catalog','Manage cuisines, items, pricing, availability and menu settings.','food',
+    return `<div class="os-workspace">${osHead('Menu','Manage cuisines, items, pricing, availability and menu settings.','food',
       `<details class="os-action-menu"><summary class="btn os-primary">Bulk Actions</summary><div><button class="btn" form="catalogBulk" type="submit" value="sold-out">Review sold out</button><button class="btn" form="catalogBulk" type="submit" value="available">Review availability</button></div></details>`+
       osLink(pageUrl('setup'),'Import menu')+`<button class="btn" type="button" data-export-menu>Export CSV</button>`+osLink(itemHref(''),'+ Add Menu Item','os-gold'))}
       ${osKpis([['Menu Items',items.length,'cloche','green'],['Categories',Object.keys(data.categories||{}).length,'box','purple'],['Cuisines',cuisines.length,'food','red'],['Menus',dayparts.length,'calendar','purple'],['Languages',1+new Set(items.map(item=>item.translationLanguage).filter(Boolean)).size,'link','purple'],['Vegetarian labels',items.filter(item=>catalogDiet(item)==='Vegetarian').length,'plus','green'],['Out of Stock',tabs.at(-1)[2],'warning','gold']])}
@@ -1111,23 +1115,20 @@
     }));
     return best;
   }
-  // The area's pages as tabs across the top, so the sidebar stays short and nothing is more than one tap away.
-  function renderSubnav(place) {
-    const links = place ? navAreas[place.area][2] : [];
-    subnav.hidden = links.length < 2;
-    subnav.setAttribute('aria-label', place ? navAreas[place.area][1] : 'Section');
-    subnav.innerHTML = links.length < 2 ? '' : `<div>${links.map(([label,href],i)=>`<a href="${esc(href)}"${i===place.index?' aria-current="page"':''}>${esc(label)}</a>`).join('')}</div>`;
-    subnav.querySelector('[aria-current]')?.scrollIntoView({block:'nearest',inline:'nearest'});
-  }
   function highlightModule() {
     const params = paramsNow();
     const id = page();
     const place = navAreas.length ? areaPlace() : null;
-    for (const link of nav.querySelectorAll('a[data-area]')) {
-      if (place && Number(link.dataset.area) === place.area) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
-    }
-    renderSubnav(place);
-    const links = [...nav.querySelectorAll('a:not([data-area])'), ...document.querySelectorAll('.od-mobile-nav a')];
+    // The open area shows its pages; the page you are on is marked. A one-page area marks its own link.
+    nav.querySelectorAll('.od-area').forEach((block, area) => {
+      const here = place?.area === area, head = block.querySelector('a[data-area]');
+      block.classList.toggle('is-open', here);
+      block.querySelectorAll('a[data-area-page]').forEach((link, index) => {
+        if (here && index === place.index) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+      });
+      if (here && !block.querySelector('a[data-area-page]')) head.setAttribute('aria-current','page'); else head.removeAttribute('aria-current');
+    });
+    const links = [...nav.querySelectorAll('a:not([data-area]):not([data-area-page])'), ...document.querySelectorAll('.od-mobile-nav a')];
     for (const link of links) {
       const target = new URL(link.href);
       const orders = target.searchParams.get('panel') === 'orders';
@@ -1170,8 +1171,8 @@
     if (id === 'overview') document.title = (roleId === 'owner' ? 'Owner dashboard' : role.subtitle) + ' · Royal India Palace';
     if (id === 'orders' || id === 'kitchen') {
       const params = paramsNow();
-      document.querySelector('#orderWorkspaceTitle').textContent = id === 'kitchen' ? 'Kitchen Display (KDS)' : params.get('status') === 'attention' ? 'Exceptions & Refunds'
-        : {curbside:'Pickup & Curbside Management',delivery:'Delivery Management',scheduled:'Scheduled Orders',pickup:'Pickup & Curbside Management'}[params.get('queue')] || 'Live Orders & Operations';
+      document.querySelector('#orderWorkspaceTitle').textContent = id === 'kitchen' ? 'Kitchen Display' : params.get('status') === 'attention' ? 'Issues & Refunds'
+        : {curbside:'Pickup & Curbside',delivery:'Delivery',scheduled:'Scheduled Orders',pickup:'Pickup & Curbside'}[params.get('queue')] || 'Live Orders';
     }
     if (!workspace.hidden) {
       document.querySelector('#workspaceScope').textContent = branchName() + ' · Demo';

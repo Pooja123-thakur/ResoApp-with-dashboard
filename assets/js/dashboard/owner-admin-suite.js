@@ -292,7 +292,7 @@
         <p>${esc(about)}</p><div class="adm-row adm-foot"><small class="adm-muted">${d.status[id]==='connected'?'Synced a few minutes ago':d.status[id]==='attention'?'Last sync failed this morning':'Takes about 2 minutes'}</small>
         ${d.status[id]==='connected'?action('int-manage','Manage','',{'data-value':id}):d.status[id]==='attention'?action('int-fix','Fix Now','os-primary',{'data-value':id}):action('int-connect','Connect','os-primary',{'data-value':id})}</div></div></article>`;
     }));
-    return page('Integrations','Connect payments, delivery apps, accounting and marketing tools. No technical setup needed.','link',
+    return page('Connected Apps','Connect payments, delivery apps, accounting and marketing tools. No technical setup needed.','link',
       link(locationUrl('finance'),'Payment Activity'),
       metrics([['Connected',count('connected'),'link','green'],['Needs attention',count('attention'),'warning','red'],['Available to add',count('available'),'plus','purple'],['Last sync','2 min ago','clock','blue']])+
       (count('attention')?`<p class="notice adm-alert">${icon('warning')} <span><strong>Uber Eats needs attention.</strong> Two dishes are missing prices, so they are hidden on Uber Eats. Fix it in one click.</span> ${action('int-fix','Fix Now','os-primary',{'data-value':'ubereats'})}</p>`:'')+
@@ -300,7 +300,7 @@
       filters('Search integrations…')+(shown.length?cards:empty('No integrations match this search.'))+
       panel('Recent Sync Activity',table(['When','Service','What happened'],d.log.map(row=>({id:row.id,cells:[esc(row.at),esc(row.name),esc(row.event)]})),{paginate:false})));
   }
-  S.register('integrations',{title:'Integrations',render:integrations,act(cmd,value){
+  S.register('integrations',{title:'Connected Apps',render:integrations,act(cmd,value){
     const d = store('integrations',integrationSeed), item = integrationList.find(([id])=>id===value);
     if(!item) return;
     const [id,name,,about] = item;
@@ -444,11 +444,11 @@
       </div><div class="suite-actions"><button class="btn os-primary" type="submit">Build Menu Preview</button></div></form>
       ${st.setup?`<p class="notice">Preview ready${draft.files?.length?' · Files: '+esc(draft.files.join(', ')):''}. Files stay on this device.</p>${draft.items?.length?table(['Dish','Category','Price'],draft.items.map((item,i)=>({id:i,cells:[esc(item.name),esc(item.category),env().money(item.price)]})),{paginate:false}):'<p class="adm-muted">Paste lines like “Butter Chicken | 16.95 | Curries” to see dishes here.</p>'}`:''}`);
     const help = panel('Need a Hand?',`<p>Our team can set everything up with you on a free 30-minute call.</p>`+list([['Phone','1-800-555-0123 (7 days, 8 AM – 11 PM)','headset'],['Typical setup time','1–2 days','clock']]),link(locationUrl('help'),'Help Center'));
-    return page('Restaurant Setup','Follow these steps to get your restaurant fully online. You can come back any time.','chef',
+    return page('Setup Guide','Follow these steps to get your restaurant fully online. You can come back any time.','chef',
       next?`<a class="btn os-primary" href="${locationUrl(next[3])}">Continue: ${esc(next[1])}</a>`:pill('All set up!','green'),
       split(steps,importer+help));
   }
-  S.register('setup',{title:'Restaurant Setup',render:setup,act(cmd,value){
+  S.register('setup',{title:'Setup Guide',render:setup,act(cmd,value){
     const d = store('setupSteps',setupSeed);
     if(cmd==='step-toggle'&&Object.hasOwn(d.done,value)){d.done[value]=!d.done[value];save('Checklist updated.');}
   }});

@@ -146,7 +146,7 @@
     const domain=panel('Domain & Hosting',list([['Primary Domain',data.domain,'link'],['Status','Configuration preview','warning'],['Hosting','Public site available','monitor'],['TLS health','Requires provider check','gear']])+
       (group==='domains'?form('domain',field('domain','Domain Name',data.domain,'text',{required:true,pattern:'[A-Za-z0-9.-]+\\.[A-Za-z]{2,}'}),submit('Save Domain Draft')):''));
     const languages=panel('Language Coverage',`<ul class="suite-language-list">${data.languages.map(lang=>{const n=data.pages.filter(item=>item.language===lang&&item.status==='Published').length;return `<li><b>${esc(lang)}</b><progress max="${Math.max(1,data.pages.length)}" value="${n}"></progress><small>${n}/${data.pages.length} published pages</small></li>`;}).join('')}</ul>${action('language','+ Add Language')}`);
-    return page('Website Pages, Domains, Languages & SEO','Manage website pages, search settings, domains and multilingual content.','monitor',
+    return page('Pages & SEO','Manage website pages, search settings, domains and multilingual content.','monitor',
       link('index.html','Open Live Site')+action('page-publish-all','Publish Demo Changes','os-gold'),
       tabs(pagesTabs,group)+metrics([['Total Pages',data.pages.length,'box','purple'],['Published',data.pages.filter(item=>item.status==='Published').length,'plus','green'],
         ['Drafts',data.pages.filter(item=>item.status==='Draft').length,'food','orange'],['Languages',data.languages.join(', '),'people','purple']])+
@@ -261,5 +261,5 @@
     if(control.matches('[data-site-preview-page]')){ui().previewPage=control.value;S.env().refresh();}
   }
   /* Website Builder and Theme & Branding live in owner-website-builder.js (real website preview). */
-  S.register('site-settings',{title:'Website Pages, Domains, Languages & SEO',render:pagesScreen,act:actions,submit:handle,change:changeControl});
+  S.register('site-settings',{title:'Pages & SEO',render:pagesScreen,act:actions,submit:handle,change:changeControl});
 })();

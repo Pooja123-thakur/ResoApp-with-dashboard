@@ -137,14 +137,10 @@
     return panel('Published versions', state.versions.length ? `<ul class="wb-versions">${state.versions.map((entry, i) => `<li><span><strong>${esc(LOOKS[entry.look]?.name || entry.look)}</strong><small>${esc(entry.at.slice(0, 16).replace('T', ' '))} · ${entry.sections.filter(row => row.visible).length} sections shown</small></span>${action('restore', 'Use again', '', { 'data-value': i })}</li>`).join('')}</ul>`
       : empty('Each time you publish, a copy is kept here so you can go back.'));
   }
-  const steps = () => `<ol class="wb-steps"><li><b>1</b>Pick colors or arrange sections</li><li><b>2</b>Check the preview on desktop and phone</li><li><b>3</b>Press Publish</li></ol>`;
-  const siteTabs = id => `<nav class="os-tabs suite-tabs" aria-label="Website">${[['website', 'Website builder', 'monitor'], ['branding', 'Theme & branding', 'spark'], ['site-settings', 'Pages & SEO', 'box'], ['app', 'Mobile app', 'monitor']]
-    .map(([key, label, glyph]) => `<a href="owner-dashboard.html?page=${key}"${key === id ? ' aria-current="page"' : ''}>${icon(glyph)}${label}</a>`).join('')}</nav>`;
-
   function builder() {
     ensureDraft();
     return page('Website Builder', 'Change how your website looks. The preview on the right is your real website.', 'monitor', headerActions(),
-      siteTabs('website') + steps() + `<div class="wb-grid"><div class="wb-controls">${sectionsPanel()}${colorsPanel()}${festivalPanel()}</div>${previewPanel()}</div>
+      `<div class="wb-grid"><div class="wb-controls">${sectionsPanel()}${colorsPanel()}${festivalPanel()}</div>${previewPanel()}</div>
       <div class="wb-grid-bottom">${detailsPanel()}${versionsPanel()}</div>`);
   }
   function branding() {
@@ -152,7 +148,7 @@
     const c = LOOKS[state.draft.look] || LOOKS[HOUSE];
     const roles = [['deep', 'Header, footer & highlighted cards'], ['cta', 'Main buttons (Order, Book)'], ['gold', 'Second buttons & trim'], ['accent', 'Headings & links'], ['bg', 'Page background'], ['text', 'Text']];
     return page('Theme & Branding', 'Your website, checkout and emails share these colors and your logo.', 'spark', headerActions(),
-      siteTabs('branding') + `<div class="wb-grid"><div class="wb-controls">${colorsPanel(true)}
+      `<div class="wb-grid"><div class="wb-controls">${colorsPanel(true)}
         ${panel('Where each color is used', `<ul class="wb-roles">${roles.map(([key, label]) => `<li><i style="background:${c[key]}"></i><span><strong>${esc(label)}</strong><small>${esc(c[key])}</small></span></li>`).join('')}</ul>`)}
         ${panel('Logo & fonts', `<div class="wb-brand"><span class="wb-logo"><img src="resimages/rip/logo.webp" alt="Royal India Palace logo" width="120" height="86"></span><p>Your logo appears in the website header, checkout and receipts.</p></div>
           <p class="os-subtle">Fonts are part of the website template, so menus, prices and buttons stay easy to read on every phone.</p>`)}</div>${previewPanel()}</div>`);

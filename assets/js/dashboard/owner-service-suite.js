@@ -65,9 +65,9 @@
         <div class="suite-info-grid">${[['Event Type',current.type],['Guest Count',current.guests+' guests'],['Venue / Hall',current.venue],['Cuisine / Menu Package',current.package||'Unassigned'],['Dietary Requirements',current.dietary||'None recorded'],['Coordinator',current.coordinator]].map(([key,value])=>`<div><small>${key}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
         ${metrics([['Quote Status',quoteState(current)[0],'clock',quoteState(current)[1]==='red'?'red':'blue'],['Total Quote',amount(current.quote),'box','purple'],['Demo Deposit',amount(current.deposit),'coin','green'],['Balance Due',amount((current.quote||0)-(current.deposit||0)),'card','orange']])}`)+
       `<div class="suite-actions">${action('event-message','Draft Message')}${action('event-edit','Modify Event')}${action('event-status','Update Status','os-primary')}</div>`,badge(current.status)):'';
-    if(group==='packages')return page('Catering & Banquet Management','Review approved package examples and menu options.','calendar',action('event-new','+ Create Inquiry','os-primary'),tabs(stages,group)+
+    if(group==='packages')return page('Catering & Banquets','Review approved package examples and menu options.','calendar',action('event-new','+ Create Inquiry','os-primary'),tabs(stages,group)+
       `<div class="suite-three">${[['Royal Wedding Package','galaxy1'],['Palace Buffet','buffet'],['Outdoor Catering','dishes-wine']].map(([name,photo])=>panel(name,image(photo)+link('restaurant.html?view=catering','View Catering Menu'))).join('')}</div>`);
-    return page('Catering & Banquet Management','Manage catering orders, banquet bookings and private events.','calendar',
+    return page('Catering & Banquets','Manage catering orders, banquet bookings and private events.','calendar',
       action('event-new','+ Create Inquiry','os-primary')+action('event-quote','Create Quote','',{disabled:!current})+action('view-calendar','View Calendar')+action('export','Export'),
       tabs(stages,group)+metrics([['Total Inquiries',rows.length,'people','purple'],['Confirmed Events',rows.filter(row=>row.status==='Confirmed').length,'calendar','blue'],
         ['Quote Sent',rows.filter(row=>row.status==='Quoted').length,'clock','gold'],['Deposit Pending',rows.filter(row=>row.status==='Deposit Pending').length,'card','orange'],
@@ -106,7 +106,7 @@
     if(name==='event-note'||name==='event-message'){if(name==='event-message')row.message=values.message;log(row,(name==='event-message'?'Message draft: ':'Note: ')+(values.note||values.message));}
     ui().selected=row.id;close();save('Event updated in this demo.');
   }
-  S.register('events',{title:'Catering & Banquet Management',render:events,act:eventAct,submit:eventSubmit});
+  S.register('events',{title:'Catering & Banquets',render:events,act:eventAct,submit:eventSubmit});
 
   /* A guest who orders on the website joins the customer list with that first order (name, phone, email, how they
      want updates), and each later order adds to their count and spend. */
@@ -153,7 +153,7 @@
        ${panel('Quick Actions',`<div class="os-quick-stack">${link(locationUrl('offers'),'Create Offer for Customer')}${link(locationUrl('loyalty','adjustments'),'Adjust Loyalty Points')}${action('customer-message','Draft Message')}${action('customer-inactive',row.segment==='Inactive'?'Reactivate':'Mark Inactive')}</div>`)}
        ${panel('Privacy Requests',`<p class="adm-muted">When a guest asks for a copy of their data, or to be deleted, log it here. Receipts stay for tax records.</p><div class="os-quick-stack">${link(locationUrl('privacy')+'&request=export&guest='+encodeURIComponent(row.name),'Export Guest Data')}${link(locationUrl('privacy')+'&request=delete&guest='+encodeURIComponent(row.name),'Delete Guest Data')}</div>`)}</div>
        ${panel('Customer Tags / Segments',`<div class="suite-actions">${row.tags.map(name=>action('tag-remove',name+' ×','',{'data-value':name})).join('')}${action('tag-add','+ Add Tag')}</div>`)}`),action('customer-edit','Edit')):'';
-    return page('Customer Management (CRM)','Manage customer profiles, order history, preferences and loyalty by location.','people',
+    return page('Guests','Manage customer profiles, order history, preferences and loyalty by location.','people',
       action('customer-new','+ Add Customer','os-primary')+action('customer-import','Import Customers')+action('segments','Manage Segments')+action('merge','Merge Duplicates'),
       metrics([['Total Customers',rows.length,'people','purple'],['New Customers',rows.filter(row=>row.segment==='New').length,'plus','blue'],['Returning Customers',repeat,'clock','purple'],
         ['VIP Members',rows.filter(row=>row.segment==='VIP').length,'star','gold'],['Avg. Customer Spend',amount(rows.length?sum(rows,row=>row.spend)/rows.length:0),'coin','orange'],
@@ -210,7 +210,7 @@
     }
     close();save('Customer workspace updated.');
   }
-  S.register('customers',{title:'Customer Management (CRM)',render:customers,act:customerAct,submit:customerSubmit});
+  S.register('customers',{title:'Guests',render:customers,act:customerAct,submit:customerSubmit});
 
   const loyaltyData=()=>store('loyalty',()=>({active:true,earn:10,redeem:100,min:500,expiry:12,notify:7,autoExpiry:true,branches:[S.env().branchId()],
     rewards:[['Free Garlic Naan',500,'sample-garlic-naan'],['Free Dessert (Gulab Jamun)',750,'dishes-wine'],['$10 Off Next Order',1000,'sample-butter-chicken']].map(([name,points,photo],i)=>({id:'reward-'+i,name,points,photo,status:'Active'})),
@@ -231,7 +231,7 @@
     const expiry=panel('Points Expiry & Policy',list([['Points Validity',data.expiry+' months','calendar'],['Expiry Notification',data.notify+' days before expiry','clock'],['Auto-Expiry',data.autoExpiry?'Enabled in demo rules':'Disabled','gear']]));
     const participation=panel('Branch Participation',list(Object.entries(S.env().branches).map(([id,name])=>[name,data.branches.includes(id)?'Participates':'Review branch configuration','pin'])));
     const alternate={members:panel('Loyalty Members',table(['Member','Tier','Point Balance'],members.map(row=>({id:row.id,cells:[esc(row.name),badge(memberTier(row)),esc(balance(row))]})))),rewards,tiers:standings,rules,activity:ledger,adjustments:adjust,settings:program+expiry,campaigns:panel('Loyalty Campaigns',link(locationUrl('marketing'),'Open Campaign Workspace'))};
-    return page('Loyalty & Rewards Program','Manage customer points, tiers, benefits and review adjustments.','star',
+    return page('Loyalty & Rewards','Manage customer points, tiers, benefits and review adjustments.','star',
       action('reward-add','+ Create Reward','os-primary')+action('adjust','Adjust Points')+action('export','Export')+action('program','Edit Program','os-gold'),
       metrics([['Loyalty Members',members.length,'people','purple'],['Total Points Issued',sum(data.ledger.filter(row=>row.points>0),row=>row.points),'coin','orange'],['Rewards Redeemed',data.ledger.filter(row=>row.reason.startsWith('Reward redeemed')).length,'bag','purple'],['Active Members',members.filter(row=>row.segment!=='Inactive').length,'report','green'],['Point Adjustments',data.requests.length,'tag','orange'],['Avg. Visit Frequency',members.length?(sum(members,row=>row.orders)/members.length).toFixed(1)+'×':'—','star','red']])+
       tabs([['overview','Overview'],['members','Members'],['rewards','Rewards'],['rules','Earn & Redeem Rules'],['tiers','Tiers & Benefits'],['campaigns','Campaigns'],['activity','Activity & History'],['adjustments','Adjustments'],['settings','Program Settings']],group)+
@@ -287,7 +287,7 @@
     }
     close();save('Loyalty workspace updated.');
   }
-  S.register('loyalty',{title:'Loyalty & Rewards Program',render:loyalty,act:loyaltyAct,submit:loyaltySubmit});
+  S.register('loyalty',{title:'Loyalty & Rewards',render:loyalty,act:loyaltyAct,submit:loyaltySubmit});
 
   const giftData=()=>store('gifts',()=>({cards:[['GC-8F3D','Amit Sharma',100,60,180],['GC-4K9M','Priya Mehta',50,0,100],['GC-2P7H','Karan Singh',200,125,220],['GC-9N6Z','Neha Kapoor',75,75,77],['GC-5D8Q','Daniel Ortiz',100,0,-5]].map(([id,name,value,balance,expiry])=>({id,name,value,balance,expiry:day(expiry)})),
     plans:[['Weekly Lunch Plan',89,5,'Weekly','Veg / Non-Veg',12],['Monthly Family Plan',299,20,'Monthly','Veg / Non-Veg',8],['Corporate Meal Plan',499,40,'Monthly','Custom',6],['Student Value Plan',149,10,'Monthly','Veg / Non-Veg',5],['Healthy Meal Plan',199,15,'Monthly','Veg / Vegan',4]].map(([name,price,meals,cycle,diet,subscribers],i)=>({id:'plan-'+i,name,price,meals,cycle,diet,subscribers,status:i===3?'Paused':'Active',renewal:i!==3,next:day(7+i),rules:'One meal per day; validate diet and availability with the restaurant.'})),

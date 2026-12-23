@@ -2,11 +2,11 @@
 (() => {
   const icons = window.OwnerOverview.icon;
   const views = {
-    orders:['Live Orders & Operations','Manage orders from placement to handoff.','cart'],
-    kds:['Kitchen Display (KDS)','Manage preparation, packing and handoff by station.','monitor'],
-    'pickup-handoff':['Pickup & Curbside Management','Track arrivals, packing and handoff.','car'],
-    delivery:['Delivery Management','Review dispatch, driver assignment and delivery milestones.','truck'],
-    exceptions:['Exceptions & Refunds','Review order issues, customer updates and simulated refunds.','warning'],
+    orders:['Live Orders','Manage orders from placement to handoff.','cart'],
+    kds:['Kitchen Display','Manage preparation, packing and handoff by station.','monitor'],
+    'pickup-handoff':['Pickup & Curbside','Track arrivals, packing and handoff.','car'],
+    delivery:['Delivery','Review dispatch, driver assignment and delivery milestones.','truck'],
+    exceptions:['Issues & Refunds','Review order issues, customer updates and simulated refunds.','warning'],
     scheduled:['Scheduled Orders','Review scheduled pickup and release times.','calendar']
   };
   const driverNames = ['Ravi Kumar','Anita Desai','Mohit Rao'];
@@ -39,7 +39,7 @@
       kds:[['stations','Station View',()=>true],['list','List View',()=>true],['performance','Performance',()=>true]],
       'pickup-handoff':[['all','All Orders',()=>true],['pickup','Pickup',o=>o.method==='pickup'],['curbside','Curbside',o=>o.method==='curbside'],['ready','Ready',packed],['progress','In Progress',prepping],['completed','Completed',complete]],
       delivery:[['all','All Deliveries',()=>true],['progress','Preparing',prepping],['ready','Ready',packed],['out','Out for Delivery',out],['completed','Delivered',complete],['cancelled','Failed / Returned',o=>o.status==='cancelled']],
-      exceptions:[['all','All Exceptions',()=>true],['refunds','Refund Requests',o=>o.payment==='Refund pending'],['cancelled','Cancelled Orders',o=>o.status==='cancelled'],['modified','Modifications',o=>Boolean(o.delay)],['disputes','Disputes',o=>o.exceptionType==='Dispute'],['resolved','Resolved',o=>o.payment==='Refunded'||o.exceptionResolvedAt!=null]],
+      exceptions:[['all','All Issues',()=>true],['refunds','Refund Requests',o=>o.payment==='Refund pending'],['cancelled','Cancelled Orders',o=>o.status==='cancelled'],['modified','Modifications',o=>Boolean(o.delay)],['disputes','Disputes',o=>o.exceptionType==='Dispute'],['resolved','Resolved',o=>o.payment==='Refunded'||o.exceptionResolvedAt!=null]],
       scheduled:[['all','Scheduled Orders',()=>true],['new','Awaiting Acceptance',awaiting],['progress','Confirmed',prepping]]
     }[mode];
     const tab = tabs.find(([id])=>id===state.osTab) || tabs[0];
@@ -57,17 +57,17 @@
     const onTimeOrders = scope.filter(order=>order.handoffAt!=null);
     const onTime = onTimeOrders.length ? Math.round(onTimeOrders.filter(order=>order.handoffAt<=order.promise).length/onTimeOrders.length*100)+'%' : '—';
     const metrics = {
-      orders:[['Active Orders',count(active),'cart','gold'],['Awaiting Acceptance',count(awaiting),'clock','blue'],['In Preparation',count(prepping),'chef','purple'],['Ready for Handoff',count(packed),'box','orange'],['Out for Delivery',count(out),'truck','purple'],['Scheduled',count(scheduled),'calendar','purple'],['Exceptions',count(cases),'warning','red']],
+      orders:[['Active Orders',count(active),'cart','gold'],['Awaiting Acceptance',count(awaiting),'clock','blue'],['In Preparation',count(prepping),'chef','purple'],['Ready for Handoff',count(packed),'box','orange'],['Out for Delivery',count(out),'truck','purple'],['Scheduled',count(scheduled),'calendar','purple'],['Issues',count(cases),'warning','red']],
       kds:[['Active Tickets',rows.length,'clock','gold'],['Avg. Prep Time',mean(prepTimes),'clock','purple'],['On-time Fulfilment',onTime,'report','red'],['In Preparation',count(o=>!o.kdsPacking),'cloche','purple'],['Packing',count(o=>o.kdsPacking),'box','orange'],['Completed',scope.filter(complete).length,'plus','green']],
       'pickup-handoff':[['Total Orders',rows.length,'bag','purple'],['Pickup Orders',count(o=>o.method==='pickup'),'bag','blue'],['Curbside Orders',count(o=>o.method==='curbside'),'car','purple'],['Ready for Handoff',count(packed),'box','green'],['In Progress',count(prepping),'clock','orange'],['At Curbside',count(o=>active(o)&&o.arrivedAt!=null),'car','blue'],['Completed',count(complete),'plus','green']],
       delivery:[['Delivery Orders',rows.length,'truck','purple'],['Preparing',count(prepping),'clock','blue'],['Ready for Pickup',count(packed),'chef','orange'],['Out for Delivery',count(out),'truck','purple'],['Delivered',count(complete),'plus','green'],['Failed / Returned',count(o=>o.status==='cancelled'),'warning','red'],['Avg. Delivery Time',mean(rows.filter(o=>o.deliveredAt!=null&&o.handoffAt!=null).map(o=>o.deliveredAt-o.handoffAt)),'clock','purple']],
-      exceptions:[['Total Exceptions',rows.length,'warning','red'],['Refund Requests',count(pendingRefund),'card','blue'],['Refunds Processed',count(o=>o.payment==='Refunded'),'coin','green'],['Cancelled Orders',count(o=>o.status==='cancelled'),'warning','red'],['Order Modifications',count(o=>Boolean(o.delay)),'link','purple'],['Disputes (Open)',count(o=>o.exceptionType==='Dispute'&&o.exceptionResolvedAt==null),'tag','gold']],
+      exceptions:[['Total Issues',rows.length,'warning','red'],['Refund Requests',count(pendingRefund),'card','blue'],['Refunds Processed',count(o=>o.payment==='Refunded'),'coin','green'],['Cancelled Orders',count(o=>o.status==='cancelled'),'warning','red'],['Order Modifications',count(o=>Boolean(o.delay)),'link','purple'],['Disputes (Open)',count(o=>o.exceptionType==='Dispute'&&o.exceptionResolvedAt==null),'tag','gold']],
       scheduled:[['Scheduled',rows.length,'calendar','purple'],['Awaiting Acceptance',count(awaiting),'clock','gold'],['In Preparation',count(prepping),'chef','blue']]
     }[mode];
     // The four numbers that matter on each screen come first; the others sit behind "+N more" (simple-view.js).
-    const keyNumbers = {orders:['Active Orders','Awaiting Acceptance','Scheduled','Exceptions'],kds:['Active Tickets','Avg. Prep Time','On-time Fulfilment','Completed'],
+    const keyNumbers = {orders:['Active Orders','Awaiting Acceptance','Scheduled','Issues'],kds:['Active Tickets','Avg. Prep Time','On-time Fulfilment','Completed'],
       'pickup-handoff':['Ready for Handoff','At Curbside','In Progress','Completed'],delivery:['Out for Delivery','Ready for Pickup','Preparing','Avg. Delivery Time'],
-      exceptions:['Total Exceptions','Refund Requests','Disputes (Open)','Cancelled Orders'],scheduled:[]}[mode];
+      exceptions:['Total Issues','Refund Requests','Disputes (Open)','Cancelled Orders'],scheduled:[]}[mode];
     const rank = name => { const at = keyNumbers.indexOf(name); return at < 0 ? keyNumbers.length : at; };
     metrics.sort((a,b)=>rank(a[0])-rank(b[0]));
     const query = state.orderSearch.trim().toLowerCase();

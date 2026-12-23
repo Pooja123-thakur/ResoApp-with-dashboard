@@ -1,6 +1,7 @@
 /* Simple view for every dashboard screen: the main numbers and search first, the rest one tap away.
    - A row of number tiles shows its first four; "+N more" shows the others.
    - Two or more dropdown filters fold behind a "Filters" button (left open while a filter is in use).
+   - A row of more than six tabs shows five (plus the one you are on); "More" shows the rest.
    - An open "More" menu closes when you click elsewhere.
    It works on each page's own markup after the page draws, so every workspace, the order board and the
    kitchen display behave the same way. What a person opened stays open when the page redraws. */
@@ -60,7 +61,34 @@
     set(opened.has(id) || inUse > 0);
   }
 
+  const TABS = 5;
+  function trimTabs(bar, list) {
+    bar.dataset.simple = '1';
+    const items = [...bar.children].filter(child => child.matches('button, a'));
+    if (items.length <= TABS + 1) return;
+    const id = keyFor(bar, 'tabs', list);
+    items.forEach((item, index) => { if (index >= TABS) item.classList.add('os-tab-extra'); });
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'os-tabs-more';
+    const set = open => {
+      bar.classList.toggle('is-open', open);
+      toggle.textContent = open ? 'Less' : `More (${items.length - TABS})`;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => {
+      const open = !bar.classList.contains('is-open');
+      if (open) opened.add(id); else opened.delete(id);
+      set(open);
+    });
+    bar.classList.add('is-trim');
+    bar.append(toggle);
+    set(opened.has(id));
+  }
+
   function apply() {
+    const tabRows = [...document.querySelectorAll('.os-tabs')];
+    tabRows.filter(bar => !bar.dataset.simple).forEach(bar => trimTabs(bar, tabRows));
     const rows = [...document.querySelectorAll('.os-metrics')];
     rows.filter(row => !row.dataset.simple).forEach(row => trimTiles(row, rows));
     const bars = [...document.querySelectorAll('.os-toolbar')];

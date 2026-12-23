@@ -300,9 +300,8 @@ Every profile uses **the same layout**, so moving between roles never means lear
 flowchart TB
   subgraph SHELL["One shell for every profile"]
     direction TB
-    SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>Overview + up to 10 areas"]
+    SIDE["Left sidebar: restaurant logo,<br/>branch and role card,<br/>Overview + up to 10 areas;<br/>the open area lists its pages"]
     TOP["Top bar: branch, Accepting orders,<br/>search, View site, bell, account"]
-    TABS["Page tabs under the top bar:<br/>the pages inside the open area"]
     MAIN["Page content: 4 key numbers, search,<br/>one main action; the rest under More"]
     DOCK["Ask AI bar at the bottom:<br/>type or tap the microphone"]
   end
@@ -310,7 +309,9 @@ flowchart TB
   SHELL -. "narrow screen" .-> PHONE
 ```
 
-**Areas and page tabs.** The owner's sidebar has one link per area instead of 60 page links. Opening an area shows its pages as tabs under the top bar, and the current tab is underlined. Pages that used to be listed twice now live in one place. For example, Waitlist is a tab on the Reservations page, Sales reports is a view on Reports, and the per-dish sections (modifiers, allergens, nutrition, translations) open from the dish itself. The search box and Ask AI still find every page by its old name.
+**One place to navigate.** The sidebar runs in the order of an owner's day: Overview, Orders, Reservations, Menu, Guests, Events, Marketing, Reports, Website, Settings, Integrations. Clicking an area opens its first page, and the area opens in place to list its other pages. There is no second tab bar across the top, and no page repeats those links inside itself. Views a page already has (Waitlist and floor plan on Reservations, categories and menus on Menu, sales on Reports, tax on Payments, SEO on Pages) are not repeated in the sidebar. The per-dish sections (modifiers, allergens, nutrition, translations) open from the dish. Search and Ask AI still find every one of these by name.
+
+**Plain page heads.** Each page shows its name (the same words as in the sidebar) and its actions, with no icon or description line. A row of more than six tabs shows five, plus **More** for the rest.
 
 **Details open only when clicked.** No list opens a record by itself. The list uses the full width until a row is clicked, then the details open beside it, with × to close. This covers orders, dishes, reservations, customers, events, campaigns, offers, social posts, website pages, payments, team members and meal plans.
 
@@ -340,19 +341,19 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 
 **Sections**
 
-| Area (sidebar) | Page tabs |
+| Area (sidebar) | Pages it lists |
 |---|---|
 | Overview | Welcome, next festival, 4 numbers, Needs your attention, 4 Quick actions, live orders, kitchen, reservations. **More insights** (folded): sales trend, top dishes, branches |
-| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Exceptions & refunds |
-| Menu | Menu items · Categories · Menus · Menu versions · Import & export. Click a dish to see its photo, price, facts and availability; **Edit dish** opens one section at a time (basics, pricing, modifiers, dietary, nutrition, translations, availability) |
-| Reservations | Reservations (with Waitlist, Upcoming, Requests views) · Floor & tables · Booking & deposit rules · Tables & QR ordering · Reservation settings |
-| Catering & Events | Catering & banquets (packages, event calendar) · Event spaces |
-| Guests & Loyalty | Customers (segments) · Loyalty & tiers · Gift cards & meal plans · Counter redemption · Reviews & complaints |
-| Marketing | Campaigns & automations · Offers & promotions · **Festival planner** · Social calendar |
-| Website & App | Website builder · Theme & branding · Pages · SEO & domains (languages) · Mobile app |
-| Reports & Finance | Reports (sales, orders, menu, customers) · Payments & payouts (tax, settlements) · Ledger · Forecast & staffing |
-| Business | Locations & hours · Team & permissions · Business settings · Restaurant setup · Account & billing · Privacy requests |
-| Integrations & AI | Connected apps · POS & kitchen · AI automations · AI agents & API · AI activity |
+| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Issues & refunds |
+| Reservations | Reservations (Today, Upcoming, Waitlist, Completed, Requests; floor plan below) · Booking rules · Table QR ordering |
+| Menu | Menu items (categories, menus and menu settings on the page; click a dish for its details; **Edit dish** opens one section at a time) · Menu versions |
+| Guests | Guests (segments) · Loyalty & rewards · Gift cards & meal plans · Counter redemption · Reviews & complaints |
+| Events | Catering & banquets (packages, event calendar) · Event spaces |
+| Marketing | Offers & promotions · Campaigns · **Festival planner** · Social posts |
+| Reports | Reports (sales, orders, menu, customers) · Payments & payouts (tax, settlements) · Ledger · Forecast & staffing |
+| Website | Website builder · Theme & branding · Pages & SEO (domains, languages) · Mobile app |
+| Settings | Locations & hours · Team & permissions · Business settings · Setup guide (import & export) · Account & billing · Privacy requests |
+| Integrations | Connected apps · POS & kitchen · Automations · AI agents & API · AI activity |
 
 **A typical day**
 
@@ -369,17 +370,17 @@ flowchart TD
 
 ### 10.2 Manager
 
-| Area (sidebar) | Page tabs |
+| Area (sidebar) | Pages it lists |
 |---|---|
 | Overview | Same as the owner, for their branch |
-| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Exceptions & refunds |
-| Menu | Menu items · Categories · Menus |
-| Reservations | Reservations · Floor & tables · Booking & deposit rules · Tables & QR ordering · Reservation settings |
-| Catering & Events | Catering & banquets · Event spaces |
-| Guests & Loyalty | Customers · Counter redemption · Reviews & complaints |
+| Orders | Live orders · Kitchen display · Pickup & curbside · Delivery · Scheduled · Issues & refunds |
+| Reservations | Reservations · Booking rules · Table QR ordering |
+| Menu | Menu items |
+| Guests | Guests · Counter redemption · Reviews & complaints |
+| Events | Catering & banquets · Event spaces |
 | Marketing | Offers & promotions · Festival planner |
-| Reports & Finance | Reports · Forecast & staffing |
-| Business | Locations & hours · Team & permissions |
+| Reports | Reports · Forecast & staffing |
+| Settings | Locations & hours · Team & permissions |
 
 ```mermaid
 flowchart TD
@@ -388,7 +389,7 @@ flowchart TD
   M3 -- Yes --> M4["Pause ordering, or mark dishes sold out"]
   M3 -- No --> M5["Reservations: requests and waitlist"]
   M4 --> M5
-  M5 --> M6["Exceptions & Refunds: late orders, rejected orders"]
+  M5 --> M6["Issues & refunds: late orders, rejected orders"]
   M6 --> M7["End of shift: Reports, sales and orders"]
 ```
 
@@ -609,7 +610,7 @@ flowchart LR
 | MenuAssist | `restaurant-order-agent.js` (questions, handoff), `restaurant-chat.js` (chat panel, ticket, Continue to payment) |
 | Checkout and tracking | `order-flow.html`, `order-flow.js`, `order-flow.css`, `order-flow-look.js` |
 | Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
-| Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `navGroups` areas and page tabs, `runCommand`, inbox, dish details), `owner-dashboard.css`, `assets/css/dashboard/dashboard-light.css` (light theme, page tabs, dish card) |
+| Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `navGroups` sidebar areas, `runCommand`, inbox, dish details), `owner-dashboard.css`, `assets/css/dashboard/dashboard-light.css` (light theme, sidebar areas, dish card) |
 | Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (4 numbers, Filters, More) |
 | Overview | `owner-overview.js` |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |

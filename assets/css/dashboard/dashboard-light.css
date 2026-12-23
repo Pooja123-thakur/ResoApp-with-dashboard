@@ -1,6 +1,6 @@
 /* Light theme for the dashboard shell, loaded last so it settles the look for every role.
    White sidebar and Ask AI bar, soft grey page, teal for what is selected and for the main action.
-   Also: the area tabs across the top of a page, and the dish details in the menu catalog. */
+   Also: the sidebar areas, plain page heads, folded tab rows and the dish details in the menu catalog. */
 :root{--ivory:#f4f7f9;--nav-active:#e4f2ef;--side-line:#e2e8ee}
 body{background:var(--ivory)}
 
@@ -30,14 +30,19 @@ body{background:var(--ivory)}
   .od-side{box-shadow:0 0 0 100vmax #14263a59}
 }
 
-/* Area tabs: the other pages of the area the sidebar has open */
-.od-subnav{position:sticky;top:60px;z-index:2;background:#fff;border-bottom:1px solid var(--line);padding:0 clamp(12px,1.6vw,28px)}
-.od-subnav>div{display:flex;gap:clamp(14px,1.6vw,26px);overflow-x:auto;scrollbar-width:none}
-.od-subnav>div::-webkit-scrollbar{display:none}
-.od-subnav a{flex:none;padding:12px 2px 10px;border-bottom:3px solid transparent;color:var(--muted);font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
-.od-subnav a:hover{color:var(--ink);border-bottom-color:var(--line)}
-.od-subnav a[aria-current]{color:var(--action-dark);border-bottom-color:var(--action)}
-@media(max-width:920px){.od-subnav{top:56px}.od-subnav a{font-size:14px;padding-block:11px 9px}}
+/* Sidebar areas: the area you are in opens in place to list its pages. One place to navigate. */
+#ownerNav .od-area{display:grid}
+#ownerNav .od-area>a[data-area] span{white-space:nowrap}
+#ownerNav .od-area>a[data-area]>svg:last-child{margin-left:auto;width:15px;height:15px;rotate:-90deg;transition:rotate .15s;color:#9aa8b6}
+#ownerNav .od-area.is-open>a[data-area]{color:var(--ink);font-weight:800}
+#ownerNav .od-area.is-open>a[data-area]>svg{color:var(--action)}
+#ownerNav .od-area.is-open>a[data-area]>svg:last-child{rotate:0deg}
+#ownerNav .od-area-pages{display:none;margin:1px 0 6px 21px;padding-left:10px;border-left:2px solid var(--side-line)}
+#ownerNav .od-area.is-open>.od-area-pages{display:grid;gap:1px}
+#ownerNav .od-area-pages a{min-height:34px;padding:5px 10px;font-size:15px;font-weight:600;color:#53657a}
+#ownerNav .od-area-pages a[aria-current]{margin-left:-12px;padding-left:20px;border-radius:0 9px 9px 0;box-shadow:inset 2px 0 0 var(--action)}
+#ownerNav.od-nav-flat .od-area-pages a{min-height:34px;font-size:15px}
+#ownerNav.od-nav-flat>a,#ownerNav.od-nav-flat .od-area>a{min-height:42px}
 
 /* Ask AI bar, light */
 .od-assistant-bar{background:#fff;border-color:var(--line);box-shadow:0 12px 32px #14263a1f,0 1px 3px #14263a14}
