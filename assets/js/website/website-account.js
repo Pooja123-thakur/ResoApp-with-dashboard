@@ -108,7 +108,7 @@
     if (!menu || menu.querySelector('[data-pv-open]')) return;
     const signOut = menu.querySelector('[data-account-sign-out]');
     const button = document.createElement('button');
-    button.type = 'button'; button.dataset.pvOpen = ''; button.setAttribute('aria-haspopup', 'dialog'); button.textContent = 'Notifications & privacy';
+    button.type = 'button'; button.dataset.pvOpen = ''; button.setAttribute('aria-haspopup', 'dialog'); button.innerHTML = (document.getElementById('gd-bell') ? '<svg class="ico" aria-hidden="true"><use href="#gd-bell"/></svg>' : '') + '<span>Notifications & privacy</span>';
     menu.insertBefore(button, signOut || null);
   }
   document.addEventListener('click', event => {

@@ -127,24 +127,29 @@
   const accountSummary = account.querySelector('summary');
   const accountMenu = $('#customerAccountMenu');
   const pageRoute = 'restaurant.html?view=contact' + (R.preview ? '&preview=1' : '');
-  const accountLinks = [['My Profile','profile'],['My Orders','orders'],['Track Order','tracking'],['Saved Addresses','addresses'],['Favorites','favorites']];
+  // Dashboard, profile, rewards and gift cards are always listed. Signed out, they lead through sign-in (website-guest.js).
+  const accountLinks = [['My Dashboard','dashboard','dashboard'],['My Profile','profile','user'],['Rewards','rewards','nav-rewards'],['Gift Cards','gift-cards','nav-gift-cards'],['My Orders','orders','bag'],['Track Order','tracking','clock']];
   const session = () => {
     const customer = window.RestaurantCustomer;
     return customer?.authenticated === true && customer.tenantId === R.data.id ? customer : null;
   };
-  const accountLink = (name, url) => url ? `<a href="${escape(url)}" data-rpx-pass>${name}</a>` : '';
+  const accountLink = (name, url, glyph) => url ? `<a href="${escape(url)}" data-rpx-pass>${icon(glyph)}<span>${name}</span></a>` : '';
 
   function paintAccount() {
     const active = R.branch;
     const customer = session();
     const firstName = typeof customer?.firstName === 'string' && customer.firstName.trim();
     $('#customerAccountLabel').textContent = firstName ? 'Hi, ' + firstName : customer ? 'My account' : 'Sign In / Join';
-    accountMenu.innerHTML = accountLinks.map(([name, key]) => {
-      if (key === 'tracking') return `<button type="button" data-track-order ${active?.trackingEnabled === false ? 'disabled' : ''}>${name}</button>`;
-      return accountLink(name, webUrl(customer?.links?.[key]))
-        || `<button type="button" data-account-access="${key}" aria-haspopup="dialog">${name}</button>`;
-    }).join('') + `<button type="button" data-account-sign-out ${typeof customer?.signOut === 'function' ? '' : 'disabled'}>Sign Out</button>`;
+    const guest = window.PalaceGuest;
+    const head = customer ? (guest?.menuHead?.() || '')
+      : guest ? '<button type="button" class="account-join" data-guest-sign-in="dashboard">Sign In / Join</button>' : '';
+    accountMenu.innerHTML = head + accountLinks.map(([name, key, glyph]) => {
+      if (key === 'tracking') return `<button type="button" data-track-order ${active?.trackingEnabled === false ? 'disabled' : ''}>${icon(glyph)}<span>${name}</span></button>`;
+      return accountLink(name, webUrl(customer?.links?.[key]), glyph)
+        || `<button type="button" data-account-access="${key}" aria-haspopup="dialog">${icon(glyph)}<span>${name}</span></button>`;
+    }).join('') + (customer || !guest ? `<button type="button" data-account-sign-out ${typeof customer?.signOut === 'function' ? '' : 'disabled'}>${icon('arrow')}<span>Sign Out</span></button>` : '');
   }
+  document.addEventListener('palace:guest', paintAccount);
 
   function showAccountDialog(title, description, links) {
     account.open = false;
@@ -165,6 +170,7 @@
         [...links, ['Contact the restaurant', pageRoute]]);
     } else if (event.target.closest('[data-account-access]')) {
       const access = event.target.closest('[data-account-access]');
+      if (window.PalaceGuest && !session()) { account.open = false; window.PalaceGuest.open(access.dataset.accountAccess); return; }
       const signIn = webUrl(R.branch?.accountUrl || R.data.accountUrl);
       const orderingUrl = webUrl(R.branch?.orderUrl);
       const links = signIn ? [['Sign In / Join', signIn]] : orderingUrl ? [['Open online ordering', orderingUrl]] : [];
