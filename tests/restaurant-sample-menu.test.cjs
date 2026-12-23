@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const scriptPath = require('./support/script-path.cjs');
 const folder = path.join(__dirname, '..');
 function load(files) {
   const context = { document: { documentElement: { dataset: {} }, addEventListener() {}, dispatchEvent() {} }, location: { search: '' }, addEventListener() {}, CustomEvent: class {}, Intl, URL, URLSearchParams };
   context.window = context;
   vm.createContext(context);
-  files.forEach(file => vm.runInContext(fs.readFileSync(path.join(folder, file), 'utf8'), context, { filename: file }));
+  files.forEach(file => vm.runInContext(fs.readFileSync(scriptPath(file), 'utf8'), context, { filename: file }));
   return context;
 }
 let w;

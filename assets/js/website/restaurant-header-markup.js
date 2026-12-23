@@ -69,7 +69,7 @@ window.mountRestaurantHeader = (header, { servicePage = '', home = '#top', links
   const logo = `<a class="logo" href="${home}" aria-label="Royal India Palace home"${servicePage ? '' : ' aria-current="page"'}>
     <img class="brand-mark header-mark" src="resimages/rip/logo.webp" width="1400" height="1008" alt="">${homeLabel}</a>`;
   // Pages with the new menu carry the Palace's carry-out bag. The older previews keep the plain one.
-  const carryOut = document.querySelector('link[href^="palace-menu.css"]') ? 'i-takeout' : 'i-bag';
+  const carryOut = document.querySelector('link[href*="palace-menu.css"]') ? 'i-takeout' : 'i-bag';
   const bag = '<a class="bag" href="restaurant.html?view=bag" data-bag-link data-rpx-pass aria-label="Review your order" aria-haspopup="dialog" aria-controls="bagDrawer"><svg class="ico" aria-hidden="true"><use href="#' + carryOut + '"/></svg><span class="bag-label">Your Order</span><i id="bagCount">0</i></a>';
   const menuLink = servicePage
     ? `<a href="${servicePage === 'menu' ? 'restaurant.html?view=menu' : home + '#menu-book'}"${at('menu')}>${navLabel('menu', 'Explore Menu')}</a>`

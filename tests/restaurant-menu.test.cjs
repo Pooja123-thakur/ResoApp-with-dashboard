@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const scriptPath = require('./support/script-path.cjs');
 const folder = path.join(__dirname, '..');
 let w;
 before(() => {
@@ -11,7 +12,7 @@ before(() => {
   context.window = context;
   vm.createContext(context);
   for (const file of ['restaurant-data.js', 'restaurant-plans.js', 'restaurant-core.js', 'restaurant-menu.js', 'restaurant-header-markup.js']) {
-    vm.runInContext(fs.readFileSync(path.join(folder, file), 'utf8'), context, { filename: file });
+    vm.runInContext(fs.readFileSync(scriptPath(file), 'utf8'), context, { filename: file });
   }
   w = context;
 });

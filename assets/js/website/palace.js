@@ -70,7 +70,7 @@
   const migrate = Boolean(saved && saved.design !== DESIGN);
   if (migrate) saved = { theme: saved.theme };
   // The site moved to its light rooms on Dec 16, 2026. A dark choice saved before that is dropped once; choosing Dark again is kept.
-  const daylight = Boolean(document.querySelector('link[href^="palace-light.css"]'));
+  const daylight = Boolean(document.querySelector('link[href*="palace-light.css"]'));
   const reopen = Boolean(saved && daylight && !saved.daylight);
   if (reopen) saved = { ...saved, theme: 'light' };
   const state = {

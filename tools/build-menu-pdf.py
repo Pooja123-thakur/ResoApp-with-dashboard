@@ -17,14 +17,14 @@ rgb = lambda colour: tuple(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
 rgb8 = lambda colour: tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
 
 js = ("const vm=require('vm'),fs=require('fs');const c=vm.createContext({});c.globalThis=c;"
-      "vm.runInContext(fs.readFileSync('restaurant-data.js','utf8'),c);const d=c.RestaurantData;"
+      "vm.runInContext(fs.readFileSync('assets/js/shared/restaurant-data.js','utf8'),c);const d=c.RestaurantData;"
       "console.log(JSON.stringify({dishes:d.dishes,categories:d.categories,branch:d.branches[0]}))")
 DATA = json.loads(subprocess.run(['node', '-e', js], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 BRANCH = DATA['branch']
 ADDRESS = f"{BRANCH['street']}, {BRANCH['city']}, {BRANCH['state']} {BRANCH['postalCode']}"
 
 # ---------- artwork ----------
-scroll_css = (ROOT/'palace-scroll.css').read_text()
+scroll_css = (ROOT/'assets/css/website/palace-scroll.css').read_text()
 def scroll(name):
     data = re.search(r'--scroll-%s:url\(data:image/webp;base64,([^)]+)\)' % name, scroll_css).group(1)
     return Image.open(io.BytesIO(base64.b64decode(data))).convert('RGBA').getchannel('A')

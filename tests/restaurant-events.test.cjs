@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { join } = require('node:path');
+const scriptPath = require('./support/script-path.cjs');
 const root = join(__dirname, '..');
 
 function setup() {
@@ -14,7 +15,7 @@ function setup() {
   });
   context.window = context;
   ['restaurant-data.js', 'restaurant-plans.js', 'restaurant-sample-menu.js', 'restaurant-core.js', 'restaurant-event-catalog.js', 'restaurant-event-cart.js']
-    .forEach(file => vm.runInContext(fs.readFileSync(join(root, file), 'utf8'), context));
+    .forEach(file => vm.runInContext(fs.readFileSync(scriptPath(file), 'utf8'), context));
   return context;
 }
 const open = (Cart, hall, slot) => { let day = Cart.shift(Cart.today(), 20); while (!Cart.openSlots(hall, day).includes(slot)) day = Cart.shift(day, 1); return day; };

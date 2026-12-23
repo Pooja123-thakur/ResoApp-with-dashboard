@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { join } = require('node:path');
-const source = file => fs.readFileSync(join(__dirname, '..', file), 'utf8');
+const scriptPath = require('./support/script-path.cjs');
+const source = file => fs.readFileSync(scriptPath(file), 'utf8');
 
 /* final.js as the browser reads it, with just enough of a page for its first lines */
 function design() {

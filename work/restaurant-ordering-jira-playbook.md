@@ -46,9 +46,9 @@
 
 | Area | Existing starting point | Work to add |
 | --- | --- | --- |
-| Order Online and Your Order | [Order chooser](../restaurant-ordering.js), [bag controls](../restaurant-bag.js), [branch rules](../restaurant-core.js), and [branch data](../restaurant-data.js) | Reuse the existing launch points, line items, modifiers, and location display. Connect both bag entry points to a server quote and checkout. Keep the demo separate from live intake until a provider is approved. |
+| Order Online and Your Order | [Order chooser](../assets/js/website/restaurant-ordering.js), [bag controls](../assets/js/website/restaurant-bag.js), [branch rules](../assets/js/shared/restaurant-core.js), and [branch data](../assets/js/shared/restaurant-data.js) | Reuse the existing launch points, line items, modifiers, and location display. Connect both bag entry points to a server quote and checkout. Keep the demo separate from live intake until a provider is approved. |
 | Quote, order, and payment services | [Integration contract](../content/restaurant-platform-integration.md) | Implement server storage, branch-scoped quote and checkout endpoints, provider event handling, background jobs, and reconciliation. The prototype is UI reference material. |
-| Guest tracking and messaging | [Restaurant account and tracking entry points](../restaurant-ordering.js) | Add guest order access and recovery, live progress, transactional messages, and curbside vehicle and arrival actions. |
+| Guest tracking and messaging | [Restaurant account and tracking entry points](../assets/js/website/restaurant-ordering.js) | Add guest order access and recovery, live progress, transactional messages, and curbside vehicle and arrival actions. |
 | Owner dashboard and fulfillment | [Dashboard flow](restaurant-owner-dashboard-plan.md) and [interactive mockups](restaurant-ordering-mockups.html) | Build the authenticated staff queue, station tickets, branch settings, runner controls, and finance views against the server. The existing local configuration editor is a preview tool. |
 
 ## Workstream map

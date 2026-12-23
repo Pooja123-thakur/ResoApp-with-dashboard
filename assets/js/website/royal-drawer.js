@@ -2,7 +2,7 @@
    Links that would leave for royalindiany.com, Google Maps or the jobs page
    open this panel instead, filled with the site's own content (menu, drinks, halls, catering,
    events, reviews, visit). Each theme picks a skin:
-     <script src="royal-drawer.js" data-skin="noir" data-scope="all" defer></script>
+     <script src="assets/js/website/royal-drawer.js" data-skin="noir" data-scope="all" defer></script>
    data-scope="all" also routes in-page CTAs (Order, Reserve, Catering, Visit…) to the panel,
    for themes whose own sections still carry placeholder copy.
    Only classes prefixed rpx- and the html class rpx-open are used. */
@@ -385,7 +385,7 @@
   function build() {
     if (!document.querySelector('link[data-rpx-css]')) {
       const l = document.createElement('link');
-      l.rel = 'stylesheet'; l.href = BASE + 'royal-drawer.css'; l.dataset.rpxCss = '';
+      l.rel = 'stylesheet'; l.href = BASE + '../../css/website/royal-drawer.css'; l.dataset.rpxCss = '';
       document.head.appendChild(l);
     }
     root = document.createElement('div');

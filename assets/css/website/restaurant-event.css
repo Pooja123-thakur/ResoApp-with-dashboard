@@ -97,7 +97,7 @@
 
 /* ---------- Bring your own food ---------- */
 .ev-own>.sx-wrap,.ev-custom>.sx-wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1fr);align-items:center;gap:clamp(28px,6vw,96px);padding-block:clamp(48px,6vw,88px)}
-.ev-own-plate{position:relative;display:grid;place-items:center;width:min(100%,520px);aspect-ratio:1;margin-inline:auto;background:url(resimages/plates/ring.webp) center/100% no-repeat}
+.ev-own-plate{position:relative;display:grid;place-items:center;width:min(100%,520px);aspect-ratio:1;margin-inline:auto;background:url(../../../resimages/plates/ring.webp) center/100% no-repeat}
 .ev-own-plate img{width:76%;height:76%;object-fit:contain}
 .ev-own h2,.ev-custom h2{font-size:clamp(34px,4vw,62px);line-height:1.05}
 .ev-own-copy>p:first-of-type,.ev-custom p:first-of-type{max-width:44ch;margin:12px 0 18px;color:var(--text-muted);font-size:18px}

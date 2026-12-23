@@ -208,7 +208,7 @@
 /* Compact: one set of column lines for the whole footer. The address starts where Offers & gifts starts, the phone where the
    code starts, and the last line keeps to the same edges. */
 :root.final .fo{--g:var(--content-gutter);padding-top:0}
-:root.final .fo::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--sky);background:linear-gradient(to top,var(--wine-2),color-mix(in srgb,var(--wine-2) 74%,transparent) 48%,color-mix(in srgb,var(--wine-2) 34%,transparent)),url(resimages/rip/booths-skyline.webp) 50% 36%/cover}
+:root.final .fo::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:var(--sky);background:linear-gradient(to top,var(--wine-2),color-mix(in srgb,var(--wine-2) 74%,transparent) 48%,color-mix(in srgb,var(--wine-2) 34%,transparent)),url(../../../resimages/rip/booths-skyline.webp) 50% 36%/cover}
 :root.final .fo>.wrap{gap:0 clamp(18px,2.400vw,40px);align-items:start}
 :root.final .fo :is(.fo-house,.fo-links,.fo-extra,.fo-close){display:contents}
 :root.final .fo .fo-house>.fo-side:first-child{grid-area:visit}
@@ -735,7 +735,7 @@
 #bookMenuPage :is(.bk-note,.bk-link,.mn-empty)[hidden]{display:none}
 #bookMenuPage .bk-k:has(.bar-card){container:drinks/inline-size}
 #bookMenuPage .bar-card{position:relative;isolation:isolate;overflow:hidden;margin:6px 0 26px;padding:24px 28px 26px;border-radius:14px;background:var(--wine-2);color:#f6efe0}
-#bookMenuPage .bar-card::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,var(--wine-2) 10%,color-mix(in srgb,var(--wine-2) 84%,transparent) 60%,color-mix(in srgb,var(--wine-2) 66%,transparent)),url(resimages/interior-bar.webp) 50% 42%/cover no-repeat}
+#bookMenuPage .bar-card::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,var(--wine-2) 10%,color-mix(in srgb,var(--wine-2) 84%,transparent) 60%,color-mix(in srgb,var(--wine-2) 66%,transparent)),url(../../../resimages/interior-bar.webp) 50% 42%/cover no-repeat}
 #bookMenuPage .bar-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px}
 #bookMenuPage .bar-top h4{margin:0;color:#fffaf0;font:400 27px/1.2 var(--f-d)}
 #bookMenuPage .bar-top p{margin:0;color:#e6dcc8;font:400 15px/1.4 var(--f-b)}

@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { join } = require('node:path');
-const files = ['restaurant-data.js','restaurant-core.js'].map(file => fs.readFileSync(join(__dirname,'..',file),'utf8'));
+const scriptPath = require('./support/script-path.cjs');
+const files = ['restaurant-data.js','restaurant-core.js'].map(file => fs.readFileSync(scriptPath(file),'utf8'));
 
 function setup({ search = '', stored = new Map(), confirmation = () => false, configure = () => {} } = {}) {
   const context = vm.createContext({
