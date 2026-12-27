@@ -15,9 +15,9 @@
   // The homepage sections restaurant-home.js can reorder or hide, with where their content is edited.
   const SECTIONS = [
     ['signature', 'Signature dishes', 'A carousel of the dishes the kitchen is proudest of.', 'food', ['menu', 'Edit dishes in Menu']],
-    ['rooms', 'Dining rooms & experiences', 'Dining rooms, cuisines and the photo strip.', 'building', ['venues', 'Edit in Event spaces']],
+    ['rooms', 'Dining rooms & experiences', 'Dining rooms, cuisines and the photo strip.', 'building', ['venues', 'See Ballroom & halls']],
     ['upcoming', 'Offers & festivals', 'The next festival with a live countdown, today’s specials, then every festival offer coming up, with dates guests can add to their calendar.', 'calendar', ['festivals', 'Plan in Festival planner']],
-    ['plan-events', 'Plan an event', 'Catering, banquets and the event planner.', 'cloche', ['events', 'Edit in Catering & events']],
+    ['plan-events', 'Plan an event', 'Catering, banquets and the event planner.', 'cloche', ['event-packages', 'Edit in Packages & pricing']],
     ['palace-gallery', 'Photo gallery', 'Photos of the restaurant and the food.', 'card', ['', '']],
     ['reviews', 'Guest reviews', 'Ratings and quotes from guests.', 'star', ['reviews', 'Edit in Reviews']]
   ];

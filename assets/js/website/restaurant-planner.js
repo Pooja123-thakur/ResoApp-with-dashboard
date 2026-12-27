@@ -322,8 +322,39 @@
           ${branch?.phone ? `<a class="sx-btn" href="tel:${e(branch.phone)}">Call ${e(branch.phoneLabel || branch.phone)}</a>` : ''}
           <small>Emailing opens your own email app with the plan filled in.</small>
         </div>
+        ${teamForm()}
         ${others.length ? `<div class="sx-field sx-add"><span>Planning more for this event?</span>${others.map(id => `<a class="sx-chip" href="restaurant.html?view=${id}${R.preview ? '&amp;preview=1' : ''}#planner" data-chat="${id}" data-rpx-pass>${e(AGENTS[id].label)}</a>`).join('')}</div>` : ''}`);
     }
+
+    /* Send the plan to the restaurant's events team: it lands in the dashboard's Event requests, with the person who
+       handles that service, and the guest follows it in My Palace → Events (PalaceEvents, palace-events.js). */
+    const SERVICE_OF = { catering: 'catering', banquets: 'banquet', ballroom: 'ballroom', decor: 'decor' };
+    function teamForm() {
+      const E = globalThis.PalaceEvents;
+      if (!E) return '';
+      const lead = E.TEAM[E.SERVICES[SERVICE_OF[service] || 'banquet']?.lead] || {}, who = globalThis.PalaceGuest?.current?.() || {};
+      return `<form class="sx-field sx-team" data-plan-team>
+          <p><b>Rather talk it through?</b> Send this plan to ${e(lead.name || 'our events team')}${lead.job ? ', our ' + e(lead.job.toLowerCase()) : ''}. We reply within one business day, and you can follow it in My Palace.</p>
+          <label>Your name<input name="name" autocomplete="name" required maxlength="80" value="${e([who.firstName, who.lastName].filter(Boolean).join(' '))}"></label>
+          <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="24" value="${e(who.phone || '')}"></label>
+          <label>Email<input name="email" type="email" autocomplete="email" maxlength="100" value="${e(who.email || '')}"></label>
+          <button class="sx-btn" type="submit">Send to the events team</button>
+        </form>`;
+    }
+    reply.addEventListener('submit', event => {
+      const form = event.target.closest('[data-plan-team]'), E = globalThis.PalaceEvents;
+      if (!form || !E) return;
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const d = Object.fromEntries(new FormData(form)), hall = E.halls().find(item => item.name === plan.hall);
+      const row = E.add({ service: SERVICE_OF[service] || 'banquet', title: (plan.occasion || 'Event') + ' for ' + String(d.name).trim().split(' ')[0], occasion: plan.occasion, date: plan.date, time: plan.time,
+        guests: plan.guests, hall: hall?.id, fulfil: String(plan.fulfil || '').toLowerCase(), details: summary().filter(([label]) => !['Location', 'Total before tax', 'To pay today'].includes(label)), source: 'Website planner',
+        guest: { name: d.name, phone: d.phone, email: d.email } });
+      const lead = E.TEAM[row.lead] || {}, palace = globalThis.PalaceGuest?.page ? PalaceGuest.page('events') : 'restaurant.html?view=account&tab=events';
+      form.outerHTML = `<div class="sx-field sx-team is-sent" role="status"><p><b>Sent. Your request is ${e(row.id)}.</b> ${e(lead.name || 'Our events team')} will call you at ${e(d.phone)} within one business day.</p>
+        <a class="sx-btn sx-solid" href="${e(palace)}" data-rpx-pass>Follow it in My Palace</a></div>`;
+      reply.querySelector('.sx-team')?.focus?.();
+    });
 
     /* ---------- typed messages ---------- */
     const policyText = () => 'You pay a deposit to hold your date, and it comes off the final bill. The exact amount and the refund dates are shown before you pay.';

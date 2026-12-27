@@ -21,82 +21,7 @@
   const detailGrid = items => `<div class="suite-info-grid">${items.map(([key,value])=>`<div><small>${esc(key)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>`;
   const chips = (items,tone='slate') => `<div class="adm-chips">${items.map(item=>pill(item,tone)).join('')}</div>`;
 
-  /* ---------------------------------------------------------------- Event spaces */
-  const venueSeed = () => rich() ? {
-    spaces:[
-      {id:'galaxy',name:'Galaxy Hall',photo:'galaxy1',seated:250,standing:350,from:4500,features:['Stage & dance floor','DJ booth','Bridal suite','Valet parking']},
-      {id:'skylark',name:'Skylark Room',photo:'skylark1',seated:80,standing:120,from:1800,features:['Private bar','Projector & screen','Own entrance']},
-      {id:'mural',name:'Mural Dining Room',photo:'tables-mural',seated:40,standing:60,from:650,features:['Semi-private','Set menus','Birthdays & showers']}
-    ],
-    bookings:[
-      {id:'VB-306',date:S.day(1),event:'Community Association Dinner',space:'skylark',guests:70,contact:'Leela Kapoor',phone:'718-555-0147',status:'Confirmed',total:3150,deposit:1000},
-      {id:'VB-301',date:S.day(2),event:'Sharma Engagement Party',space:'galaxy',guests:180,contact:'Neha Sharma',phone:'718-555-0143',status:'Confirmed',total:9800,deposit:3000},
-      {id:'VB-302',date:S.day(3),event:'Office Holiday Lunch',space:'skylark',guests:45,contact:'Tom Byrne · Apex Realty',phone:'718-555-0177',status:'Deposit due',total:2250,deposit:0},
-      {id:'VB-303',date:S.day(5),event:'Gupta Family Birthday Dinner',space:'mural',guests:28,contact:'Karan Gupta',phone:'718-555-0144',status:'Confirmed',total:1260,deposit:300},
-      {id:'VB-304',date:S.day(9),event:'Year-End Gala Night',space:'galaxy',guests:240,contact:'Royal India Palace',phone:'(718) 846-1800',status:'Confirmed',total:16800,deposit:16800},
-      {id:'VB-305',date:S.day(18),event:'Patel Wedding Reception',space:'galaxy',guests:160,contact:'Amit Patel',phone:'718-555-0150',status:'On hold',total:14400,deposit:0},
-      {id:'VB-307',date:S.day(24),event:'Product Launch Evening',space:'skylark',guests:90,contact:'Daniel Ortiz',phone:'718-555-0146',status:'Inquiry',total:4050,deposit:0}
-    ]
-  } : {
-    spaces:[{id:'astoria-room',name:'Private Dining Room',photo:'dining-booths',seated:30,standing:40,from:500,features:['Private room','Set menus','TV screen']}],
-    bookings:[
-      {id:'VB-401',date:S.day(4),event:'Team Dinner · Steinway Dental',space:'astoria-room',guests:22,contact:'Maria Lopez',phone:'718-555-0161',status:'Confirmed',total:990,deposit:250},
-      {id:'VB-402',date:S.day(11),event:'Ortiz Baby Shower',space:'astoria-room',guests:30,contact:'Sofia Ortiz',phone:'718-555-0162',status:'Deposit due',total:1350,deposit:0}
-    ]
-  };
-  const bookingTone = status => ({Confirmed:'green','Deposit due':'gold','On hold':'blue',Inquiry:'purple',Cancelled:'red'})[status]||'slate';
-  function venues(){
-    const d = store('venues',venueSeed), group = tab('overview');
-    const spaceName = id => d.spaces.find(space=>space.id===id)?.name || id;
-    const upcoming = d.bookings.filter(row=>row.status!=='Cancelled').sort((a,b)=>a.date.localeCompare(b.date));
-    const rows = (group==='bookings'?d.bookings:upcoming).filter(row=>matches(row.id,row.event,row.contact,spaceName(row.space))&&(!ui().status||row.status===ui().status));
-    const row = choose(rows);
-    const days = Array.from({length:7},(_,i)=>S.day(i));
-    const cards = grid(d.spaces.map(space=>{
-      const next = upcoming.find(item=>item.space===space.id);
-      return `<article class="adm-card">${image(space.photo,space.name)}<div class="adm-card-body">
-        <div class="adm-row"><h3>${esc(space.name)}</h3>${pill(next&&next.date===S.day()?'Booked today':'Open today',next&&next.date===S.day()?'gold':'green')}</div>
-        <p class="adm-muted">${icon('people')} Seats ${space.seated} · Standing ${space.standing}</p>${chips(space.features)}
-        <div class="adm-row adm-foot"><span><small>Starting from</small><b>${amount(space.from)}</b></span>${action('venue-new','Book this space','os-primary',{'data-value':space.id})}</div>
-        ${next?`<small class="adm-muted">Next booking: ${esc(fmtDay(next.date))} · ${esc(next.event)}</small>`:''}
-      </div></article>`;
-    }));
-    const week = panel('Availability · Next 7 Days',`<div class="os-table-wrap"><table class="os-table adm-week"><thead><tr><th scope="col">Space</th>${days.map(date=>`<th scope="col">${esc(fmtDay(date))}</th>`).join('')}</tr></thead><tbody>${d.spaces.map(space=>`<tr><th scope="row">${esc(space.name)}</th>${days.map(date=>{
-        const booking = upcoming.find(item=>item.space===space.id&&item.date===date);
-        return `<td>${booking?`<button type="button" class="adm-slot tone-${booking.status==='Confirmed'?'purple':bookingTone(booking.status)}" data-suite-action="select" data-value="${esc(booking.id)}" title="${esc(booking.event)}">${esc(booking.status==='Confirmed'?'Booked':booking.status)}</button>`:`<button type="button" class="adm-slot adm-free" data-suite-action="venue-new" data-value="${esc(space.id)}" data-date="${date}">Open</button>`}</td>`;
-      }).join('')}</tr>`).join('')}</tbody></table></div>`,`<span class="adm-legend">${pill('Open','green')}${pill('Booked','purple')}${pill('Deposit due','gold')}${pill('On hold','blue')}</span>`);
-    const listPanel = panel((group==='bookings'?'All Bookings':'Upcoming Bookings')+' ('+rows.length+')',filters('Search event, contact or booking #…',[['status','All Status',['Confirmed','Deposit due','On hold','Inquiry','Cancelled']]])+
-      table(['Date','Event','Space','Guests','Status','Total'],rows.map(item=>({id:item.id,cells:[esc(fmtDay(item.date)),open(item.id,item.event),esc(spaceName(item.space)),item.guests,pill(item.status,bookingTone(item.status)),amount(item.total)]})),{limit:6}),action('export','Export'));
-    const detail = row ? panel('Booking '+row.id,`<div class="suite-profile">${avatar(row.contact)}<div><h3>${esc(row.event)}</h3><p>${esc(row.contact)} · ${esc(row.phone)}</p></div></div>`+
-      detailGrid([['Date',fmtDay(row.date)],['Space',spaceName(row.space)],['Guests',row.guests+' guests'],['Status',row.status],['Event total',amount(row.total)],['Deposit paid',amount(row.deposit)],['Balance due',amount(row.total-row.deposit)],['Price per guest',amount(row.total/row.guests)]])+
-      `<div class="suite-actions">${row.status!=='Confirmed'&&row.status!=='Cancelled'?action('booking-confirm','Mark Confirmed','os-primary',{'data-value':row.id}):''}${row.deposit<row.total&&row.status!=='Cancelled'?action('booking-deposit','Record Deposit','',{'data-value':row.id}):''}${row.status!=='Cancelled'?action('booking-cancel','Cancel Booking','',{'data-value':row.id}):''}${link(locationUrl('events'),'Open Catering')}</div>`+
-      `<h3 class="adm-sub">History</h3>${history(row)}`,pill(row.status,bookingTone(row.status))+action('close-detail','×','',{'aria-label':'Close details'})) : '';
-    const confirmed = upcoming.filter(item=>item.status==='Confirmed');
-    return page('Event Spaces','See which rooms are free, book private events and track deposits.','cloche',
-      action('venue-new','+ New Booking','os-primary')+link(locationUrl('events'),'Catering Inquiries')+action('export','Export'),
-      tabs([['overview','Overview','home'],['spaces','Spaces','building'],['bookings','All Bookings','calendar']],group)+
-      metrics([['Event spaces',d.spaces.length,'building','purple'],['Upcoming bookings',upcoming.length,'calendar','blue'],['Awaiting deposit',upcoming.filter(item=>item.status==='Deposit due').length,'clock','gold'],
-        ['Deposits collected',amount(sum(upcoming,item=>item.deposit)),'coin','green'],['Booked revenue',amount(sum(confirmed,item=>item.total)),'report','orange']])+
-      (group==='spaces'?cards:group==='bookings'?split(listPanel,detail):cards+week+split(listPanel,detail)));
-  }
-  S.register('venues',{title:'Event Spaces',render:venues,act(cmd,value,control){
-    const d = store('venues',venueSeed), row = d.bookings.find(item=>item.id===value);
-    if(cmd==='venue-new') modal('New Event Booking',form('venue-booking',field('event','Event name','','text',{required:true,maxlength:80,placeholder:'e.g. Wedding reception'})+field('space','Space',value||d.spaces[0].id,d.spaces.map(space=>[space.id,space.name]))+
-      field('date','Date',control?.dataset.date||S.day(7),'date',{required:true,min:S.day()})+field('guests','Number of guests',50,'number',{required:true,min:1,max:500})+field('contact','Contact name','','text',{required:true,maxlength:60})+field('phone','Phone','','tel',{maxlength:24}),submit('Save Booking')));
-    if(cmd==='booking-confirm'&&row){row.status='Confirmed';log(row,'Marked confirmed');save('Booking confirmed.');}
-    if(cmd==='booking-deposit'&&row) modal('Record Deposit · '+row.id,form('venue-deposit',field('deposit','Deposit amount ($)',Math.round((row.total-row.deposit)*.3),'number',{required:true,min:1,max:row.total-row.deposit}),submit('Record Deposit'),row.id));
-    if(cmd==='booking-cancel'&&row){row.status='Cancelled';log(row,'Booking cancelled');save('Booking cancelled.');}
-    if(cmd==='export') csv('event-bookings',['Booking','Date','Event','Space','Guests','Status','Total','Deposit'],d.bookings.map(item=>[item.id,item.date,item.event,d.spaces.find(space=>space.id===item.space)?.name,item.guests,item.status,item.total,item.deposit]));
-  },submit(name,data,mode,element){
-    const d = store('venues',venueSeed), values = Object.fromEntries(data);
-    if(name==='venue-booking'){
-      if(d.bookings.some(item=>item.space===values.space&&item.date===values.date&&item.status!=='Cancelled')) return env().error('That space is already booked on this date. Choose another date or space.');
-      const booking = {id:'VB-'+(500+d.bookings.length),date:values.date,event:values.event,space:values.space,guests:Number(values.guests),contact:values.contact,phone:values.phone||'—',status:'Inquiry',total:Number(values.guests)*45,deposit:0};
-      log(booking,'Booking created');d.bookings.push(booking);ui().selected=booking.id;
-    }
-    if(name==='venue-deposit'){const row=d.bookings.find(item=>item.id===element.dataset.id);if(row){row.deposit=Math.min(row.total,row.deposit+Number(values.deposit));if(row.status==='Deposit due')row.status='Confirmed';log(row,'Deposit recorded: '+amount(values.deposit));}}
-    close();save('Event booking saved.');
-  }});
+  /* Event spaces: Ballroom & halls lives in owner-events-suite.js, on the shared PalaceEvents record. */
 
   /* ---------------------------------------------------------------- Locations & hours */
   const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -160,26 +85,28 @@
 
   /* ---------------------------------------------------------------- Team */
   const access = {
-    'Owner':['Everything, including payouts, billing and team',['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team','Settings']],
-    'General Manager':['Runs the restaurant day to day',['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team']],
+    'Owner':['Everything, including payouts, billing and team',['Orders','Kitchen','Menu','Reservations','Events','Reports','Payments & refunds','Team','Settings']],
+    'General Manager':['Runs the restaurant day to day',['Orders','Kitchen','Menu','Reservations','Events','Reports','Payments & refunds','Team']],
     'Shift Manager':['Runs a shift and approves refunds up to $50',['Orders','Kitchen','Menu','Reservations','Payments & refunds']],
-    'Head Chef':['Runs the kitchen, the menu and sold-out items',['Orders','Kitchen','Menu']],
+    'Head Chef':['Runs the kitchen, the menu and sold-out items; cooks for catering and banquets',['Orders','Kitchen','Menu','Events']],
     'Kitchen':['Line cooks and expo: kitchen tickets and packing',['Kitchen']],
     'Front of House':['Hosts, servers and cashiers',['Orders','Reservations']],
-    'Catering & Events':['Inquiries, quotes, banquets and event spaces',['Reservations','Reports']],
+    'Catering & Events':['Catering and banquet requests, quotes and the guest from first call to the day',['Reservations','Events','Reports']],
+    'Banquet & Ballroom':['Hall bookings, the bar and running the event day',['Reservations','Events']],
+    'Décor':['Décor looks, rental pieces and setup for every event',['Events']],
     'Marketing':['Offers, campaigns, reviews and the website',['Menu','Reports']],
     'Finance':['Payments, payouts, refunds and the ledger',['Reports','Payments & refunds']],
     'Driver':['Sees the deliveries assigned to them',['Orders']]
   };
-  const areas = ['Orders','Kitchen','Menu','Reservations','Reports','Payments & refunds','Team','Settings'];
+  const areas = ['Orders','Kitchen','Menu','Reservations','Events','Reports','Payments & refunds','Team','Settings'];
   const jobs = [['Owner','Owner'],['General Manager','General Manager'],['Shift Manager','Shift Manager'],['Head Chef','Head Chef'],['Tandoor Chef','Kitchen'],['Line Cook','Kitchen'],['Server','Front of House'],['Host','Front of House'],['Cashier','Front of House'],['Runner','Front of House'],['Expo','Kitchen'],['Dispatcher','Front of House'],['Delivery Driver','Driver'],
-    ['Catering & Events Manager','Catering & Events'],['Marketing Manager','Marketing'],['Accountant','Finance']];
+    ['Catering & Events Manager','Catering & Events'],['Banquet & Ballroom Manager','Banquet & Ballroom'],['Décor Coordinator','Décor'],['Marketing Manager','Marketing'],['Accountant','Finance']];
   const teamSeed = () => {
     const people = rich() ? [
       ['Ravi Malhotra','Owner','Active','MTWTFSS','All day'],['Anita Desai','General Manager','Active','MTWTF..','10:00 AM – 6:00 PM'],['Alex Rivera','Shift Manager','Active','..WTFSS','4:00 PM – 11:30 PM'],
       ['Suresh Kumar','Head Chef','Active','MTW.FSS','11:00 AM – 9:00 PM'],['Mohan Das','Tandoor Chef','Active','.TWTFS.','3:00 PM – 11:00 PM'],['Priya Nair','Line Cook','Active','MT..FSS','11:00 AM – 7:00 PM'],
       ['Kevin Brooks','Server','Active','..WTFSS','5:00 PM – 11:00 PM'],['Fatima Ali','Server','Active','MTW..SS','11:30 AM – 5:30 PM'],['Daniel Kim','Host','Active','...TFSS','5:00 PM – 10:30 PM'],
-      ['Marco Silva','Delivery Driver','Active','.TWTFS.','5:00 PM – 11:00 PM'],['Jasmine Torres','Cashier','Invited','.......',''],['Omar Haddad','Runner','Inactive','.......','']
+      ['Marco Silva','Delivery Driver','Active','.TWTFS.','5:00 PM – 11:00 PM'],['Sofia Martinez','Catering & Events Manager','Active','MTWTF..','10:00 AM – 6:00 PM'],['Rohan Kapoor','Banquet & Ballroom Manager','Active','...TFSS','2:00 PM – 11:30 PM'],['Ayesha Khan','Décor Coordinator','Active','..WTFS.','10:00 AM – 7:00 PM'],['Jasmine Torres','Cashier','Invited','.......',''],['Omar Haddad','Runner','Inactive','.......','']
     ] : [
       ['Ravi Malhotra','Owner','Active','MTWTFSS','All day'],['Marcus Bell','General Manager','Active','MTWTF..','11:00 AM – 7:00 PM'],['Lina Park','Head Chef','Active','.TWTFSS','12:00 PM – 9:30 PM'],
       ['Arjun Mehta','Line Cook','Active','MTW.FS.','12:00 PM – 8:00 PM'],['Grace Chen','Server','Active','..WTFSS','5:00 PM – 9:30 PM'],['Tyler Ross','Delivery Driver','Invited','.......','']

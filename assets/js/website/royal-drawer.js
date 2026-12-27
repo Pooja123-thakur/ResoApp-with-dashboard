@@ -149,13 +149,14 @@
       <h3 class="rpx-h3"><span>${topic ? esc(topic) + ' inquiry' : kind === 'catering' ? 'Catering inquiry' : 'Event inquiry'}</span></h3>
       <label>Your name<input name="name" autocomplete="name" required></label>
       <label>Phone<input name="phone" type="tel" autocomplete="tel" required></label>
+      <label class="rpx-wide">Email <small>(to follow it in My Palace)</small><input name="email" type="email" autocomplete="email" maxlength="100"></label>
       <label>Event date<input name="date" type="date"></label>
       <label>Guests<input name="guests" type="number" min="1" max="${kind === 'catering' ? 2000 : 400}" inputmode="numeric"></label>
       <label class="rpx-wide">Event type<select name="type">${types.map(t => `<option>${t}</option>`).join('')}</select></label>
       ${kind === 'catering' ? '' : `<label class="rpx-wide">Preferred space<select name="space">${spaces.map(t => `<option>${t}</option>`).join('')}</select></label>`}
       <label class="rpx-wide">${kind === 'catering' ? 'Menu ideas or notes' : 'Catering & bar preference'}<textarea name="notes" rows="3"></textarea></label>
-      <button class="rpx-btn rpx-wide" type="submit">Write the email</button>
-      <p class="rpx-fine rpx-wide">This opens your email app with the details filled in, addressed to ${S.email}. Nothing is sent until you press send.</p>
+      <button class="rpx-btn rpx-wide" type="submit">${globalThis.PalaceEvents ? 'Send my request' : 'Write the email'}</button>
+      <p class="rpx-fine rpx-wide">${globalThis.PalaceEvents ? 'Our events team replies within one business day. Follow your request, read our replies and accept the quote in My Palace → Events.' : `This opens your email app with the details filled in, addressed to ${S.email}. Nothing is sent until you press send.`}</p>
     </form>`;
   }
 
@@ -442,7 +443,22 @@
         topic ? `Topic: ${topic}` : null, `Event type: ${d.type}`, d.space ? `Preferred space: ${d.space}` : null, d.notes ? `Notes: ${d.notes}` : null,
         ``, `Thank you!`,
       ].filter(x => x !== null);
-      location.href = `mailto:${S.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(lines.join('\n'))}`;
+      const mail = `mailto:${S.email}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(lines.join('\n'))}`;
+      // The request goes to the restaurant's Event requests (PalaceEvents), to the person who handles that service.
+      const E = globalThis.PalaceEvents;
+      if (!E) { location.href = mail; return; }
+      const service = kind === 'Catering' ? 'catering' : /décor/i.test(topic || '') ? 'decor' : /event space/i.test(topic || '') ? 'ballroom' : 'banquet';
+      const hall = E.halls().find(h => h.name === d.space);
+      const row = E.add({ service, title: (d.type || kind) + ' for ' + String(d.name || '').split(' ')[0], occasion: d.type, date: d.date, guests: d.guests, hall: hall?.id,
+        guest: { name: d.name, email: d.email || globalThis.PalaceGuest?.current()?.email, phone: d.phone }, message: d.notes, source: 'Website request',
+        details: [topic && ['Asked about', topic], d.space && d.space !== 'Not sure yet' && ['Preferred space', d.space]].filter(Boolean) });
+      const lead = E.TEAM[row.lead] || {};
+      const palace = globalThis.PalaceGuest?.page ? PalaceGuest.page('events') : 'final-pages.html?view=account&tab=events';
+      f.innerHTML = `<h3 class="rpx-h3 rpx-wide"><span>Request sent</span></h3>
+        <p class="rpx-wide">Thank you, ${esc(String(d.name).split(' ')[0])}. Your request <b>${esc(row.id)}</b> is with ${esc(lead.name || 'our events team')}${lead.job ? ', our ' + esc(lead.job.toLowerCase()) : ''}. We’ll call you at ${esc(d.phone)} within one business day.</p>
+        <p class="rpx-wide">Follow it, read our replies and accept your quote in My Palace → Events.</p>
+        <div class="rpx-actions rpx-wide"><a class="rpx-btn" href="${esc(palace)}">Open My Palace</a><a class="rpx-btn rpx-btn-line" href="${esc(mail)}">Email us too</a></div>`;
+      f.focus({ preventScroll: true });
     });
     root.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.stopPropagation(); close(); return; }

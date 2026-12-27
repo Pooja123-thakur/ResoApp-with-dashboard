@@ -1,0 +1,104 @@
+/* Events: Event requests, Ballroom & halls, Packages & pricing (owner-events-suite.js). Light theme, teal for action. */
+.owner-suite .es-owners{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.owner-suite .es-owners.is-one{grid-template-columns:minmax(0,1fr)}
+.es-owner{display:grid;gap:8px;align-content:start;padding:12px 14px;border:1px solid var(--os-rule,#e2e8ee);border-radius:12px;background:#fff}
+.es-owner header{display:flex;gap:10px;align-items:flex-start}
+.es-owner header>svg{flex:none;width:30px;height:30px;padding:6px;border-radius:9px;background:var(--action-soft,#e4f2ef);color:var(--action,#0f766e);fill:none;stroke:currentColor;stroke-width:2}
+.es-owner h3{margin:0;font-size:16px}
+.es-owner header p{margin:2px 0 0;color:var(--muted);font-size:13px;line-height:1.35}
+.es-owners.is-one .es-owner{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);align-items:center}
+.es-owners.is-one .es-owner footer,.es-owners.is-one .es-steps{grid-column:1/-1}
+.es-lead{display:flex;gap:9px;align-items:center}
+.es-lead span{display:grid;line-height:1.2}
+.es-lead small,.es-helpers small,.es-by span{color:var(--muted);font-size:12px}
+.es-lead b{font-size:14px}
+.es-lead em{font-style:normal;color:var(--muted);font-size:12px}
+.es-lead.big{padding:10px 12px;border-radius:10px;background:#f4f7f9}
+.es-helpers{margin:0;font-size:13px;color:#33475b}
+.es-owner footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--os-rule,#e2e8ee);font-size:13px;color:var(--muted)}
+.es-owner footer .es-link{margin-left:auto;min-height:32px;padding:4px 10px;font-size:13px}
+.es-steps summary{cursor:pointer;color:var(--action-dark,#115e59);font-weight:700;font-size:13px}
+.es-steps ol{margin:6px 0 0;padding-left:20px;columns:2;font-size:13px;color:#33475b}
+.es-sub{display:block;color:var(--muted);font-size:12px;font-weight:500}
+.es-mine{margin:4px 0 8px}
+
+/* The tracker the guest sees in My Palace */
+.es-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0;padding:0;list-style:none}
+.es-track li{display:grid;gap:5px;justify-items:center;text-align:center;font-size:12px;color:var(--muted)}
+.es-track i{display:block;width:100%;height:6px;border-radius:6px;background:#e2e8ee}
+.es-track li.done i{background:var(--action,#0f766e)}
+.es-track li.now i{background:linear-gradient(90deg,var(--action,#0f766e) 50%,#cfe6e2 50%)}
+.es-track li.now{color:var(--ink);font-weight:800}
+.es-cancelled{display:flex;gap:6px;align-items:center;color:#b42318;font-weight:700}
+.es-cancelled svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+
+/* Checklist and messages */
+.es-tasks{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.es-tasks button{display:flex;gap:9px;align-items:center;width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--os-rule,#e2e8ee);border-radius:9px;background:#fff;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.es-tasks svg{flex:none;width:20px;height:20px;padding:2px;border:1.5px solid #b8c4cf;border-radius:6px;fill:none;stroke:transparent;stroke-width:3}
+.es-tasks button[aria-pressed="true"]{background:#f1f8f6;color:#33475b}
+.es-tasks button[aria-pressed="true"] span{text-decoration:line-through;text-decoration-color:#9fb3c4}
+.es-tasks button[aria-pressed="true"] svg{background:var(--action,#0f766e);border-color:var(--action,#0f766e);stroke:#fff}
+.es-tasks button:focus-visible{outline:2px solid var(--action,#0f766e);outline-offset:2px}
+.es-thread{display:grid;gap:8px;margin:0 0 10px;padding:0;list-style:none;max-height:340px;overflow:auto}
+.es-thread li{padding:8px 11px;border-radius:10px;background:#f4f7f9;max-width:92%}
+.es-thread li.from-team{justify-self:end;background:var(--action-soft,#e4f2ef)}
+.es-thread li.internal{justify-self:end;background:#fff8e6;border:1px dashed #e9c46a}
+.es-thread li.none{background:none;max-width:none}
+.es-thread header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.es-thread header small{color:var(--muted)}
+.es-thread p{margin:3px 0 0;font-size:14px;line-height:1.45}
+
+/* Ballroom availability */
+.es-range{display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:8px}
+.es-grid th small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.es-grid th,.es-grid td{padding:5px 4px;text-align:center;vertical-align:top}
+.es-grid tbody th{text-align:left;white-space:nowrap}
+.es-grid td{min-width:68px}
+.es-slot{display:block;width:100%;margin:0 0 3px;padding:3px 4px;border:1px solid transparent;border-radius:7px;font:inherit;font-size:11px;font-weight:700;line-height:1.15;cursor:pointer}
+.es-slot small{display:block;font-weight:500}
+.es-slot.free{background:#effaf5;border-color:#c7ead9;color:#146c43}
+.es-slot.held{background:#fff6dd;border-color:#f1d58a;color:#8a5a00}
+.es-slot.booked{background:#efeafd;border-color:#d2c6f6;color:#4b2a9a}
+.es-slot.shared{background:repeating-linear-gradient(135deg,#efeafd 0 6px,#f7f4ff 6px 12px)}
+.es-slot:focus-visible{outline:2px solid var(--action,#0f766e);outline-offset:1px}
+.es-halls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.es-noimg{display:grid;place-items:center;height:150px;background:#f4f7f9;color:#9fb3c4}
+.es-noimg svg{width:40px;height:40px;fill:none;stroke:currentColor;stroke-width:1.5}
+
+/* Packages */
+.es-by{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.es-packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:10px}
+.es-pack{display:grid;align-content:start;border:1px solid var(--os-rule,#e2e8ee);border-radius:12px;background:#fff;overflow:hidden}
+.es-pack img{width:100%;height:120px;object-fit:cover}
+.es-pack>div{display:grid;gap:5px;padding:10px 12px 12px}
+.es-pack h3{margin:0;font-size:15px}
+.es-pack p{margin:0;font-size:13px;color:#33475b}
+.es-pack ul{margin:0;padding-left:18px;font-size:13px;color:#33475b}
+.es-price{font-size:18px!important;font-weight:800;color:var(--ink)!important}
+.es-price small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+
+@media(max-width:1180px){.owner-suite .es-owners{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+  .owner-suite .es-owners,.es-owners.is-one .es-owner{grid-template-columns:minmax(0,1fr)}
+  .es-steps ol{columns:1}
+  .es-track span{font-size:11px}
+}
+
+/* Detail panel: keep the close button beside the title; money summary */
+.es-detail>header{flex-wrap:nowrap;align-items:flex-start}
+.es-detail>header h2{flex:1;min-width:0}
+.es-detail>header .os-badge{flex:none;margin-top:4px}
+.es-money{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.es-money div{padding:8px 10px;border-radius:10px;background:#f4f7f9}
+.es-money dt{font-size:12px;color:var(--muted)}
+.es-money dd{margin:2px 0 0;font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.es-money .due{background:#fff6dd}
+.es-tasks button{min-height:36px;font-size:14px}
+@media(max-width:720px){.es-money{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Counter redemption: charge a My Palace gift card inline */
+.plus-rewards form.suite-form{display:flex;align-items:flex-end;gap:6px;margin:0}
+.plus-rewards form.suite-form .suite-fields{display:block}
+.plus-rewards form.suite-form .field{width:120px;font-size:12px}
+.plus-rewards form.suite-form .suite-actions{margin:0}

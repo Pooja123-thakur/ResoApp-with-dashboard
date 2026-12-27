@@ -76,7 +76,7 @@
 .gd-tabs :is(a,button){display:inline-flex;flex:none;align-items:center;gap:8px;min-height:46px;padding:0 18px;border:0;border-radius:99px;background:none;color:var(--on-photo,#fff8ec);font:600 15.5px/1 var(--f-b);text-decoration:none;cursor:pointer;transition:background-color .2s,color .2s}
 .gd-tabs .ico{width:18px;height:18px;color:var(--champagne)}
 .gd-tabs :is(a,button):hover{background:color-mix(in srgb,var(--champagne) 16%,transparent)}
-.gd-tabs [aria-current="page"]{background:var(--bg-3);color:var(--wine)}
+.gd-tabs [aria-current="page"],.gd-tabs [aria-current="page"]:hover{background:var(--bg-3);color:var(--wine)}
 .gd-tabs [aria-current="page"] .ico{color:var(--action-bg)}
 .gd-tabs [data-gd-sign-out]{margin-left:auto;color:color-mix(in srgb,var(--on-photo,#fff8ec) 78%,var(--wine-2))}
 .gd-band :focus-visible{outline-color:var(--champagne)}
@@ -342,4 +342,66 @@
 @media(prefers-reduced-motion:reduce){
   .gd-pass,.gd-actions *,.gd-plate-img img,.gd-fan img,.gd-deck .gd-card,.gd-toast{transition:none}
   .gd-pass::after,.gd-ring circle.is-on,.gd-pulse{animation:none}
+}
+
+/* Events: catering, banquets, ballroom and décor the guest asked for or booked (PalaceEvents, shared with the dashboard) */
+.gd-live.is-event{background:color-mix(in srgb,var(--champagne) 24%,var(--bg-3))}
+.gd-live.is-event>.ico{flex:none;width:22px;height:22px;color:var(--wine)}
+.gd-evs{display:grid;gap:16px}
+.gd-ev{display:grid;gap:10px;padding:20px 22px;border-radius:20px;background:var(--bg-3);box-shadow:inset 0 0 0 1px var(--line),0 22px 36px -34px var(--ink)}
+.gd-ev.is-past{opacity:.86}
+.gd-ev-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.gd-ev-head small{margin-left:auto;color:var(--text-muted);font-size:13px;letter-spacing:.04em}
+.gd-ev-kind{color:var(--wine);font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.gd-ev h3{margin:0;color:var(--brand-ink,var(--wine-2));font:400 clamp(24px,2.2vw,30px)/1.1 var(--f-d);text-transform:none}
+.gd-ev>.gd-muted{margin:0}
+.gd-ev-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0;padding:0;list-style:none}
+.gd-ev-track li{display:grid;gap:6px;color:var(--text-muted);font-size:13px;line-height:1.2}
+.gd-ev-track i{display:block;height:6px;border-radius:6px;background:color-mix(in srgb,var(--gold) 22%,var(--bg-2,#fff))}
+.gd-ev-track .is-done i{background:var(--action-bg)}
+.gd-ev-track .is-now i{background:linear-gradient(90deg,var(--action-bg) 55%,color-mix(in srgb,var(--gold) 22%,var(--bg-2,#fff)) 55%)}
+.gd-ev-track .is-now{color:var(--ink);font-weight:700}
+.gd-ev-grid{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.gd-ev-who{display:flex;align-items:center;gap:12px;margin:0}
+.gd-ev-who>span:last-child{display:grid;line-height:1.25}
+.gd-ev-who small,.gd-ev-who em{color:var(--text-muted);font-size:13px;font-style:normal}
+.gd-ev-av{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:color-mix(in srgb,var(--champagne) 40%,var(--bg-3));color:var(--wine);font-weight:800;letter-spacing:.04em}
+.gd-ev-money{display:flex;gap:6px;margin:0}
+.gd-ev-money div{min-width:96px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--champagne) 14%,var(--bg-3));box-shadow:inset 0 0 0 1px var(--line)}
+.gd-ev-money dt{color:var(--text-muted);font-size:12.5px}
+.gd-ev-money dd{margin:2px 0 0;font-weight:800}
+.gd-ev-money .ico{width:18px;height:18px;color:var(--action-bg)}
+.gd-ev-wait{margin:0}
+.gd-ev-quote{display:grid;gap:8px;justify-items:start;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--spark,var(--champagne)) 22%,var(--bg-3));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 50%,transparent)}
+.gd-ev-quote p{margin:0}
+.gd-ev-quote b{display:block;margin-bottom:2px;font-size:17px}
+.gd-ev-details{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px;margin:0;padding:0;list-style:none;font-size:14.5px}
+.gd-ev-details li{display:grid}
+.gd-ev-details span{color:var(--text-muted);font-size:12.5px}
+.gd-ev-details b{font-weight:600}
+.gd-ev-msgs{border-top:1px dashed color-mix(in srgb,var(--gold) 45%,transparent);padding-top:10px}
+.gd-ev-msgs summary{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--wine);font-weight:700}
+.gd-ev-msgs summary .ico{width:18px;height:18px}
+.gd-ev-msgs ul{display:grid;gap:8px;margin:10px 0;padding:0;list-style:none}
+.gd-ev-msgs li{max-width:min(560px,92%);padding:10px 14px;border-radius:14px 14px 14px 4px;background:color-mix(in srgb,var(--champagne) 18%,var(--bg-3));box-shadow:inset 0 0 0 1px var(--line)}
+.gd-ev-msgs li.is-me{justify-self:end;border-radius:14px 14px 4px 14px;background:color-mix(in srgb,var(--action-bg) 10%,var(--bg-3))}
+.gd-ev-msgs li p{margin:0}
+.gd-ev-msgs li p:first-child{display:flex;gap:8px;align-items:baseline;font-size:13.5px}
+.gd-ev-msgs li small{color:var(--text-muted)}
+.gd-ev-reply{display:flex;gap:8px;align-items:flex-end}
+.gd-ev-reply textarea{flex:1;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2,#fff);color:var(--text);font:inherit;resize:vertical}
+.gd-ev-reply textarea:focus-visible{outline:2px solid var(--action-bg);outline-offset:1px}
+.gd-ev-plan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.gd-ev-plan a{display:grid;gap:6px;height:100%;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--bg-3);color:var(--text);text-decoration:none;transition:translate .25s,border-color .25s}
+.gd-ev-plan a:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.gd-ev-plan b{color:var(--brand-ink,var(--wine-2));font:400 22px/1.1 var(--f-d)}
+.gd-ev-plan span{font-size:14.5px}
+.gd-ev-plan small{color:var(--text-muted);font-size:13px}
+@media(max-width:900px){.gd-ev-plan{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+  .gd-ev{padding:16px}
+  .gd-ev-track span{font-size:11.5px}
+  .gd-ev-money div{min-width:0;flex:1}
+  .gd-ev-plan{grid-template-columns:minmax(0,1fr)}
+  .gd-ev-reply{flex-direction:column;align-items:stretch}
 }

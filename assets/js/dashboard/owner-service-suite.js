@@ -5,108 +5,7 @@
   const titleDetail=(name,body,status='')=>panel(name,body,status+closeDetail(),'suite-detail');
   const split=(left,right)=>`<div class="suite-split"><div class="suite-stack">${left}</div><div class="suite-stack">${right}</div></div>`;
   const badge=status=>pill(status,['Confirmed','Active','Approved','Responded','Resolved','Paid','Published','Seated'].includes(status)?'green':['Draft','New','New Inquiry','Pending','Deposit Pending','Paused','Waitlist','Medium'].includes(status)?'gold':['Cancelled','Inactive','Expired','Critical','High','Rejected'].includes(status)?'red':'purple');
-  const venues=[['Galaxy Hall',300,'galaxy1'],['Private Dining Room',40,'tables-mural'],['Skylark Room',120,'skylark1'],['Outdoor Catering',500,'dishes-wine']];
-  const eventTypes=['Catering','Wedding','Corporate','Birthday','Anniversary','Private Dining','Public Event'];
-  const eventStates=['New Inquiry','Follow-up','Quoted','Deposit Pending','Confirmed','Cancelled'];
-  const storedEvents=()=>store('events',()=>({records:S.env().branchId()==='richmond'?[
-    ['EVT-1048','Amit Sharma','Wedding',8,250,'Galaxy Hall',12500,3750,'Confirmed'],
-    ['EVT-1047','Priya Mehta','Corporate',10,80,'Skylark Room',3200,0,'Quoted'],
-    ['EVT-1046','Karan Singh','Birthday',12,40,'Private Dining Room',1800,0,'Deposit Pending'],
-    ['EVT-1045','Neha Kapoor','Anniversary',16,60,'Galaxy Hall',2400,0,'Follow-up'],
-    ['EVT-1044','Daniel Ortiz','Private Dining',21,16,'Private Dining Room',640,0,'New Inquiry'],
-    ['EVT-1043','Sarah Patel','Catering',23,48,'Outdoor Catering',1100,0,'New Inquiry']
-  ].map(([id,name,type,offset,guests,venue,quote,deposit,status],i)=>({id,name,type,date:day(offset),time:'18:00',end:'22:00',guests,venue,quote,deposit,status,email:name.toLowerCase().replace(' ','.')+'@example.test',phone:'718-555-01'+String(50+i),package:type==='Wedding'?'Royal Wedding Package':'Palace Buffet',dietary:i===0?'Vegetarian options requested. Verify allergens with the chef.':'',coordinator:'Meera Desai',setup:'In-house Setup'})):[]}));
-  function eventData(){
-    const state=storedEvents();
-    S.env().state().drafts.forEach((draft,index)=>{
-      const id='event-draft-'+index;
-      if(draft.kind!=='events'||state.records.some(row=>row.id===id))return;
-      state.records.unshift({id,name:draft.title,type:draft.type||'Catering',date:draft.date||day(1),time:'18:00',end:'22:00',
-        guests:Number(draft.guests)||1,venue:draft.venue||'Outdoor Catering',quote:0,deposit:0,status:'New Inquiry',package:'',dietary:draft.notes||'',coordinator:'Unassigned',setup:'Pending'});
-    });
-    return state;
-  }
-  function eventFields(record={}){
-    return field('name','Customer Name',record.name,'text',{required:true})+field('type','Event Type',record.type,eventTypes)+field('email','Email',record.email,'email')+field('phone','Phone',record.phone,'tel')+
-      field('date','Event Date',record.date||day(1),'date',{required:true})+field('time','Start Time',record.time||'18:00','time',{required:true})+field('end','End Time',record.end||'22:00','time',{required:true})+
-      field('guests','Guest Count',record.guests||1,'number',{required:true,min:1,max:500})+field('venue','Venue / Hall',record.venue,venues.map(([name])=>name))+
-      field('package','Menu Package',record.package)+field('dietary','Dietary Requirements',record.dietary,'textarea')+field('coordinator','Coordinator',record.coordinator||'Meera Desai')+field('setup','Setup / Delivery',record.setup||'In-house Setup');
-  }
-  /* Quote validity, versions and the guests' group vote (blueprint 16.3). Expired quotes can't be accepted until resent. */
-  const quoteState=row=>!row.valid?['No expiry set','slate']:row.valid<day()?['Expired '+row.valid,'red']:['Valid until '+row.valid,'green'];
-  const sampleVote={voted:12,invited:18,packages:[['Royal Feast',8],['Tandoori Classic',4]],dates:[['Sat, Jan 2',9],['Sat, Jan 9',3]],closes:'Dec 28'};
-  function quoteExtras(row){
-    const [label,tone]=quoteState(row), vote=row.vote||(row.id==='EVT-1047'?sampleVote:null);
-    const bars=items=>{const top=Math.max(...items.map(([,n])=>n),1);return `<ul class="ev-votes">${items.map(([name,n])=>`<li><span>${esc(name)}</span><i style="--w:${Math.round(n/top*100)}%"></i><b>${n}</b></li>`).join('')}</ul>`;};
-    return `<div class="suite-split equal">${panel('Quote Versions',`<p>${pill(label,tone)}</p>`+(row.revisions?.length?list(row.revisions.map(r=>['Version '+r.v+' · '+amount(r.quote)+(r.change?' · '+r.change:''),'Sent '+r.at.slice(0,10)+' · valid until '+r.valid,'box'])):empty('No quote sent yet. Saving creates version 1; each later save sends a revised version.')))}
-      ${panel('Group Vote',vote?`<p class="adm-muted">${vote.voted} of ${vote.invited} guests voted · closes ${esc(vote.closes)}</p><h3 class="adm-sub">Package</h3>${bars(vote.packages)}<h3 class="adm-sub">Date</h3>${bars(vote.dates)}`
-        :`<p class="adm-muted">Let the host’s guests vote on the package and date before you quote.</p>`,`<a class="btn" href="group-vote.html?event=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">${vote?'Open Vote Page':'Start a Group Vote'}</a>`)}</div>`;
-  }
-  function events(){
-    const state=eventData(),rows=state.records,group=tab(),section=sub();
-    const stages=[['overview','Catering Overview','cloche'],['catering','Catering Orders','truck'],['banquet','Banquet Bookings','people'],['private','Private Dining','food'],['public','Public Events','tag'],['packages','Packages & Menus','box'],['calendar','Event Calendar','calendar']];
-    const filtered=rows.filter(row=>matches(row.name,row.type,row.id,row.email,row.phone)&&(!ui().type||row.type===ui().type)&&(!ui().stage||row.status===ui().stage)&&
-      ({catering:row.type==='Catering',banquet:row.type==='Wedding'||row.venue==='Galaxy Hall',private:row.type==='Private Dining',public:row.type==='Public Event'}[group]??true));
-    const current=choose(filtered);
-    const scheduleMonth=ui().month||rows[0]?.date.slice(0,7)||day().slice(0,7);
-    const month=panel('Event Calendar',calendar(scheduleMonth,rows));
-    const hall=panel('Venue Availability',list(venues.map(([name,max])=>[name+' · Capacity '+max,rows.some(row=>row.venue===name&&row.status==='Confirmed')?'Review booked dates':'Available in preview','building'])),link(locationUrl('venues'),'Manage Venues'));
-    const pipeline=panel('Inquiry Pipeline ('+filtered.length+')',tabs([['','All'],...eventStates.filter(value=>value!=='Cancelled').map(value=>[value,value+' ('+rows.filter(row=>row.status===value).length+')'])],ui().stage||'','event-stage')+
-      filters('Search by name, event type, phone or email…',[['type','All Event Types',eventTypes]])+
-      table(['Inquiry #','Customer','Event Type','Event Date','Guests','Status','Value (Est.)'],filtered.map(row=>({id:row.id,cells:[open(row.id,'#'+row.id),esc(row.name),esc(row.type),esc(row.date),esc(row.guests),badge(row.status),amount(row.quote)]}))));
-    const detail=current?titleDetail('Event Inquiry – #'+current.id,tabs([['details','Details'],['quote','Quote & Payment'],['setup','Event Setup'],['notes','Notes & Activity']],section,'sub')+
-      (section==='quote'?form('event-quote',field('quote','Total Quote (USD)',current.quote||0,'number',{required:true,min:0,step:'.01'})+field('deposit','Demo Deposit (USD)',current.deposit||0,'number',{required:true,min:0,step:'.01'})+field('due','Deposit Due Date',current.due||current.date,'date')+
-          field('valid','Quote Valid Until',current.valid||S.day(14),'date',{required:true})+field('change','What changed in this version (optional)','','text',{maxlength:120,placeholder:'e.g. Added a dessert station'}),submit(current.revisions?.length?'Send Revised Quote':'Save Quote'),current.id)+
-        quoteExtras(current)
-      :section==='setup'?list([['Venue',current.venue,'building'],['Coordinator',current.coordinator,'people'],['Setup',current.setup,'truck'],['Package',current.package||'Unassigned','cloche']])
-      :section==='notes'?history(current)+form('event-note',field('note','Internal Note','','textarea',{required:true}),submit('Add Note'),current.id)
-      :`<div class="suite-split equal">${panel(current.name,list([['Phone',current.phone||'—','headset'],['Email',current.email||'—','link']]))}
-        ${panel('Event Date',list([['Date',current.date,'calendar'],['Time',current.time+' – '+current.end,'clock'],['Location',S.env().branchName(),'pin']]))}</div>
-        <div class="suite-info-grid">${[['Event Type',current.type],['Guest Count',current.guests+' guests'],['Venue / Hall',current.venue],['Cuisine / Menu Package',current.package||'Unassigned'],['Dietary Requirements',current.dietary||'None recorded'],['Coordinator',current.coordinator]].map(([key,value])=>`<div><small>${key}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
-        ${metrics([['Quote Status',quoteState(current)[0],'clock',quoteState(current)[1]==='red'?'red':'blue'],['Total Quote',amount(current.quote),'box','purple'],['Demo Deposit',amount(current.deposit),'coin','green'],['Balance Due',amount((current.quote||0)-(current.deposit||0)),'card','orange']])}`)+
-      `<div class="suite-actions">${action('event-message','Draft Message')}${action('event-edit','Modify Event')}${action('event-status','Update Status','os-primary')}</div>`,badge(current.status)):'';
-    if(group==='packages')return page('Catering & Banquets','Review approved package examples and menu options.','calendar',action('event-new','+ Create Inquiry','os-primary'),tabs(stages,group)+
-      `<div class="suite-three">${[['Royal Wedding Package','galaxy1'],['Palace Buffet','buffet'],['Outdoor Catering','dishes-wine']].map(([name,photo])=>panel(name,image(photo)+link('restaurant.html?view=catering','View Catering Menu'))).join('')}</div>`);
-    return page('Catering & Banquets','Manage catering orders, banquet bookings and private events.','calendar',
-      action('event-new','+ Create Inquiry','os-primary')+action('event-quote','Create Quote','',{disabled:!current})+action('view-calendar','View Calendar')+action('export','Export'),
-      tabs(stages,group)+metrics([['Total Inquiries',rows.length,'people','purple'],['Confirmed Events',rows.filter(row=>row.status==='Confirmed').length,'calendar','blue'],
-        ['Quote Sent',rows.filter(row=>row.status==='Quoted').length,'clock','gold'],['Deposit Pending',rows.filter(row=>row.status==='Deposit Pending').length,'card','orange'],
-        ['This Month Events',rows.filter(row=>row.date.slice(0,7)===day().slice(0,7)).length,'calendar','purple'],['Confirmed Quote Value',amount(sum(rows.filter(row=>row.status==='Confirmed'),row=>row.quote)),'report','green']])+
-      split(group==='calendar'?month+hall:pipeline+`<div class="suite-split equal">${month}${hall}</div>`,detail));
-  }
-  function eventAct(cmd,value){
-    const state=eventData(),row=state.records.find(row=>row.id===ui().selected);
-    if(['event-new','event-edit','date-new'].includes(cmd))modal(cmd==='event-edit'?'Modify Event':'Create Inquiry',form('event',eventFields(cmd==='event-edit'?row:{date:cmd==='date-new'?value:undefined}),submit('Save Inquiry'),cmd==='event-edit'?row?.id:''));
-    if(cmd==='event-stage'){ui().stage=value;ui().page=1;S.env().refresh();}
-    if(cmd==='event-quote'&&row){ui().sub='quote';S.env().refresh();}
-    if(cmd==='view-calendar'){ui().tab='calendar';S.env().refresh();}
-    if(cmd==='event-status'&&row)modal('Update Event Status',form('event-status',field('status','Status',row.status,eventStates),submit('Confirm Status'),row.id));
-    if(cmd==='event-message'&&row)modal('Draft Event Message',form('event-message',field('message','Message',row.message||'','textarea',{required:true}),submit('Save Message Draft'),row.id));
-    if(cmd==='export')csv('demo-event-inquiries',['ID','Customer','Type','Date','Guests','Status','Quote'],state.records.map(row=>[row.id,row.name,row.type,row.date,row.guests,row.status,row.quote]));
-  }
-  function eventSubmit(name,data,mode,element){
-    const values=Object.fromEntries(data),state=eventData();
-    let row=state.records.find(row=>row.id===element.dataset.id);
-    if(name==='event'){
-      const venue=venues.find(entry=>entry[0]===values.venue);
-      if(values.end<=values.time||Number(values.guests)>venue?.[1]){S.env().error('Check the event time range and venue capacity.');return;}
-      if(row?.status==='Confirmed'&&state.records.some(other=>other.id!==row.id&&other.status==='Confirmed'&&other.venue===values.venue&&other.date===values.date&&other.time<values.end&&values.time<other.end)){S.env().error('That venue already has an overlapping confirmation.');return;}
-      if(!row){row={id:uid('EVT'),status:'New Inquiry',quote:0,deposit:0};state.records.unshift(row);}
-      Object.assign(row,values);log(row,'Inquiry saved');
-    }else if(!row)return;
-    if(name==='event-quote'){
-      if(Number(values.deposit)>Number(values.quote)){S.env().error('Deposit must be within the quote total.');return;}
-      const {change,...quote}=values;row.revisions||=[];row.revisions.unshift({v:row.revisions.length+1,quote:Number(values.quote),valid:values.valid,change,at:new Date().toISOString()});
-      Object.assign(row,quote,{status:row.status==='Confirmed'?'Confirmed':Number(values.deposit)>0?'Deposit Pending':'Quoted'});log(row,row.revisions.length>1?'Revised quote sent (version '+row.revisions.length+')':'Quote sent (version 1)');
-    }
-    if(name==='event-status'){
-      if(values.status==='Confirmed'&&state.records.some(other=>other.id!==row.id&&other.status==='Confirmed'&&other.venue===row.venue&&other.date===row.date&&other.time<row.end&&row.time<other.end)){S.env().error('That venue already has an overlapping confirmed event.');return;}
-      row.status=values.status;log(row,'Status updated to '+row.status);
-    }
-    if(name==='event-note'||name==='event-message'){if(name==='event-message')row.message=values.message;log(row,(name==='event-message'?'Message draft: ':'Note: ')+(values.note||values.message));}
-    ui().selected=row.id;close();save('Event updated in this demo.');
-  }
-  S.register('events',{title:'Catering & Banquets',render:events,act:eventAct,submit:eventSubmit});
+  /* Events (catering, banquets, ballroom, décor) live in owner-events-suite.js, on the shared PalaceEvents record. */
 
   /* A guest who orders on the website joins the customer list with that first order (name, phone, email, how they
      want updates), and each later order adds to their count and spend. */
@@ -144,7 +43,7 @@
       tabs([['details','Overview'],['orders','Orders'],['reservations','Reservations'],['catering','Catering'],['loyalty','Loyalty'],['notes','Notes']],sub(),'sub')+
       (sub()==='orders'?list(S.env().orders().filter(order=>order.guest.toLowerCase()===row.name.toLowerCase()).map(order=>[order.id,order.status,'bag']))||empty()
       :sub()==='reservations'?list(S.env().reservations().filter(item=>item.name===row.name).map(item=>[item.id,item.time,'calendar']))+link(locationUrl('reservations'),'View Reservations')
-      :sub()==='catering'?list(eventData().records.filter(item=>item.name===row.name).map(item=>[item.id,item.status,'cloche']))+link(locationUrl('events'),'View Catering')
+      :sub()==='catering'?((rows=>rows.length?list(rows.map(item=>[item.id+' · '+item.title,item.status,'cloche'])):empty('No catering or event requests from this guest yet.'))(window.PalaceEvents?window.PalaceEvents.all().filter(item=>item.guest.name===row.name||(row.email&&item.guest.email===row.email)):[]))+link(locationUrl('events'),'Event requests')
       :sub()==='notes'?history(row)+form('customer-note',field('note','Internal Note','','textarea',{required:true}),submit('Add Note'),row.id)
       :sub()==='loyalty'?list([['Points Balance',balance(row),'coin'],['Tier',memberTier(row),'star']])+link(locationUrl('loyalty','members'),'Manage Loyalty')
       :`<div class="suite-split equal">${panel('Customer Preferences',list([['Favorite Cuisine',row.cuisine||'—','food'],['Spice Level',row.spice||'—','heat'],['Dietary',row.diet||'—','cloche'],['Favorites',row.favorites||'—','star']]),action('customer-edit','Edit Preferences'))}
@@ -230,12 +129,12 @@
     const program=panel('Program Status',`<div class="suite-actions"><button class="os-switch" role="switch" type="button" aria-label="Demo loyalty program active" aria-checked="${data.active}" data-suite-action="toggle"><i></i></button>${badge(data.active?'Active':'Paused')}</div>`+list([['Brand Scope','Royal India Palace','building'],['Applicable Branch',S.env().branchName(),'pin']]),action('program','Edit Program'));
     const expiry=panel('Points Expiry & Policy',list([['Points Validity',data.expiry+' months','calendar'],['Expiry Notification',data.notify+' days before expiry','clock'],['Auto-Expiry',data.autoExpiry?'Enabled in demo rules':'Disabled','gear']]));
     const participation=panel('Branch Participation',list(Object.entries(S.env().branches).map(([id,name])=>[name,data.branches.includes(id)?'Participates':'Review branch configuration','pin'])));
-    const alternate={members:panel('Loyalty Members',table(['Member','Tier','Point Balance'],members.map(row=>({id:row.id,cells:[esc(row.name),badge(memberTier(row)),esc(balance(row))]})))),rewards,tiers:standings,rules,activity:ledger,adjustments:adjust,settings:program+expiry,campaigns:panel('Loyalty Campaigns',link(locationUrl('marketing'),'Open Campaign Workspace'))};
+    const alternate={palace:window.PalaceMembers?.rewardsPanel({limit:10})||'',members:panel('Loyalty Members',table(['Member','Tier','Point Balance'],members.map(row=>({id:row.id,cells:[esc(row.name),badge(memberTier(row)),esc(balance(row))]})))),rewards,tiers:standings,rules,activity:ledger,adjustments:adjust,settings:program+expiry,campaigns:panel('Loyalty Campaigns',link(locationUrl('marketing'),'Open Campaign Workspace'))};
     return page('Loyalty & Rewards','Manage customer points, tiers, benefits and review adjustments.','star',
       action('reward-add','+ Create Reward','os-primary')+action('adjust','Adjust Points')+action('export','Export')+action('program','Edit Program','os-gold'),
       metrics([['Loyalty Members',members.length,'people','purple'],['Total Points Issued',sum(data.ledger.filter(row=>row.points>0),row=>row.points),'coin','orange'],['Rewards Redeemed',data.ledger.filter(row=>row.reason.startsWith('Reward redeemed')).length,'bag','purple'],['Active Members',members.filter(row=>row.segment!=='Inactive').length,'report','green'],['Point Adjustments',data.requests.length,'tag','orange'],['Avg. Visit Frequency',members.length?(sum(members,row=>row.orders)/members.length).toFixed(1)+'×':'—','star','red']])+
-      tabs([['overview','Overview'],['members','Members'],['rewards','Rewards'],['rules','Earn & Redeem Rules'],['tiers','Tiers & Benefits'],['campaigns','Campaigns'],['activity','Activity & History'],['adjustments','Adjustments'],['settings','Program Settings']],group)+
-      (group==='overview'?`<div class="suite-three suite-loyalty"><div class="suite-stack">${standings}${rules}</div><div class="suite-stack">${rewards}${ledger}${adjust}</div><div class="suite-stack">${program}${expiry}${participation}</div></div>`:alternate[group]||program));
+      tabs([['overview','Overview'],['members','Members'],['palace','My Palace members'],['rewards','Rewards'],['rules','Earn & Redeem Rules'],['tiers','Tiers & Benefits'],['campaigns','Campaigns'],['activity','Activity & History'],['adjustments','Adjustments'],['settings','Program Settings']],group)+
+      (group==='overview'?(window.PalaceMembers?.rewardsPanel({limit:3})||'')+`<div class="suite-three suite-loyalty"><div class="suite-stack">${standings}${rules}</div><div class="suite-stack">${rewards}${ledger}${adjust}</div><div class="suite-stack">${program}${expiry}${participation}</div></div>`:alternate[group]||program));
   }
   function loyaltyAct(cmd,value){
     const data=loyaltyData();
@@ -305,11 +204,11 @@
       `<div class="suite-actions">${action('plan-edit','Edit Plan')}${action('plan-toggle',plan.status==='Paused'?'Resume Plan':'Pause Plan','os-primary')}${action('plan-cancel','Cancel Plan')}${action('plan-renew','Renew Demo')}${action('plan-message','Draft Notification')}</div>`,badge(plan.status)):'';
     return page('Gift Cards & Meal Plans','Create, manage and review gift cards and subscription dining plans.','bag',
       action('issue','+ Issue Gift Card','os-primary')+action('plan-new','+ Create Meal Plan')+action('export','Export')+action('settings','Settings','os-gold'),
-      tabs([['overview','Overview'],['cards','Gift Cards'],['plans','Meal Plans'],['activity','Transactions'],['settings','Settings']],group)+metrics([
+      tabs([['overview','Overview'],['cards','Gift Cards'],['palace','In My Palace'],['plans','Meal Plans'],['activity','Transactions'],['settings','Settings']],group)+metrics([
         ['Gift Cards Issued',state.cards.length,'bag','purple'],['Gift Cards Redeemed',state.cards.filter(row=>cardStatus(row)==='Redeemed').length,'card','orange'],
         ['Outstanding Liability',amount(sum(state.cards.filter(row=>cardStatus(row)==='Active'),row=>row.balance)),'coin','gold'],
         ['Active Plan Subscribers',sum(state.plans.filter(row=>row.status==='Active'),row=>row.subscribers),'calendar','blue'],['Renewals This Month',state.activity.filter(row=>row.name==='Plan Renewed'&&row.date.slice(0,7)===day().slice(0,7)).length,'clock','purple']])+
-      (group==='cards'?cardTable:group==='plans'?split(planTable,detail):group==='activity'?activity:group==='settings'?panel('Gift Card & Meal Plan Settings',form('gift-settings',field('months','Default Expiry (Months)',state.expiryMonths,'number',{required:true,min:1,max:60}),submit('Save Settings'))):split(cardTable+planTable,detail+activity)));
+      (group==='palace'?(window.PalaceMembers?.cardsPanel({limit:10})||''):group==='cards'?cardTable+(window.PalaceMembers?.cardsPanel({limit:4})||''):group==='plans'?split(planTable,detail):group==='activity'?activity:group==='settings'?panel('Gift Card & Meal Plan Settings',form('gift-settings',field('months','Default Expiry (Months)',state.expiryMonths,'number',{required:true,min:1,max:60}),submit('Save Settings'))):split(cardTable+planTable,detail+activity)));
   }
   const giftEvent=(state,name,detail)=>state.activity.unshift({name,detail,date:day(),actor:'Demo owner'});
   function giftAct(cmd,value){
@@ -356,5 +255,5 @@
     close();save('Gift cards and meal plans updated in this demo.');
   }
   S.register('gifts',{title:'Gift Cards & Meal Plans',render:gifts,act:giftAct,submit:giftSubmit});
-  window.OwnerService={customers:peopleData,events:eventData,loyalty:loyaltyData,gifts:giftData,memberTier,balance};
+  window.OwnerService={customers:peopleData,events:()=>({records:window.PalaceEvents?.all()||[]}),loyalty:loyaltyData,gifts:giftData,memberTier,balance};
 })();

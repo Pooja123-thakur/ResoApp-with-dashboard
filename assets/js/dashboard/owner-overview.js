@@ -31,7 +31,8 @@
     pause: 'M9 8v8m6-8v8m7-4a10 10 0 1 1-20 0 10 10 0 0 1 20 0', play: 'M10 8.5v7l6-3.5zM22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
     mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8',
     send: 'm3 4 19 8-19 8 4-8zm4 8h15', clock: 'M12 7v5l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
-    sun: 'M12 4V2M5 6 3 4m16 2 2-2M4 12H2m20 0h-2m-4 0a4 4 0 1 0-8 0m10 3a3 3 0 0 0-5-2 4 4 0 1 0-5 6h10a2 2 0 0 0 0-4'
+    sun: 'M12 4V2M5 6 3 4m16 2 2-2M4 12H2m20 0h-2m-4 0a4 4 0 1 0-8 0m10 3a3 3 0 0 0-5-2 4 4 0 1 0-5 6h10a2 2 0 0 0 0-4',
+    check: 'm5 12 5 5L20 7', glass: 'M5 4h14l-7 8zm7 8v7m-4 0h8', gift: 'M4 10h16v10H4zm-1-4h18v4H3zm9 0v14M12 6c-1-3-5-3-5 0m5 0c1-3 5-3 5 0'
   };
   const icon = id => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id] || paths.next}"/></svg>`;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);

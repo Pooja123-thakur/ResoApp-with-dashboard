@@ -422,3 +422,29 @@
 }
 @media(prefers-reduced-motion:reduce){.os-steps li.now i{animation:none}.os-rail-dots button{transition:none}}
 @media print{.os-rail{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}.os-rail-tools,.os-rail-dots{display:none}}
+
+/* Number tiles slider (simple-view.js): four at a time, swipe or arrows, snaps to a tile. Replaces "+N more". */
+.os-metric-slider{position:relative;margin-bottom:14px;--per:4}
+.os-metric-slider>.os-metrics.is-slide{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - (var(--per) - 1) * 8px) / var(--per));gap:8px;margin:0;padding:2px 1px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:1px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.os-metric-slider>.os-metrics.is-slide::-webkit-scrollbar{display:none}
+.os-metric-slider>.os-metrics.is-slide>.os-kpi{scroll-snap-align:start}
+.os-metric-slider>.os-metrics.is-slide:focus-visible{outline:2px solid var(--action,var(--os-purple));outline-offset:3px;border-radius:12px}
+.os-metric-arrow{display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--os-rule);border-radius:50%;background:#fff;color:var(--ink,#1c2b3a);cursor:pointer;transition:opacity .2s,border-color .2s,color .2s}
+.os-metric-arrow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.os-metric-arrow:hover{border-color:var(--action,var(--os-purple));color:var(--action,var(--os-purple))}
+.os-metric-arrow:focus-visible{outline:2px solid var(--action,var(--os-purple));outline-offset:2px}
+.os-metric-arrow:disabled{opacity:.35;cursor:default;border-color:var(--os-rule);color:var(--muted,#5b6d80)}
+.os-metric-slider.more-right>.os-metrics.is-slide{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.os-metric-slider.more-left>.os-metrics.is-slide{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.os-metric-slider.more-left.more-right>.os-metrics.is-slide{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.os-metric-foot{display:flex;align-items:center;justify-content:center;gap:10px;min-height:28px;margin-top:6px}
+.os-metric-dots{display:flex;gap:6px}
+.os-metric-dots button{width:8px;height:8px;padding:0;border:0;border-radius:8px;background:#cfd8e1;cursor:pointer;transition:width .25s,background-color .25s}
+.os-metric-dots button[aria-current="true"]{width:22px;background:var(--action,var(--os-purple))}
+.os-metric-dots button:focus-visible{outline:2px solid var(--action,var(--os-purple));outline-offset:2px}
+.os-metric-count{color:var(--muted,#5b6d80);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.os-metric-slider.is-static .os-metric-arrow,.os-metric-slider.is-static .os-metric-foot{display:none}
+@media(max-width:1100px){.os-metric-slider{--per:3}}
+@media(max-width:720px){.os-metric-slider{--per:2}}
+@media(prefers-reduced-motion:reduce){.os-metric-dots button,.os-metric-arrow{transition:none}}
+@media print{.os-metric-arrow,.os-metric-foot{display:none}.os-metric-slider>.os-metrics.is-slide{grid-auto-flow:row;grid-template-columns:repeat(4,1fr);overflow:visible}}

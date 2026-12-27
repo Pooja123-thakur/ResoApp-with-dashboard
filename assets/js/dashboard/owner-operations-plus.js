@@ -190,7 +190,7 @@
     const d = store('booking-rules', rulesSeed), t = d.tables, h = d.halls, c = d.catering;
     const guestText = `Tables are held ${t.hold} minutes after the booking time. Parties of ${t.depositFrom} or more pay a $${t.deposit} per guest deposit, taken off the bill. Cancel free up to ${t.freeCancel} hours before; after that, or if nobody comes, the deposit is kept.`;
     return page('Booking Rules', 'How long tables and halls are held, when a deposit is needed, and what happens if a guest cancels.', 'calendar',
-      link(locationUrl('reservations'), 'Reservations') + link(locationUrl('venues'), 'Event Spaces'),
+      link(locationUrl('reservations'), 'Reservations') + link(locationUrl('venues'), 'Ballroom & halls'),
       metrics([['Holds right now', String(d.holds.length), 'clock', 'blue'], ['Ending within an hour', String(d.holds.filter(x => Date.parse(x.expires) - Date.now() < 3600000).length), 'warning', 'orange'], ['Table deposit from', t.depositFrom + ' guests', 'people', 'purple'], ['Quotes valid for', c.valid + ' days', 'box', 'green']]) +
       panel('Active Holds', table(['Held', 'For', 'Time left', ''], d.holds.map(x => ({ id: x.id, cells: [`<strong>${esc(x.what)}</strong>`, esc(x.who), pill(left(x.expires), Date.parse(x.expires) - Date.now() < 3600000 ? 'red' : 'blue'), action('hold-extend', 'Extend', 'os-small', { 'data-value': x.id }) + action('hold-confirm', 'Confirm Booking', 'os-small os-primary', { 'data-value': x.id }) + action('hold-release', 'Release', 'os-small', { 'data-value': x.id })] })), { paginate: false }) + `<p class="adm-muted">A hold ends by itself when time runs out, and the table or hall is free again.</p>`) +
       split(
@@ -428,19 +428,30 @@
     recent: {}
   });
   function redeem() {
-    const d = store('redeem', redeemSeed), code = ui().code || '', g = d.guests[code];
+    const d = store('redeem', redeemSeed), code = ui().code || '', g = d.guests[code], M = window.PalaceMembers, m = !g && code ? M?.find(code) : null;
+    // A My Palace member: their ready rewards and gift cards, from the website account (owner-palace-members.js).
+    const member = m ? `<div class="plus-guest"><strong>${esc(m.name)}</strong>${pill('My Palace', 'gold')}<p>Member no. <b>${esc(m.member)}</b> · ${esc(m.phone || m.email)}</p>
+        <p class="adm-muted">${M.cash(m.rewards.counted)} of ${M.cash(m.rewards.spend)} toward the next ${M.cash(m.rewards.back)} reward</p></div>
+      <h3 class="adm-sub">Rewards ready</h3>${m.rewards.ready.length ? `<ul class="plus-rewards">${m.rewards.ready.map(item => `<li><span><strong>${M.cash(item.amount)} off the bill</strong><small>Use by ${esc(item.expires)}${item.applied ? ' · the guest saved it for this visit' : ''}</small></span>${action('palace-reward', 'Redeem', 'os-small os-primary', { 'data-value': item.id })}</li>`).join('')}</ul>` : '<p class="adm-muted">No reward ready yet.</p>'}
+      <h3 class="adm-sub">Gift cards</h3>${m.cards.length ? `<ul class="plus-rewards">${m.cards.map(card => `<li><span><strong>•••• ${esc(card.last4)} · ${M.cash(card.balance)} left</strong><small>${card.from ? 'From ' + esc(card.from) + ' · ' : ''}${M.cash(card.amount)} card</small></span>${card.balance > 0 ? form('palace-card', field('amount', 'Take off ($)', '', 'number', { required: true, min: .01, max: card.balance / 100, step: '.01' }), submit('Charge', 'save', 'os-small'), card.id) : pill('Used up', 'slate')}</li>`).join('')}</ul>` : '<p class="adm-muted">No gift cards in My Palace.</p>'}` : '';
     return page('Counter Redemption', 'Scan the guest’s rewards QR in their app or type their code, then redeem a reward. Each reward is used once.', 'star',
       link(locationUrl('loyalty'), 'Loyalty program'),
       split(
-        panel('Find the Guest', form('redeem-find', field('code', 'Rewards code', code, 'text', { required: true, maxlength: 12, placeholder: 'e.g. RIP-4821', autocomplete: 'off' }), submit('Look Up')) + `<p class="adm-muted">Sample codes: RIP-4821, RIP-1190, RIP-7734. A camera scan fills this in on the counter tablet.</p>` +
-          (code && !g ? note('No guest has that code. Check it with the guest.') : '') +
+        panel('Find the Guest', form('redeem-find', field('code', 'Rewards code, member no., phone or email', code, 'text', { required: true, maxlength: 60, placeholder: 'e.g. RIP-4821 or (917) 555-0142', autocomplete: 'off' }), submit('Look Up')) + `<p class="adm-muted">Sample codes: RIP-4821, RIP-1190, RIP-7734. My Palace members: their member number, phone or email. A camera scan fills this in on the counter tablet.</p>` +
+          (code && !g && !m ? note('No guest has that code. Check it with the guest.') : '') + member +
           (g ? `<div class="plus-guest"><strong>${esc(g.name)}</strong>${pill(g.tier, 'gold')}<p><b>${g.points.toLocaleString()}</b> points</p></div>
             <ul class="plus-rewards">${d.rewards.map(([id, name, cost]) => `<li><span><strong>${esc(name)}</strong><small>${cost.toLocaleString()} points</small></span>${g.points >= cost ? action('redeem', 'Redeem', 'os-small os-primary', { 'data-value': id }) : pill('Needs ' + (cost - g.points).toLocaleString() + ' more', 'slate')}</li>`).join('')}</ul>` : '')),
-        panel('Points Ledger', table(['Time', 'Guest', 'Points', 'For', 'By'], d.ledger.map((r, i) => ({ id: 'pl' + i, cells: [esc(clock(r[0])), esc(r[1]), `<strong class="${r[2] < 0 ? 'plus-minus' : 'plus-plus'}">${r[2] > 0 ? '+' : ''}${r[2]}</strong>`, esc(r[3]), esc(r[4])] })), { limit: 8 }) + `<p class="adm-muted">Points are never edited. A mistake is fixed with a new line.</p>`)
+        panel('Points Ledger', table(['Time', 'Guest', 'Points', 'For', 'By'], d.ledger.map((r, i) => ({ id: 'pl' + i, cells: [esc(clock(r[0])), esc(r[1]), (r[2] === 0 ? '<span class="adm-muted">—</span>' : `<strong class="${r[2] < 0 ? 'plus-minus' : 'plus-plus'}">${r[2] > 0 ? '+' : ''}${r[2]}</strong>`), esc(r[3]), esc(r[4])] })), { limit: 8 }) + `<p class="adm-muted">Points are never edited. A mistake is fixed with a new line.</p>`)
       ));
   }
   function redeemAct(cmd, value) {
     const d = store('redeem', redeemSeed), code = ui().code, g = d.guests[code], reward = d.rewards.find(([id]) => id === value);
+    if (cmd === 'palace-reward') {
+      const M = window.PalaceMembers, m = M?.find(code), done = m && M.redeemReward(m, value, person());
+      if (!done) { env().error('That reward was already used. It was not taken off twice.'); return; }
+      d.ledger.unshift([new Date().toISOString(), m.name, 0, M.cash(done.amount) + ' My Palace reward', person()]);
+      save(`${M.cash(done.amount)} reward redeemed for ${m.name}. It is gone from their My Palace too.`); return;
+    }
     if (cmd !== 'redeem' || !g || !reward) return;
     const key = code + ':' + value, last = d.recent[key];
     if (last && Date.now() - last < 120000) { env().error('Already redeemed a moment ago. It was not used twice.'); return; }
@@ -448,5 +459,12 @@
     d.ledger.unshift([new Date().toISOString(), g.name, -reward[2], reward[1], person()]);
     save(`${reward[1]} redeemed for ${g.name}. ${g.points.toLocaleString()} points left.`);
   }
-  S.register('redeem', { title: 'Counter Redemption', render: redeem, act: redeemAct, submit(name, data) { if (name === 'redeem-find') { ui().code = String(data.get('code') || '').trim().toUpperCase(); env().refresh(); } } });
+  S.register('redeem', { title: 'Counter Redemption', render: redeem, act: redeemAct, submit(name, data, mode, element) {
+    if (name === 'redeem-find') { const typed = String(data.get('code') || '').trim(); ui().code = /@/.test(typed) ? typed.toLowerCase() : typed.toUpperCase(); env().refresh(); }
+    if (name === 'palace-card') {
+      const M = window.PalaceMembers, m = M?.find(ui().code), cents = Math.round(Number(data.get('amount')) * 100), card = m && M.chargeCard(m, element.dataset.id, cents, person());
+      if (!card) { env().error('Check the amount: it can’t be more than the card’s balance.'); return; }
+      store('redeem', redeemSeed).ledger.unshift([new Date().toISOString(), m.name, 0, M.cash(cents) + ' off gift card •••• ' + card.last4, person()]);
+      save(`${M.cash(cents)} taken off card •••• ${card.last4}. ${M.cash(card.balance)} left.`);
+    } } });
 })();

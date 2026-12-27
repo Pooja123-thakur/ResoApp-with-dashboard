@@ -317,7 +317,7 @@ flowchart TB
 
 **Kept simple on every page** (`simple-view.js`):
 
-- A row of number tiles shows the **four** that matter; **+N more** shows the rest.
+- A row of more than four number tiles is a **slider**: four in view (three on a tablet, two on a phone), with arrows and dots underneath, swipe, and the ← → keys. The edge fades where there are more. It never moves on its own, and it keeps its place when the page redraws.
 - Dropdown filters fold behind a **Filters** button next to search. It stays open while a filter is in use and shows how many are set.
 - Each order screen has **one main action** (for example **+ Create Order**). Print, settings and other occasional buttons sit under **More**.
 - The order detail panel opens only when an order is clicked. It slides in from the right over the board, so the lanes keep their full width, and it closes with × or Escape. The next step (for example **Accept order**) sits at the top, and the rest is under **More actions**.
@@ -328,23 +328,25 @@ flowchart TB
 | Management | **General manager** | Overview | Every area except Account & billing and AI agents & API | Home · Orders |
 | Management | **Branch manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders |
 | Management | **Shift lead (floor manager)** | Overview | Orders, Reservations, Menu, Guests (guest list, counter redemption, reviews), Reports (reports, forecast), Team | Home · Orders |
-| Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Catering & event spaces | Bookings · Tables |
+| Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Event requests, Ballroom & halls, Packages & pricing | Bookings · Tables |
 | Front of house | **Server** | Table QR ordering | Orders, Table QR ordering, Menu items, Counter redemption | Tables · Orders |
 | Front of house | **Cashier** | Live orders | Orders, Gift cards & meal plans, Counter redemption | Orders · Redeem |
-| Kitchen | **Head chef / kitchen manager** | Kitchen display | Orders and kitchen display, Menu items and versions, Reviews, Forecast & staffing | Kitchen · Menu |
+| Kitchen | **Head chef / kitchen manager** | Kitchen display | Orders and kitchen display, Menu items and versions, Event requests (cooks for catering and banquets), Packages & pricing, Reviews, Forecast & staffing | Kitchen · Menu |
 | Kitchen | **Line cook** | Kitchen display | Stations and sold-out items | Queue · Packing |
 | Kitchen | **Expo & packing** | Packing station | Packing, All stations, Pickup & curbside, Delivery | Packing · Handoff |
 | Pickup & delivery | **Counter & curbside runner** | Pickup & curbside | Pickup & curbside, Scheduled pickups | Handoff · Scheduled |
-| Pickup & delivery | **Delivery dispatcher** | Delivery | Delivery dispatch, Scheduled, Delivery issues | Delivery · Issues |
+| Pickup & delivery | **Delivery dispatcher** | Delivery | Delivery dispatch, Scheduled, Catering deliveries, Delivery issues | Delivery · Issues |
 | Pickup & delivery | **Delivery driver** | My deliveries | My deliveries, Delivery issues | Deliveries · Issues |
-| Office | **Catering & events manager** | Catering & banquets | Catering & banquets, Event spaces, Booking rules, Reservations, Guests, Festival planner, Reports | Events · Spaces |
+| Events & catering | **Catering & events manager** (Sofia Martinez) | Event requests | Event requests, Ballroom & halls, Packages & pricing, Booking rules, Reservations, Guests, Festival planner, Reports | Requests · Halls |
+| Events & catering | **Banquet & ballroom manager** (Rohan Kapoor) | Ballroom & halls | Ballroom & halls, Event requests, Packages & pricing, Booking rules, Reservations, Guests | Halls · Requests |
+| Events & catering | **Décor coordinator** (Ayesha Khan) | Décor requests | Décor requests, Banquets, Hall availability, Décor looks & pieces, Event calendar | Décor · Halls |
 | Office | **Marketing manager** | Offers & promotions | Offers, Campaigns, Festival planner, Social posts, Reviews, Guests, Loyalty, Gift cards, Website, Reports | Offers · Campaigns |
 | Office | **Finance & accounts** | Payments | Payments, Tax & payouts, Ledger, Issues & refunds, Reports | Payments · Refunds |
 | Platform | **Restaurant OS team (Super Admin)** | Restaurants | Restaurants, plans, usage, health, support, security, features, AI agent registry | Restaurants · Health |
 
 Every phone also has **Ask AI** and **More** tabs. Ask AI can open any page the profile is allowed to see. Managers, the front desk, the head chef, events and marketing can also draft changes with it. Kitchen, counter and delivery staff use it mainly for voice order steps.
 
-To sign in as one of these in the preview, use the demo accounts on `staff-login.html`. Managers and office staff use email (password **palace**). Floor, kitchen and delivery staff use a 4-digit PIN: 1234 line cook, 2345 runner, 3456 dispatcher, 4567 host, 5678 server, 6789 cashier, 7890 expo, 8901 driver.
+To sign in as one of these in the preview, use the demo accounts on `staff-login.html`. Managers, office and events staff use email (password **palace**), for example sofia@, rohan@ and ayesha@royalindiapalace.com. Floor, kitchen and delivery staff use a 4-digit PIN: 1234 line cook, 2345 runner, 3456 dispatcher, 4567 host, 5678 server, 6789 cashier, 7890 expo, 8901 driver.
 
 To switch profile, use the account menu (initials, top right) and choose **Switch role**. A profile only sees, searches and gets alerts for its own pages. Anything else shows a "not available for this role" page.
 
@@ -363,7 +365,7 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 | Reservations | Reservations (Today, Upcoming, Waitlist, Completed, Requests; floor plan below) · Booking rules · Table QR ordering |
 | Menu | Menu items (categories, menus and menu settings on the page; click a dish for its details; **Edit dish** opens one section at a time) · Menu versions |
 | Guests | Guests (segments) · Loyalty & rewards · Gift cards & meal plans · Counter redemption · Reviews & complaints |
-| Events | Catering & banquets (packages, event calendar) · Event spaces |
+| Events | Event requests (catering, banquets, ballroom, décor, calendar) · Ballroom & halls · Packages & pricing |
 | Marketing | Offers & promotions · Campaigns · **Festival planner** · Social posts |
 | Reports | Reports (sales, orders, menu, customers) · Payments & payouts (tax, settlements) · Ledger · Forecast & staffing |
 | Website | Website builder · Theme & branding · Pages & SEO (domains, languages) · Mobile app |
@@ -392,7 +394,7 @@ flowchart TD
 | Reservations | Reservations · Booking rules · Table QR ordering |
 | Menu | Menu items |
 | Guests | Guests · Counter redemption · Reviews & complaints |
-| Events | Catering & banquets · Event spaces |
+| Events | Event requests · Ballroom & halls · Packages & pricing |
 | Marketing | Offers & promotions · Festival planner |
 | Reports | Reports · Forecast & staffing |
 | Settings | Locations & hours · Team & permissions |
@@ -587,6 +589,43 @@ flowchart LR
 
 ---
 
+## 12.4 Events: catering, banquets, ballroom and décor
+
+One record per event (`palace-events.js`, `PalaceEvents`), shared by the website, the dashboard and My Palace.
+
+**Who handles what**
+
+| Service | What it covers | Handled by | Helping on the day |
+|---|---|---|---|
+| Catering | Trays, feasts, per-guest menus; pickup, delivery or a hall | Sofia Martinez, catering & events manager | Vikram (head chef), Fatima (delivery dispatcher) |
+| Banquets | Ready-made packages: hall, food and décor together | Sofia Martinez | Rohan (ballroom), Ayesha (décor), Vikram (head chef) |
+| Ballroom | Hall rental, the open bar, running the event day | Rohan Kapoor, banquet & ballroom manager | Sofia |
+| Décor | Décor looks, rental pieces, one-off designs | Ayesha Khan, décor coordinator | Rohan |
+
+**How a request moves**
+
+1. The guest asks on the website (the planner's **Send to the events team**, or the inquiry form in the side panel) or books in the celebration builder. Staff can also add one from the phone (**+ New request**, **Hold a hall**) or from Ask AI.
+2. It lands in **Events → Event requests** with the person who handles that service. The Overview shows "new event requests".
+3. Staff send a quote (**Quote & payment**). Each quote is kept as a version, with a link to the guests' group vote.
+4. The guest sees the quote in **My Palace → Events** and taps **Accept & pay** (no card is charged in the preview). An expired quote can't be accepted.
+5. Staff record payments, tick the service's checklist (**Team & tasks**), hand the request to someone else, and confirm. A hall can't be confirmed over another booking at the same time.
+6. Messages go both ways. A **Team only** note never shows to the guest.
+
+| Staff status | Guest sees |
+|---|---|
+| New request | Request received |
+| Quote sent | Quote ready |
+| Deposit paid | Deposit paid |
+| Confirmed | Confirmed |
+| Completed | Done |
+| Cancelled | Cancelled |
+
+**Ballroom & halls** shows each hall (Royal Cellar, Skylark Hall 2, Galaxy Hall 1, Galaxy + Skylark) by date, midday and evening. Free slots can be held in one tap; the combined hall blocks both rooms. **Packages & pricing** lists the banquet packages, catering menus, feasts and trays, décor looks and pieces, bar packages, extras and offers that guests see on the website, with **Sample price** where the restaurant hasn't confirmed a price.
+
+**Rewards and gift cards on the dashboard.** My Palace shares each member's rewards and gift cards (`palace-guest-summary`). They show on **Loyalty & rewards** (My Palace members), **Gift cards** (In My Palace) and **Counter redemption**, where the cashier finds a member by phone, email or member number, redeems a ready reward or takes money off a gift card. My Palace then shows the reward as used and the lower balance.
+
+---
+
 ## 13. Statuses: what staff see and what guests see
 
 | Staff status | Guest message | Next action, and who does it |
@@ -617,7 +656,7 @@ flowchart LR
 
 - **Tracking does not update when staff act yet.** When staff accept or mark an order ready, the guest's Track order page doesn't change. The curbside "I'm here" on the tracking page doesn't reach the Runner queue either. A shared order service would fix both.
 - **No real payments.** A sample card is filled in and nothing is charged. "Declined" and "Still checking" are previews of those outcomes.
-- **One browser only.** Orders, website changes and festival settings are saved in the browser, not on a server. They are visible only in the browser where they were made.
+- **One browser only.** Orders, event requests, rewards, website changes and festival settings are saved in the browser, not on a server. They are visible only in the browser where they were made.
 - **Moon-dependent dates.** Eid dates are expected dates. Janmashtami, Sankranti and Gurpurab differ by a day between calendars. Confirm them in the Festival planner.
 
 ---
@@ -632,8 +671,10 @@ flowchart LR
 | Checkout and tracking | `order-flow.html`, `order-flow.js`, `order-flow.css`, `order-flow-look.js` |
 | Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
 | Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `navGroups` sidebar areas, `runCommand`, inbox, dish details), `owner-dashboard.css`, `assets/css/dashboard/dashboard-light.css` (light theme, sidebar areas, dish card) |
-| Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (4 numbers, Filters, More) |
+| Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (number slider, Filters, More) |
 | Overview | `owner-overview.js` |
+| Events | `assets/js/shared/palace-events.js` (the shared record, team and services), `assets/js/dashboard/owner-events-suite.js` and `assets/css/dashboard/owner-events.css` (Event requests, Ballroom & halls, Packages & pricing), the Events tab in `website-guest-dashboard.js`, the planner's send form in `restaurant-planner.js` |
+| My Palace members on the dashboard | `assets/js/dashboard/owner-palace-members.js` (Loyalty, Gift cards, Counter redemption) |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |
 | Website Builder | `owner-website-builder.js`, `owner-admin.css` |
 | Spec coverage and market review | `work/restaurant-os-spec-coverage.md`, `work/restaurant-os-market-review.md` |
@@ -649,3 +690,7 @@ flowchart LR
 | `royal-india-festival-looks` | `on` only when the owner turns festival colors on (off by default) |
 | `royal-india-festival-decor` | `off` when the owner turns the Christmas and New Year snowfall off (on by default) |
 | `palace-role` | The dashboard profile in use |
+| `palace-event-requests` | Event requests, and the team's changes to website bookings |
+| `restaurant:royal-india-palace:celebration-bookings` | Bookings made in the celebration builder |
+| `palace-guest-summary` | Each My Palace member's rewards and gift cards, for the dashboard |
+| `palace-counter-use` | Rewards redeemed and gift-card money used at the counter |

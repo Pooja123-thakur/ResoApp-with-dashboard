@@ -1,8 +1,11 @@
-/* My Palace: the guest's own dashboard, at restaurant.html?view=account (&tab=profile, rewards, gift-cards, orders).
+/* My Palace: the guest's own dashboard, at restaurant.html?view=account (&tab=profile, events, rewards, gift-cards, orders).
    Reached from the account menu after signing in (website-guest.js). It wears the website's colours (website-looks.js).
    SAMPLE DATA: the sample account's orders, rewards and gift cards below are made up for the preview. A new account starts empty.
    Edits (profile, addresses, cards added, a reward saved for the next order, orders claimed from checkout) are kept on this
-   device by PalaceGuest.save. &claim=RH-1234 counts a checkout order toward rewards (order-flow.js links here from its thank-you page). */
+   device by PalaceGuest.save. &claim=RH-1234 counts a checkout order toward rewards (order-flow.js links here from its thank-you page).
+   Events (catering, banquets, ballroom, décor) come from PalaceEvents, the record the restaurant's dashboard works from: the guest
+   follows each request, reads the team's replies, accepts a quote and writes back. The rewards and gift-card totals are shared
+   with the dashboard too (palace-guest-summary), so the team sees them at the counter. */
 (() => {
   const R = window.Restaurant, G = window.PalaceGuest;
   if (!R || !G) return;
@@ -15,7 +18,7 @@
   const today = () => { const now = new Date(); return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'); };
   const months = (iso, n) => { const at = new Date(iso + 'T12:00:00'); at.setMonth(at.getMonth() + n); return at.toISOString().slice(0, 10); };
   const route = view => 'restaurant.html?view=' + view + (R.preview ? '&preview=1' : '');
-  const TABS = [['dashboard', 'Overview', 'dashboard'], ['rewards', 'Rewards', 'nav-rewards'], ['gift-cards', 'Gift Cards', 'nav-gift-cards'], ['orders', 'Orders', 'bag'], ['profile', 'Profile', 'user']];
+  const TABS = [['dashboard', 'Overview', 'dashboard'], ['events', 'Events', 'nav-my-events'], ['rewards', 'Rewards', 'nav-rewards'], ['gift-cards', 'Gift Cards', 'nav-gift-cards'], ['orders', 'Orders', 'bag'], ['profile', 'Profile', 'user']];
   // The Explore Menu book's sections (palace.js), with their plates
   const BOOK = [['signature', 'Signature Dishes'], ['regular', 'Regular Menu'], ['offers', 'Combos & Offers'], ['platters', 'Platters'], ['daypart', 'Sunrise to Supper'], ['kids', 'Kids Menu'], ['bar', 'Bar Menu']];
   const designs = data.giftCards?.designs || [{ id: 'table', name: 'The dining room', image: 'resimages/rip/tables-mural.webp' }];
@@ -79,11 +82,26 @@
     r.ready = r.ready.map(item => ({ ...item, applied: applied.includes(item.id) }));
     return r;
   }
-  function account() {
+  function rawAccount() {
     const guest = G.current(), kept = G.read(), base = seed(guest);
     const own = Object.fromEntries(Object.entries(kept).filter(([key]) => key in base && key !== 'rewards'));
     return { guest: { ...guest, ...(kept.profile || {}) }, ...base, ...own, claims: kept.claims || [], rewards: withClaims(base.rewards, kept.claims || [], kept.applied || []) };
   }
+  // What the restaurant's counter used (dashboard → Counter redemption): a reward redeemed, money taken off a gift card.
+  const memberKey = guest => String(guest.email || guest.phone || guest.firstName || '').toLowerCase();
+  function counterUse(acct) {
+    let kept; try { kept = JSON.parse(localStorage.getItem('palace-counter-use') || '{}'); } catch { kept = {}; }
+    const key = memberKey(acct.guest), mine = ([, line]) => line.member === key;
+    const rewardsUsed = Object.entries(kept.rewards || {}).filter(mine);
+    if (!rewardsUsed.length && !Object.values(kept.cards || {}).some(lines => lines.some(line => line.member === key))) return acct;
+    const usedIds = new Set(rewardsUsed.map(([id]) => id));
+    const r = { ...acct.rewards, ready: acct.rewards.ready.filter(item => !usedIds.has(item.id)),
+      used: [...acct.rewards.used, ...rewardsUsed.map(([, line]) => ({ amount: line.amount, date: line.date, order: 'At the counter' }))],
+      activity: [...rewardsUsed.map(([, line]) => [line.date, `${money(line.amount)} reward used`, 'At the counter', -line.amount]), ...(acct.rewards.activity || [])] };
+    const cards = acct.cards.map(card => { const spent = (kept.cards?.[card.id] || []).filter(line => line.member === key).reduce((sum, line) => sum + line.amount, 0); return spent ? { ...card, balance: Math.max(0, card.balance - spent) } : card; });
+    return { ...acct, rewards: r, cards };
+  }
+  const account = () => counterUse(rawAccount());
   const save = changes => { const kept = G.read(); G.save({ ...kept, ...changes }); };
 
   // An order's lines priced from today's menu; a checkout order placed on this device keeps its own.
@@ -190,8 +208,12 @@
       `<a href="order-flow.html?view=track" data-rpx-pass>${icon('clock')}<span>Track order</span></a>`,
       `<a href="${route('reservations')}" data-rpx-pass>${icon('nav-reservations')}<span>Book a table</span></a>`,
       `<a href="${G.page('gift-cards')}" data-gd-tab="gift-cards">${icon('gd-gift')}<span>Gift cards</span></a>`,
-      `<a href="${G.page('profile')}" data-gd-tab="profile">${icon('user')}<span>My profile</span></a>`
+      `<a href="${G.page('events')}" data-gd-tab="events">${icon('nav-my-events')}<span>My events</span></a>`
     ].join('');
+    const events = myEvents(acct).filter(row => EV().open(row)), quote = events.find(row => row.status === 'Quote sent');
+    const next = quote || events.filter(row => row.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const eventLine = next ? `<a class="gd-live is-event" href="${G.page('events')}" data-gd-tab="events">${icon('nav-my-events')}<span><b>${quote ? 'Your quote for ' + e(quote.title) + ' is ready' : e(next.title)}</b>
+        ${quote ? cents(quote.total) + ' · accept it to hold your date' : e(evWhen(next)) + ' · ' + e(EV().GUEST[next.status])}</span><span class="gd-live-go">${quote ? 'Review' : 'View'} ${icon('arrow')}</span></a>` : '';
     const again = last ? `<section class="gd-again" aria-labelledby="gdAgainTitle">
         <div class="gd-fan" aria-hidden="true">${last.lines.slice(0, 4).map((line, i) => `<img src="${e(lineImage(line))}" alt="" style="--i:${i}" loading="lazy" decoding="async">`).join('')}</div>
         <div class="gd-again-text"><p class="gd-eyebrow">Order again</p>
@@ -210,7 +232,7 @@
         ${acct.cards.length ? `<div class="gd-deck">${acct.cards.slice(0, 3).map(card => giftCard(card)).join('')}</div>` : '<div class="gd-deck is-empty" aria-hidden="true"><span>' + icon('gd-gift') + '</span></div>'}
         <div class="gd-row"><a class="gd-btn gd-small" href="${G.page('gift-cards')}" data-gd-tab="gift-cards">${acct.cards.length ? 'Manage cards' : 'Add a card'}</a><a class="gd-btn gd-small" href="${route('gift-cards')}" data-rpx-pass>Send a gift card</a></div>
       </section>`;
-    return `${live ? `<a class="gd-live" href="order-flow.html?view=track" data-rpx-pass><span class="gd-pulse" aria-hidden="true"></span><span><b>Order ${e(live.id)} is in progress</b> ${e(live.method)} · ${cents(live.total)}</span><span class="gd-live-go">Track ${icon('arrow')}</span></a>` : ''}
+    return `${eventLine}${live ? `<a class="gd-live" href="order-flow.html?view=track" data-rpx-pass><span class="gd-pulse" aria-hidden="true"></span><span><b>Order ${e(live.id)} is in progress</b> ${e(live.method)} · ${cents(live.total)}</span><span class="gd-live-go">Track ${icon('arrow')}</span></a>` : ''}
       <nav class="gd-actions" aria-label="Quick actions">${actions}</nav>
       <div class="gd-duo">${again}${wallet}</div>
       ${section('gdStartTitle', 'Start a new order', 'gd-spark', `<form class="gd-find" role="search" aria-label="Search the menu"><label class="sr-only" for="gdFind">Search dishes</label>${icon('search')}<input id="gdFind" name="q" placeholder="Search dishes, e.g. paneer, biryani, lassi" autocomplete="off"><button class="gd-btn gd-solid gd-small" type="submit">Search</button></form>
@@ -274,6 +296,55 @@
         : empty('No orders yet', 'When you order pickup or delivery, it shows up here to track and reorder.', '<button type="button" class="gd-btn gd-solid" data-open-menu aria-haspopup="dialog">Explore the menu</button>'))}`;
   }
 
+  /* ---------- events: what the guest asked for or booked, as the restaurant's team works on it ---------- */
+  const EV = () => window.PalaceEvents || { open: () => false, forGuest: () => [], GUEST: {}, STEPS: [], SERVICES: {}, TEAM: {}, step: () => -1, slotName: () => null, hallName: () => '' };
+  const myEvents = acct => EV().forGuest({ email: acct.guest.email, phone: acct.guest.phone });
+  const evWhen = row => [row.date ? day(row.date, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Date to be agreed',
+    row.slot ? EV().slotName(row.slot)?.label : row.time ? new Date('2000-01-01T' + row.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · ');
+  const evDeposit = row => row.deposit || Math.round(row.total * (row.hall ? .2 : .5));
+  const initials = name => String(name).split(/\s+/).slice(0, 2).map(part => part[0] || '').join('');
+  function eventCard(row, { past = false, first = false } = {}) {
+    const E = EV(), service = E.SERVICES[row.service] || { name: 'Event' }, lead = E.TEAM[row.lead] || { name: 'Our events team', job: '' };
+    const at = E.step(row), notes = row.updates.filter(note => note.guest !== false), balanceDue = Math.max(0, row.total - row.paid);
+    const where = row.hall ? E.hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivered to you' : row.fulfil === 'pickup' ? 'Pickup at the Palace' : '';
+    const quote = row.status === 'Quote sent' && row.total ? `<div class="gd-ev-quote"><p><b>Your quote is ready: ${cents(row.total)}</b>
+        ${row.valid ? `<span>Valid until ${day(row.valid, { month: 'long', day: 'numeric' })}.</span>` : ''} Pay ${cents(evDeposit(row))} now to hold your date; the rest is due before the event.</p>
+        ${row.valid && row.valid < today() ? `<p class="gd-error">This quote has expired. Ask ${e(lead.name.split(' ')[0])} below for a fresh one.</p>` : `<button type="button" class="gd-btn gd-solid" data-gd-accept="${e(row.id)}">Accept & pay ${cents(evDeposit(row))}</button>`}
+        <p class="gd-fine">Preview: no card is charged. A question first? Write to ${e(lead.name.split(' ')[0])} below.</p></div>` : '';
+    return `<article class="gd-ev${past ? ' is-past' : ''}" id="ev-${e(row.id)}" aria-labelledby="ev-${e(row.id)}-t">
+      <header class="gd-ev-head"><span class="gd-ev-kind">${e(service.name)}</span><span class="gd-badge${E.open(row) ? ' is-live' : ''}">${e(E.GUEST[row.status] || row.status)}</span><small>${e(row.id)}</small></header>
+      <h3 id="ev-${e(row.id)}-t">${e(row.title)}</h3>
+      <p class="gd-muted">${[evWhen(row), row.guests ? row.guests + ' guests' : '', where, row.package].filter(Boolean).map(e).join(' · ')}</p>
+      ${row.status === 'Cancelled' ? '' : `<ol class="gd-ev-track" aria-label="Progress: ${e(E.GUEST[row.status] || row.status)}">${E.STEPS.map((step, i) => `<li class="${i < at ? 'is-done' : i === at ? 'is-now' : ''}"${i === at ? ' aria-current="step"' : ''}><i></i><span>${e(step)}</span></li>`).join('')}</ol>`}
+      <div class="gd-ev-grid">
+        <p class="gd-ev-who"><span class="gd-ev-av" aria-hidden="true">${e(initials(lead.name))}</span><span><small>Your coordinator</small><b>${e(lead.name)}</b><em>${e(lead.job)}</em></span></p>
+        ${row.total ? `<dl class="gd-ev-money"><div><dt>Total</dt><dd>${cents(row.total)}</dd></div><div><dt>Paid</dt><dd>${cents(row.paid)}</dd></div><div><dt>${balanceDue ? 'Balance' : 'Paid in full'}</dt><dd>${balanceDue ? cents(balanceDue) : icon('check')}</dd></div></dl>`
+          : `<p class="gd-muted gd-ev-wait">${E.open(row) ? 'Your quote is on its way, usually within one business day.' : ''}</p>`}
+      </div>
+      ${quote}
+      ${row.details?.length ? `<ul class="gd-ev-details">${row.details.map(([label, value]) => `<li><span>${e(label)}</span><b>${e(value)}</b></li>`).join('')}</ul>` : ''}
+      <details class="gd-ev-msgs"${first && notes.length && notes.at(-1).from === 'team' ? ' open' : ''}><summary>${icon('gd-bell')}Messages${notes.length ? ' (' + notes.length + ')' : ''}</summary>
+        ${notes.length ? `<ul>${notes.map(note => `<li class="${note.from === 'guest' ? 'is-me' : ''}"><p><b>${note.from === 'guest' ? 'You' : e(note.by)}</b><small>${e(day(String(note.at).slice(0, 10), { month: 'short', day: 'numeric' }))}</small></p><p>${e(note.text)}</p></li>`).join('')}</ul>` : '<p class="gd-muted">No messages yet.</p>'}
+        ${row.status === 'Cancelled' || row.status === 'Completed' ? '' : `<form class="gd-ev-reply" data-gd-ev="${e(row.id)}"><label class="sr-only" for="evMsg-${e(row.id)}">Message to ${e(lead.name)}</label>
+          <textarea id="evMsg-${e(row.id)}" name="text" rows="2" maxlength="600" required placeholder="Write to ${e(lead.name.split(' ')[0])}: a question, a change, a new guest count…"></textarea><button class="gd-btn gd-small gd-solid" type="submit">Send</button></form>`}
+      </details>
+      ${['New request', 'Quote sent'].includes(row.status) ? `<div class="gd-row"><button type="button" class="gd-btn gd-small" data-gd-withdraw="${e(row.id)}">Withdraw request</button></div>`
+        : row.website && E.open(row) ? `<div class="gd-row"><a class="gd-btn gd-small" href="${route('my-events')}&booking=${encodeURIComponent(row.id)}" data-rpx-pass>Booking details</a></div>` : ''}
+    </article>`;
+  }
+  function eventsTab(acct) {
+    const E = EV(), rows = myEvents(acct), live = rows.filter(row => E.open(row)).sort((a, b) => (a.date || '9').localeCompare(b.date || '9')), done = rows.filter(row => !E.open(row));
+    const plan = [['catering', 'catering', 'Catering'], ['banquet', 'banquets', 'Banquets'], ['ballroom', 'ballroom', 'Ballroom'], ['decor', 'decor', 'Décor']].map(([id, view, name]) => {
+      const service = E.SERVICES[id], lead = E.TEAM[service?.lead];
+      return `<li><a href="${route(view)}" data-rpx-pass><b>${name}</b><span>${e(service?.line || '')}</span>${lead ? `<small>With ${e(lead.name)}, ${e(lead.job.toLowerCase())}</small>` : ''}</a></li>`;
+    }).join('');
+    return `${section('gdEvTitle', 'Your events', 'nav-my-events', live.length ? `<div class="gd-evs">${live.map((row, i) => eventCard(row, { first: i === 0 })).join('')}</div>`
+        : empty('No events yet', 'Ask for catering, a banquet, a hall or décor and you can follow it here: the quote, the deposit and every message from our team.', `<a class="gd-btn gd-solid" href="${route('celebrate')}" data-rpx-pass>Plan a celebration</a>`),
+        live.length ? `<a class="gd-btn gd-small" href="${route('celebrate')}" data-rpx-pass>Plan another</a>` : '')}
+      ${section('gdEvPlanTitle', 'Plan something new', 'gd-spark', `<ul class="gd-ev-plan">${plan}</ul>`)}
+      ${done.length ? section('gdEvPastTitle', 'Past and cancelled', 'clock', `<div class="gd-evs">${done.map(row => eventCard(row, { past: true })).join('')}</div>`) : ''}`;
+  }
+
   function profileTab(acct, message = '') {
     const g = acct.guest, prefs = acct.prefs || {}, [month = '', date = ''] = (prefs.birthday || '').split('-');
     const field = (label, name, value, extra = '') => `<label>${label}<input name="${name}" value="${e(value || '')}" ${extra}></label>`;
@@ -318,6 +389,24 @@
     </section>`;
   }
 
+  /* What the restaurant's dashboard shows for this member (Loyalty, Gift cards, Counter redemption): kept by email.
+     PREVIEW: same browser only. A server keeps one customer record that both sides read. */
+  const SUMMARY = 'palace-guest-summary';
+  function publish(acct) {
+    const g = acct.guest, key = memberKey(g);
+    if (!key) return;
+    try {
+      const all = JSON.parse(localStorage.getItem(SUMMARY) || '{}');
+      all[key] = { name: [g.firstName, g.lastName].filter(Boolean).join(' '), email: g.email || '', phone: g.phone || '', member: memberNo(g), since: g.since || '', updated: new Date().toISOString().slice(0, 16),
+        rewards: { counted: acct.rewards.counted, spend: rewards.spend, back: rewards.back, ready: acct.rewards.ready.map(item => ({ id: item.id, amount: item.amount, expires: item.expires, applied: Boolean(item.applied) })),
+          used: acct.rewards.used.reduce((sum, item) => sum + item.amount, 0), activity: (acct.rewards.activity || []).slice(0, 6) },
+        cards: acct.cards.map(card => ({ id: card.id, last4: card.number.slice(-4), amount: card.amount, balance: card.balance, from: card.from || '', added: card.added })),
+        sent: acct.sent.map(item => ({ to: item.to, amount: item.amount, date: item.date, status: item.status })),
+        events: myEvents(acct).map(row => row.id) };
+      localStorage.setItem(SUMMARY, JSON.stringify(all));
+    } catch { /* The dashboard sees it on the next visit. */ }
+  }
+
   /* ---------- the page ---------- */
   let main, tab = 'dashboard', flash = '';
   const pending = () => { try { return sessionStorage.getItem(PENDING) || ''; } catch { return ''; } };
@@ -328,15 +417,17 @@
     main.className = 'gd';
     if (!guest) { main.innerHTML = gate(); document.title = 'My Palace | ' + data.name; return; }
     const acct = account(), ready = acct.rewards.ready.length, total = balance(acct);
-    const bodies = { dashboard: overview, profile: profileTab, rewards: rewardsTab, 'gift-cards': giftCardsTab, orders: ordersTab };
-    const titles = { dashboard: 'My Palace', profile: 'My profile', rewards: 'My rewards', 'gift-cards': 'My gift cards', orders: 'My orders' };
+    const bodies = { dashboard: overview, profile: profileTab, events: eventsTab, rewards: rewardsTab, 'gift-cards': giftCardsTab, orders: ordersTab };
+    const titles = { dashboard: 'My Palace', profile: 'My profile', events: 'My events', rewards: 'My rewards', 'gift-cards': 'My gift cards', orders: 'My orders' };
+    const coming = myEvents(acct).filter(row => EV().open(row)).length;
+    publish(rawAccount());
     const note = flash; flash = '';
     main.innerHTML = `<header class="gd-band">
         <div class="gd-band-in">
           <div class="gd-hello">
             <p class="gd-eyebrow">My Palace${acct.guest.sample ? ' <span class="gd-sample">Sample account · preview data</span>' : ''}</p>
             <h1 id="gdTitle">${greeting()}, <span class="palace-script">${e(acct.guest.firstName)}</span></h1>
-            <p class="gd-hello-sub">${[ready ? `${ready} ${ready === 1 ? 'reward' : 'rewards'} ready` : '', total ? `${cents(total)} in gift cards` : '', `member since ${day(acct.guest.since, { month: 'long', year: 'numeric' })}`].filter(Boolean).join(' · ')}</p>
+            <p class="gd-hello-sub">${[ready ? `${ready} ${ready === 1 ? 'reward' : 'rewards'} ready` : '', total ? `${cents(total)} in gift cards` : '', coming ? `${coming} ${coming === 1 ? 'event' : 'events'} in the works` : '', `member since ${day(acct.guest.since, { month: 'long', year: 'numeric' })}`].filter(Boolean).join(' · ')}</p>
           </div>
           ${tab === 'rewards' ? '' : pass(acct)}
         </div>
@@ -409,6 +500,24 @@
       reveal.textContent = open ? 'Hide card number' : 'Show card number';
       return;
     }
+    const accept = target.closest('[data-gd-accept]');
+    if (accept && EV().get) {
+      const row = EV().get(accept.dataset.gdAccept), acct = account();
+      if (!row || row.status !== 'Quote sent' || (row.valid && row.valid < today())) return;
+      EV().update(row.id, { status: 'Deposit paid', paid: Math.max(row.paid, evDeposit(row)) }, { by: [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), text: `I accept the quote and paid the ${cents(evDeposit(row))} deposit.`, from: 'guest' });
+      flash = `Quote accepted. Your date is held, and ${(EV().TEAM[row.lead] || { name: 'our team' }).name} will confirm the details with you.`;
+      render(); main.querySelector('#ev-' + CSS.escape(row.id))?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const withdraw = target.closest('[data-gd-withdraw]');
+    if (withdraw && EV().get) {
+      if (withdraw.dataset.sure !== 'yes') { withdraw.dataset.sure = 'yes'; withdraw.textContent = 'Tap again to withdraw'; withdraw.classList.add('gd-solid'); return; }
+      const acct = account();
+      EV().update(withdraw.dataset.gdWithdraw, { status: 'Cancelled' }, { by: [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), text: 'I withdrew this request.', from: 'guest' });
+      flash = 'Request withdrawn. We let the team know.';
+      render();
+      return;
+    }
     const drop = target.closest('[data-gd-drop-address]');
     if (drop) { const acct = account(); save({ addresses: acct.addresses.filter((_, i) => i !== Number(drop.dataset.gdDropAddress)) }); render('Address removed.'); return; }
     if (target.closest('[data-gd-sign-out]')) { G.signOut(); tab = 'dashboard'; history.replaceState(null, '', G.page()); render(); window.scrollTo({ top: 0 }); return; }
@@ -436,6 +545,17 @@
       document.dispatchEvent(new CustomEvent('palace:guest', { detail: G.current() }));
       render('Your details are saved.');
       main.querySelector('.gd-ok')?.scrollIntoView({ block: 'center' });
+    }
+    if (form.matches('.gd-ev-reply')) {
+      event.preventDefault();
+      const words = String(new FormData(form).get('text') || '').trim(), acct = account(), id = form.dataset.gdEv;
+      if (!words) { form.elements.text.setAttribute('aria-invalid', 'true'); form.elements.text.focus(); return; }
+      EV().update(id, {}, { by: [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), text: words, from: 'guest' });
+      render();
+      const card = main.querySelector('#ev-' + CSS.escape(id)), box = card?.querySelector('.gd-ev-msgs');
+      if (box) { box.open = true; box.querySelector('textarea')?.focus({ preventScroll: true }); card.scrollIntoView({ block: 'center' }); }
+      toast(`${icon('check')}<span>Sent. The team sees it on their dashboard.</span>`);
+      return;
     }
     if (form.id === 'gdAddress') {
       event.preventDefault();
@@ -485,6 +605,8 @@
     main.addEventListener('input', event => event.target.removeAttribute?.('aria-invalid'));
     window.addEventListener('popstate', () => show(new URLSearchParams(location.search).get('tab') || 'dashboard', { push: false, focus: false }));
     document.addEventListener('palace:guest', () => { settle(); if (!main.contains(document.activeElement) || !G.current()) render(); });
+    // The team replied or confirmed in the dashboard (another tab): show it, unless the guest is typing.
+    window.addEventListener('storage', event => { if ([window.PalaceEvents?.KEY, 'palace-counter-use'].includes(event.key) && G.current() && !main.contains(document.activeElement)) render(); });
   }
 
   window.RestaurantViews = { ...window.RestaurantViews, account: page };

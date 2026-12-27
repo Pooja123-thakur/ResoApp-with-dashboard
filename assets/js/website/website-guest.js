@@ -10,7 +10,7 @@
   const icon = name => `<svg class="ico" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
   const write = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch { /* This visit only. */ } };
-  const TABS = ['dashboard', 'profile', 'rewards', 'gift-cards', 'orders'];
+  const TABS = ['dashboard', 'profile', 'events', 'rewards', 'gift-cards', 'orders'];
   // Full addresses: the account menu only follows http(s) links.
   const page = (tab = 'dashboard') => new URL('final-pages.html?view=account' + (tab !== 'dashboard' ? '&tab=' + tab : '')
     + (R.preview ? '&preview=1' : ''), location.href).href;

@@ -208,7 +208,8 @@ globalThis.RestaurantEventCart = (() => {
   const editing = () => R.read('celebration-editing', '') || '';
   const code = () => 'RIP-' + Array.from({ length: 5 }, () => 'ACDEFGHJKMNPQRTUVWXY3479'[Math.floor(Math.random() * 24)]).join('');
   function book() { // a preview booking: nothing is sent or charged
-    const bill = price(plan), booking = { ref: code(), status: 'confirmed', plan, total: bill.total, paid: bill.today, made: today() };
+    const bill = price(plan), who = globalThis.PalaceGuest?.current?.(), booking = { ref: code(), status: 'confirmed', plan, total: bill.total, paid: bill.today, made: today(),
+      ...(who ? { guest: { name: [who.firstName, who.lastName].filter(Boolean).join(' '), email: who.email || '', phone: who.phone || '' } } : {}) };
     saveBookings([booking, ...bookingList()]);
     plan = blank(); R.write('celebration', plan);
     return booking;
