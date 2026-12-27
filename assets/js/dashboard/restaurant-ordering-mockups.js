@@ -1124,6 +1124,20 @@
         state.osDetail = '';
         break;
       case 'os-detail': state.osDetail = value; break;
+      // Kitchen order view: the status strip filters the slides; pressing the pressed step shows all again.
+      case 'os-flow': state.osFlow = state.osFlow === value ? 'all' : value; break;
+      // One tap for the whole order: every station prepared, so it moves to Packing (like saying "228 done").
+      case 'os-prepare-all': {
+        const target = scopedOrder(value);
+        if (!target || !target.ticketReleased || !active(target) || target.readyAt != null || target.kdsPacking) return;
+        const stations = [...new Set(dishes.filter(dish=>target.items[dish.id]).map(window.OwnerOperations.stationFor).filter(name=>name!=='Packing'))];
+        target.preparedStations ||= [];
+        stations.forEach(name => { if (!target.preparedStations.includes(name)) target.preparedStations.push(name); });
+        target.kdsPacking = true;
+        addEvent('Staff','All dishes prepared','Every station checked off; moved to packing.',target);
+        state.selectedId = value;
+        break;
+      }
       case 'os-expand-lane':
         state.osExpandedLanes ||= [];
         state.osExpandedLanes = state.osExpandedLanes.includes(value)

@@ -36,7 +36,7 @@
     })[mode] ?? true);
     const tabs = {
       orders:[['all','All Orders',active],['pickup','Pickup',o=>active(o)&&o.method==='pickup'],['curbside','Curbside',o=>active(o)&&o.method==='curbside'],['delivery','Delivery',o=>active(o)&&o.method==='delivery'],['scheduled','Scheduled',scheduled],['completed','Completed',complete],['cancelled','Cancelled',o=>o.status==='cancelled']],
-      kds:[['stations','Station View',()=>true],['list','List View',()=>true],['performance','Performance',()=>true]],
+      kds:[['slides','Order View',()=>true],['stations','Station View',()=>true],['list','List View',()=>true],['performance','Performance',()=>true]],
       'pickup-handoff':[['all','All Orders',()=>true],['pickup','Pickup',o=>o.method==='pickup'],['curbside','Curbside',o=>o.method==='curbside'],['ready','Ready',packed],['progress','In Progress',prepping],['completed','Completed',complete]],
       delivery:[['all','All Deliveries',()=>true],['progress','Preparing',prepping],['ready','Ready',packed],['out','Out for Delivery',out],['completed','Delivered',complete],['cancelled','Failed / Returned',o=>o.status==='cancelled']],
       exceptions:[['all','All Issues',()=>true],['refunds','Refund Requests',o=>o.payment==='Refund pending'],['cancelled','Cancelled Orders',o=>o.status==='cancelled'],['modified','Modifications',o=>Boolean(o.delay)],['disputes','Disputes',o=>o.exceptionType==='Dispute'],['resolved','Resolved',o=>o.payment==='Refunded'||o.exceptionResolvedAt!=null]],
@@ -81,19 +81,34 @@
       attention:cases(order), closed:!active(order), active:active(order), scheduled:scheduled(order),
       refunds:pendingRefund(order), modified:Boolean(order.delay), ready:packed(order), out:out(order)
     })[statusFilter] ?? (statusFilter==='all'||queueStage(order)===statusFilter);
-    const visible = rows.filter(order=>{
+    const matches = order => {
       const searchable = [order.id,order.name,order.phone,order.address,order.delay,...itemLines(order).map(item=>item.name)].join(' ').toLowerCase();
       const orderSource = order.id.startsWith('SHIFT-') ? 'sample' : 'online';
-      return tab[2](order) && matchStatus(order) && (method==='all'||order.method===method) &&
+      return matchStatus(order) && (method==='all'||order.method===method) &&
         (source==='all'||orderSource===source) && (driver==='all'||(order.driver||'unassigned')===driver) &&
         (zone==='all'||Boolean(order.address)) && (day!=='scheduled'||scheduled(order)) && searchable.includes(query) &&
         (mode!=='kds'||!state.osPriority||state.osPriority==='all'||urgent(order)===(state.osPriority==='high'));
-    }).sort((a,b)=>state.osSort==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt);
+    };
+    const byTime = (a,b)=>state.osSort==='newest'?b.createdAt-a.createdAt:a.createdAt-b.createdAt;
+    const visible = rows.filter(order=>tab[2](order)&&matches(order)).sort(byTime);
     // On one station's screen the detail panel opens a ticket from that lane, not an order the cook cannot see.
     const lane = mode==='kds' && state.osStation && state.osStation!=='all' ? state.osStation : '';
     const inLane = order => !lane || (lane==='Packing' ? order.kdsPacking : !order.kdsPacking && itemLines(order).some(dish=>stationFor(dish)===lane));
+    // Order view: one slide per order, so the kitchen sees each whole order and where it is.
+    // Up next (accepted, not started) → Cooking → Packing → Ready (waiting for the guest or courier).
+    const flowStage = order => !active(order) ? '' : order.status==='confirmed' && !order.ticketReleased ? 'next'
+      : kitchen(order) ? (order.kdsPacking ? 'packing' : 'cooking') : packed(order) ? 'ready' : '';
+    const flowStages = lane==='Packing' ? ['cooking','packing'] : lane ? ['next','cooking'] : ['next','cooking','packing','ready'];
+    const atLane = order => !lane || lane==='Packing' || itemLines(order).some(dish=>stationFor(dish)===lane);
+    const slideMode = mode==='kds' && tab[0]==='slides';
+    const flowPool = slideMode ? scope.filter(order=>flowStages.includes(flowStage(order)) && atLane(order) && matches(order)) : [];
+    const flow = flowStages.includes(state.osFlow) ? state.osFlow : 'all';
+    const stageRank = lane==='Packing' ? {packing:0,cooking:1} : {cooking:0,packing:0,next:1,ready:2};
+    const slides = flowPool.filter(order=>flow==='all' ? flowStage(order)!=='ready' : flowStage(order)===flow)
+      .sort((a,b)=>stageRank[flowStage(a)]-stageRank[flowStage(b)] || byTime(a,b));
     // No order is picked for the staff member: the detail panel shows only the order they click.
-    const current = state.osNoSelection ? null : visible.find(item=>item.id===state.selectedId&&inLane(item)) || visible.find(item=>item.id===state.selectedId) || null;
+    const pool = slideMode ? flowPool : visible;
+    const current = state.osNoSelection ? null : pool.find(item=>item.id===state.selectedId&&inLane(item)) || pool.find(item=>item.id===state.selectedId) || null;
     state.selectedId = current?.id || '';
     const fieldSelect = (caption,key,options,value) => select(caption,key,options,value,`data-change="${key}"`);
     const tabButtons = (items,selected,action) => `<div class="os-tabs" aria-label="View filters">${items.map(([id,name])=>`<button type="button" data-action="${action}" data-value="${e(id)}" aria-pressed="${id===selected}">${e(name)}</button>`).join('')}</div>`;
@@ -164,6 +179,7 @@
     const kdsBoard = () => {
       if(tab[0]==='performance') return `<section class="os-sheet os-kds-performance"><h3>Kitchen performance · Demo shift</h3><dl><div><dt>Average preparation time</dt><dd>${mean(prepTimes)}</dd></div><div><dt>On-time handoffs</dt><dd>${onTime}</dd></div><div><dt>Completed orders</dt><dd>${scope.filter(complete).length}</dd></div></dl></section>`;
       if(tab[0]==='list') return table(visible,'kds','Kitchen tickets');
+      if(tab[0]==='slides') return slideBoard();
       return `<div class="os-board os-board-kds">${stationDefinitions.filter(([name])=>!state.osStation||state.osStation==='all'||state.osStation===name).map(([name,description,glyph,tone])=>{
         const tickets = visible.filter(order=>name==='Packing'?order.kdsPacking:!order.kdsPacking&&itemLines(order).some(dish=>stationFor(dish)===name));
         return `<section class="os-lane tone-${tone}"><h3>${icons(glyph)}<span>${name} (${tickets.length})<small>${description}</small></span></h3><div>${tickets.map(order=>{
@@ -173,6 +189,68 @@
             : `<ul class="os-dish-list">${itemLines(order).filter(dish=>stationFor(dish)===name).map(dish=>{const ok=done||order.dishesDone?.includes(dish.id);return `<li><button type="button" class="os-dish${ok?' done':''}" data-action="os-dish-done" data-value="${e(order.id+'|'+dish.id+'|'+name)}" aria-pressed="${Boolean(ok)}"${done?' disabled':''}><i aria-hidden="true"></i>${order.items[dish.id]} × ${e(dish.name)}</button></li>`;}).join('')}</ul>${button(done?'Prepared':'Mark Prepared','os-prepare-station','',order.id+'|'+name,done)}`}</div></article>`;
         }).join('')||'<p class="os-empty">No tickets</p>'}</div></section>`;
       }).join('')}</div>`;
+    };
+    // Order view: a slideshow of whole orders (kds-rail.js moves it: arrows, dots, swipe, Slideshow).
+    const flowNames = {all:'All',next:'Up next',cooking:lane==='Packing'?'Coming':'Cooking',packing:'Packing',ready:'Ready'};
+    const stationIcon = name => (stationDefinitions.find(([station])=>station===name)||[])[2] || 'food';
+    const slide = (order,index) => {
+      const at = flowStage(order);
+      const step = {next:0,cooking:1,packing:2,ready:3}[at];
+      const cook = itemLines(order).filter(dish=>stationFor(dish)!=='Packing');
+      const extras = itemLines(order).filter(dish=>stationFor(dish)==='Packing');
+      const stations = [...new Set(cook.map(stationFor))];
+      const stationDone = name => at==='packing' || at==='ready' || order.preparedStations?.includes(name);
+      const dishDone = dish => stationDone(stationFor(dish)) || order.dishesDone?.includes(dish.id);
+      const ready = cook.filter(dishDone).length;
+      const mins = at==='ready' ? Math.max(0,state.now-order.readyAt) : age(order);
+      const later = at==='next' && order.releaseAt > state.now;
+      const late = urgent(order);
+      const heat = late ? 'late' : mins>=10 ? 'warm' : 'calm';
+      const timer = later ? 'Starts '+clock(order.releaseAt) : at==='next' ? 'Waiting '+mins+' min' : at==='ready' ? 'Ready '+mins+' min' : mins+' min';
+      const cooking = at==='cooking' && lane!=='Packing';
+      const dishList = name => `<ul class="os-dish-list">${cook.filter(dish=>stationFor(dish)===name).map(dish=>{
+        const ok = dishDone(dish);
+        return `<li>${cooking ? `<button type="button" class="os-dish${ok?' done':''}" data-action="os-dish-done" data-value="${e(order.id+'|'+dish.id+'|'+name)}" aria-pressed="${Boolean(ok)}"${stationDone(name)?' disabled':''}><i aria-hidden="true"></i>${order.items[dish.id]} × ${e(dish.name)}</button>`
+          : `<span class="os-dish${ok?' done':''} is-static"><i aria-hidden="true"></i>${order.items[dish.id]} × ${e(dish.name)}</span>`}</li>`;
+      }).join('')}</ul>`;
+      const shown = lane && lane!=='Packing' ? stations.filter(name=>name===lane) : stations;
+      const others = stations.filter(name=>!shown.includes(name));
+      const groups = shown.map(name=>`<section class="os-slide-station${stationDone(name)?' is-done':''}"><header><span>${icons(stationIcon(name))}${e(name)}</span>
+        ${stationDone(name) ? '<em>✓ Prepared</em>' : cooking && (lane || stations.length>1) ? button('Mark Prepared','os-prepare-station','',order.id+'|'+name) : ''}</header>${dishList(name)}</section>`).join('');
+      const also = [others.length ? 'Also on this order: '+others.map(name=>name+(stationDone(name)?' ✓':' '+cook.filter(dish=>stationFor(dish)===name&&dishDone(dish)).length+'/'+cook.filter(dish=>stationFor(dish)===name).length)).join(' · ') : '',
+        extras.length ? 'Add at packing: '+extras.map(dish=>order.items[dish.id]+' × '+dish.name).join(', ') : ''].filter(Boolean);
+      const startStep = flowActions(order).find(([,key])=>key==='prepare');
+      const handoff = order.method==='delivery' ? (order.driver ? 'Waiting for '+order.driver : 'Waiting for a driver')
+        : order.method==='curbside' ? (order.arrivedAt!=null ? 'Guest has arrived'+(order.spot?' · '+order.spot:'') : 'Waiting for the guest’s car') : 'Waiting at the counter';
+      const foot = at==='next' ? (startStep && !later ? button('Start cooking','os-order-action','primary',order.id+'|prepare') : `<p class="os-slide-note">${later?'Released to the kitchen at '+clock(order.releaseAt):'Accepted · waiting to start'}</p>`)
+        : at==='packing' ? `<form class="os-pack" data-form="os-pack"><input type="hidden" name="orderId" value="${e(order.id)}"><fieldset><legend>Before it leaves</legend>${['Items received','Modifiers verified','Packaging','Quality check'].map(text=>`<label><input type="checkbox" required> ${text}</label>`).join('')}</fieldset><button class="btn primary" type="submit">Mark Packed</button></form>`
+        : at==='ready' ? `<p class="os-slide-note is-ready">✓ ${e(handoff)}</p>`
+        : lane==='Packing' ? `<p class="os-slide-note">Coming to packing once every station is done</p>`
+        : !lane && stations.length ? button('All dishes prepared','os-prepare-all','',order.id) : '';
+      return `<article class="os-slide is-${at} heat-${heat}${current===order?' selected':''}" aria-roledescription="slide" aria-label="${index+1} of ${slides.length}: order ${e(order.id)}, ${flowNames[at]}" data-slide="${index}">
+        <header class="os-slide-head"><div>${orderLink('#'+e(order.id),order.id,'os-open-row')}<small>${e(order.name)} · ${orderCount(order)} item${orderCount(order)===1?'':'s'}</small></div>
+          ${state.osTimers===false?'':`<span class="os-slide-timer">${icons('clock')}${e(timer)}</span>`}</header>
+        <div class="os-slide-tags">${badge(formatMode(order),'slate')}${late?badge('High priority','red'):''}${order.spice?badge('Spice: '+order.spice,'gold'):''}<small>Due ${clock(order.eta)}</small></div>
+        <ol class="os-steps" aria-label="Status: ${flowNames[at]}">${['Up next','Cooking','Packing','Ready'].map((label,i)=>`<li class="${i<step?'done':i===step?'now':''}"${i===step?' aria-current="step"':''}><i aria-hidden="true"></i><span>${label}</span></li>`).join('')}</ol>
+        ${cook.length && (at==='cooking'||at==='next') ? `<div class="os-slide-progress"><progress value="${ready}" max="${cook.length}" aria-label="Dishes ready"></progress><small>${ready} of ${cook.length} dishes ready</small></div>` : ''}
+        <div class="os-slide-body">${groups}${also.map(text=>`<p class="os-slide-also">${e(text)}</p>`).join('')}</div>
+        <footer class="os-slide-foot">${foot}</footer></article>`;
+    };
+    const slideBoard = () => {
+      const counts = Object.fromEntries(flowStages.map(stage=>[stage,flowPool.filter(order=>flowStage(order)===stage).length]));
+      const everything = flowStages.filter(stage=>stage!=='ready').reduce((sum,stage)=>sum+counts[stage],0);
+      const chip = (id,count) => `<button type="button" class="os-flow-step is-${id}" data-action="os-flow" data-value="${id}" aria-pressed="${flow===id}"><strong>${count}</strong><span>${flowNames[id]}</span></button>`;
+      const empty = flow==='ready' ? 'Nothing is waiting for handoff.' : lane ? `No ${lane==='Packing'?'orders to pack':lane+' dishes'} right now.` : 'The kitchen is clear.';
+      return `<section class="os-flow-board" aria-label="Orders in the kitchen">
+        <div class="os-flow-bar"><div class="os-flow-steps" role="group" aria-label="Show orders by status">${chip('all',everything)}<span class="os-flow-line" aria-hidden="true"></span>
+          ${flowStages.map(stage=>chip(stage,counts[stage])).join('<i class="os-flow-arrow" aria-hidden="true">›</i>')}</div>
+          <div class="os-rail-tools"><span class="os-rail-count" aria-live="polite">${slides.length?'1 of '+slides.length:''}</span>
+            <button type="button" class="btn" data-rail="prev" aria-label="Previous order">‹</button><button type="button" class="btn" data-rail="next" aria-label="Next order">›</button>
+            <button type="button" class="btn os-rail-play" data-rail="play" aria-pressed="false" title="Moves to the next order every few seconds, for a wall screen">${icons('play')}<span>Slideshow</span></button></div></div>
+        <div class="os-rail" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Orders, ${e(flowNames[flow])}" data-rail-key="${e(flow+'|'+lane+'|'+state.dashboardBranch)}">
+          ${slides.map(slide).join('') || `<div class="os-rail-empty">${icons('chef')}<strong>${e(empty)}</strong><span>New orders slide in here as soon as they are accepted.</span></div>`}</div>
+        ${slides.length>1?`<div class="os-rail-dots" role="group" aria-label="Go to an order">${slides.map((order,index)=>`<button type="button" class="is-${flowStage(order)}${urgent(order)?' is-late':''}" data-rail-go="${index}" aria-label="Order ${e(order.id)}, ${flowNames[flowStage(order)]}"></button>`).join('')}</div>`:''}
+      </section>`;
     };
     const itemMarkup = order => `<ul class="os-items">${itemLines(order).map(dish=>`<li>${dish.photo?`<img src="../resimages/${e(dish.photo)}.webp" alt="" width="44" height="36">`:''}<span><strong>${order.items[dish.id]} × ${e(dish.name)}</strong><small>${e(stationFor(dish))}</small></span><b>${money(dish.price*order.items[dish.id])}</b></li>`).join('')}</ul>`;
     function details(order) {
@@ -223,7 +301,7 @@
     const panels = mode==='orders'?board():mode==='kds'?kdsBoard():mode==='pickup-handoff'? `<div class="os-handoff-tables">${table(visible.filter(order=>order.method==='pickup'),'pickup','Pickup Orders')}${table(visible.filter(order=>order.method==='curbside'),'curbside','Curbside Orders')}</div>`
       : mode==='delivery'?`<div class="os-delivery-tables">${table(visible,'delivery')}${map()}</div>`:table(visible,mode);
     // Delivery's dispatch and driver steps live on the order card and in its detail panel, so the header keeps only settings.
-    const pageActions = mode==='kds' ? voiceButtons+tabButtons([['stations','Station View'],['list','List View']],tab[0],'os-tab')
+    const pageActions = mode==='kds' ? voiceButtons+tabButtons([['slides','Orders'],['stations','Stations'],['list','List']],tab[0],'os-tab')
         +more([button('Performance','os-tab','','performance'),button(state.osTimers===false?'Show timers':'Hide timers','os-timers'),button('Full Screen','os-fullscreen')])
       : mode==='orders'? voiceButtons+button('+ Create Order','os-create-order','os-gold')+more([button('Kitchen Display','os-kitchen'),button('Print Queue','os-print')])
       : mode==='pickup-handoff'?more([button('Arrival Alert Settings','os-location'),button('Curbside Zones','os-location'),button('Print Queue','os-print')])

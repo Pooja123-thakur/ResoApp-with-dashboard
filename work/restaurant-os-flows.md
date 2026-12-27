@@ -412,8 +412,8 @@ flowchart TD
 
 | Section | What it is for |
 |---|---|
-| All stations | Every ticket, side by side by station |
-| Tandoor · Curry · Wok · Appetizers · Packing | One station's tickets only |
+| All stations | Every order as one slide (below); **Stations** shows the old side-by-side lanes and **List** a table |
+| Tandoor · Curry · Wok · Appetizers · Packing | The same slides, showing only that station's dishes (Packing shows orders to pack first, then the ones on their way) |
 | Sold-out items | Mark a dish unavailable, so guests can't order it |
 
 ```mermaid
@@ -427,6 +427,12 @@ flowchart TD
   K5 -- Delivery --> K8["Dispatcher"]
   K2 -. "ran out?" .-> K9["Sold-out items: turn the dish off"]
 ```
+
+**Order view (the kitchen's default).** Each order is one slide, so an order is never split across station columns.
+
+- **Status strip** across the top: **Up next › Cooking › Packing › Ready**, each with a count. Tapping a step shows only those orders; tapping it again shows them all. **All** covers everything the kitchen still has to do; Ready lists orders waiting for the guest, the car or the driver.
+- **Each slide:** order number (opens the order panel), guest and item count, a timer that turns amber at 10 minutes and red when the order is due or high priority, order type, spice and due time. A tracker shows where the order is (Up next, Cooking, Packing, Ready) and a bar shows how many dishes are ready. Dishes are grouped by station, ticked off one by one. The next step is always at the bottom: **Start cooking**, **All dishes prepared**, the four packing checks with **Mark Packed**, or who the ready order is waiting for.
+- **Moving through orders:** oldest first. Use the ‹ › arrows, the ← → keys, the dots under the slides (red for late orders), or a swipe on a phone. **Slideshow** moves on to the next order every 6 seconds for a wall screen. It waits while someone points at or has just tapped the slides, or has an order open. The board keeps its place when an order changes.
 
 **Voice in the kitchen.** Cooks don't need to type or touch the screen. They tap **Speak**, or turn on **Hands-free** to keep listening while they cook. Then they say what happened:
 
