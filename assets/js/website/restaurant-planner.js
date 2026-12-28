@@ -329,12 +329,29 @@
     /* Send the plan to the restaurant's events team: it lands in the dashboard's Event requests, with the person who
        handles that service, and the guest follows it in My Palace → Events (PalaceEvents, palace-events.js). */
     const SERVICE_OF = { catering: 'catering', banquets: 'banquet', ballroom: 'ballroom', decor: 'decor' };
+    // Is the hall free, or the kitchen or décor team, on the chosen day? Told to the guest before they send, and to the team with the request.
+    function availability() {
+      const E = globalThis.PalaceEvents, P = globalThis.PalacePricing, kind = SERVICE_OF[service] || 'banquet';
+      if (!E || !plan.date) return null;
+      const when = dayLabel(plan.date, false), lead = E.TEAM[E.SERVICES[kind]?.lead]?.name?.split(' ')[0] || 'our team', hall = E.halls().find(item => item.name === plan.hall);
+      if (hall && kind !== 'catering') {
+        const slot = plan.time && plan.time < '16:30' ? 'midday' : 'evening', taken = E.taken(hall.id, plan.date, slot);
+        return taken ? { state: 'full', text: `${hall.name} is already booked on ${when} (${slot}). Send it anyway and ${lead} will suggest another hall or time.` }
+          : { state: 'open', text: `${hall.name} is free on ${when} (${slot}) right now. Sending this doesn’t hold it yet.` };
+      }
+      const load = P && ['catering', 'decor'].includes(kind) ? P.dayLoad(kind, plan.date) : null;
+      if (!load) return null;
+      const team = kind === 'catering' ? 'Our kitchen' : 'Our décor team';
+      return { state: load.state, text: load.state === 'full' ? `${team} is fully booked on ${when}. Send it anyway and ${lead} will suggest another day.`
+        : load.state === 'busy' ? `${when} is filling up for ${kind === 'catering' ? 'catering' : 'décor'}. Send it soon.` : `${team} has room on ${when}.` };
+    }
     function teamForm() {
       const E = globalThis.PalaceEvents;
       if (!E) return '';
       const lead = E.TEAM[E.SERVICES[SERVICE_OF[service] || 'banquet']?.lead] || {}, who = globalThis.PalaceGuest?.current?.() || {};
       return `<form class="sx-field sx-team" data-plan-team>
           <p><b>Rather talk it through?</b> Send this plan to ${e(lead.name || 'our events team')}${lead.job ? ', our ' + e(lead.job.toLowerCase()) : ''}. We reply within one business day, and you can follow it in My Palace.</p>
+          ${(free => free ? `<p class="sx-avail is-${free.state}">${e(free.text)}</p>` : '')(availability())}
           <label>Your name<input name="name" autocomplete="name" required maxlength="80" value="${e([who.firstName, who.lastName].filter(Boolean).join(' '))}"></label>
           <label>Phone<input name="phone" type="tel" autocomplete="tel" required maxlength="24" value="${e(who.phone || '')}"></label>
           <label>Email<input name="email" type="email" autocomplete="email" maxlength="100" value="${e(who.email || '')}"></label>
@@ -348,7 +365,7 @@
       if (!form.reportValidity()) return;
       const d = Object.fromEntries(new FormData(form)), hall = E.halls().find(item => item.name === plan.hall);
       const row = E.add({ service: SERVICE_OF[service] || 'banquet', title: (plan.occasion || 'Event') + ' for ' + String(d.name).trim().split(' ')[0], occasion: plan.occasion, date: plan.date, time: plan.time,
-        guests: plan.guests, hall: hall?.id, fulfil: String(plan.fulfil || '').toLowerCase(), details: summary().filter(([label]) => !['Location', 'Total before tax', 'To pay today'].includes(label)), source: 'Website planner',
+        guests: plan.guests, hall: hall?.id, fulfil: String(plan.fulfil || '').toLowerCase(), details: [...summary().filter(([label]) => !['Location', 'Total before tax', 'To pay today'].includes(label)), ...(availability() ? [['Availability when sent', availability().text]] : [])], source: 'Website planner',
         guest: { name: d.name, phone: d.phone, email: d.email } });
       const lead = E.TEAM[row.lead] || {}, palace = globalThis.PalaceGuest?.page ? PalaceGuest.page('events') : 'restaurant.html?view=account&tab=events';
       form.outerHTML = `<div class="sx-field sx-team is-sent" role="status"><p><b>Sent. Your request is ${e(row.id)}.</b> ${e(lead.name || 'Our events team')} will call you at ${e(d.phone)} within one business day.</p>

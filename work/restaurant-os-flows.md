@@ -622,6 +622,29 @@ One record per event (`palace-events.js`, `PalaceEvents`), shared by the website
 
 **Ballroom & halls** shows each hall (Royal Cellar, Skylark Hall 2, Galaxy Hall 1, Galaxy + Skylark) by date, midday and evening. Free slots can be held in one tap; the combined hall blocks both rooms. **Packages & pricing** lists the banquet packages, catering menus, feasts and trays, décor looks and pieces, bar packages, extras and offers that guests see on the website, with **Sample price** where the restaurant hasn't confirmed a price.
 
+**Changing prices.** On **Packages & pricing**, **Edit prices** turns every price on the tab into a field. The tabs are Halls & terms, Banquet packages, Catering, Décor, Bar & extras and Offers. Staff can also add an item (a package, menu, feast, décor look or piece, bar package or extra), take one off the website, or delete one they added. Changes are kept in `palace-pricing.js` (`PalacePricing`, storage key `palace-event-pricing`). They are laid over `restaurant-event-catalog.js` as soon as each page loads, so the website, the planner and the dashboard show the new prices at once. A changed price shows **Was $…**. **Price changes** lists who changed what and when, and managers can go back to the original list.
+
+| Who can change prices | Tabs |
+|---|---|
+| Owner, general manager, manager | All |
+| Sofia (catering & events) | Banquet packages, Catering, Offers |
+| Rohan (banquet & ballroom) | Halls & terms, Bar & extras |
+| Ayesha (décor) | Décor |
+| Finance | Halls & terms |
+
+Everyone else sees the prices but can't change them.
+
+**Rates and availability.**
+- **Halls & terms** sets each hall's rental, the booking terms, and three rate rules: Friday and Saturday evenings, midday, and busy-season months. The rules are off until someone sets them. The price guide in a quote uses them; the website shows the standard rental.
+- **Event requests → Catering** shows the kitchen's next 14 days: orders and guests against a daily limit (Open, Busy, Full).
+- **Event requests → Décor** shows the décor team's setups against its daily limit.
+- The limits are set on the Catering and Décor tabs of Packages & pricing. A new catering or décor request over the limit is refused, with the reason.
+- In the preview, the kitchen count includes sample tray orders.
+
+**Price guide in quotes.** **Quote & payment** starts from the price list: the package and its extra guests, or the hall at that day's rate plus a menu or décor look. **Use this** fills in the total and the deposit.
+
+**What the guest sees.** In the planner, **Send to the events team** first says whether the hall, the kitchen or the décor team is free on the chosen day. The same line goes to the team with the request, as "Availability when sent".
+
 **Rewards and gift cards on the dashboard.** My Palace shares each member's rewards and gift cards (`palace-guest-summary`). They show on **Loyalty & rewards** (My Palace members), **Gift cards** (In My Palace) and **Counter redemption**, where the cashier finds a member by phone, email or member number, redeems a ready reward or takes money off a gift card. My Palace then shows the reward as used and the lower balance.
 
 ---

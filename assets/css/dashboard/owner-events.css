@@ -102,3 +102,47 @@
 .plus-rewards form.suite-form .suite-fields{display:block}
 .plus-rewards form.suite-form .field{width:120px;font-size:12px}
 .plus-rewards form.suite-form .suite-actions{margin:0}
+
+/* Packages & pricing: who handles it, edit in place, history */
+.pp-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--os-rule);border-radius:10px;background:var(--os-card)}
+.pp-bar .es-by{margin:0}
+.pp-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pp-in{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid #b9c6d1;border-radius:8px;background:#fff}
+.pp-in:focus-within{border-color:var(--os-purple);box-shadow:0 0 0 2px #1f706433}
+.pp-in input{width:96px;min-height:32px;padding:0;border:0;outline:0;background:none;font:600 15px/1 var(--os-font);font-variant-numeric:tabular-nums;color:var(--os-ink)}
+.pp-in span{color:var(--os-muted);font-size:13px;white-space:nowrap}
+.pp-was{margin-left:6px;font-weight:700}
+.pp-show{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--os-muted);white-space:nowrap}
+.pp-table th small,.pp-table td small{font-weight:500}
+.pp-table th .os-badge,.pp-table th .pp-show,.pp-table th .btn{margin-left:6px}
+.pp-off>*:not(:last-child),.pp-off img{opacity:.5}
+tr.pp-off th,tr.pp-off td:not(:last-child){opacity:.55}
+.es-pack.pp-off{background:repeating-linear-gradient(-45deg,#fff,#fff 8px,#f6f7f9 8px,#f6f7f9 16px)}
+.pp-pack-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}
+.pp-pack-in label{display:grid;gap:3px}
+.pp-pack-in .pp-in input{width:100%}
+.pp-rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.pp-months{display:flex;flex-wrap:wrap;gap:6px 12px;grid-column:1/-1;margin:0;padding:8px 10px;border:1px solid var(--os-rule);border-radius:8px}
+.pp-months legend{padding:0 4px;font-weight:600;font-size:13px}
+.pp-months label{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+.pp-foot{position:sticky;bottom:84px;z-index:2;justify-content:flex-end;padding:10px 12px;border:1px solid var(--os-rule);border-radius:10px;background:#fffffff2;box-shadow:0 8px 20px -12px #14263a55}
+
+/* Kitchen and décor capacity by day */
+.es-caps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(132px,1fr);gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.es-cap{--tone:#165d34;display:grid;gap:5px;padding:9px 10px;border:1px solid var(--os-rule);border-radius:10px;background:var(--os-card);font:inherit;color:var(--os-ink);text-align:left;cursor:pointer}
+.es-cap:hover{border-color:var(--os-purple)}
+.es-cap b{font-size:13.5px}
+.es-cap small{color:var(--os-muted);font-size:12px;line-height:1.25}
+.es-cap em{justify-self:start;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--tone) 12%,#fff);color:var(--tone);font:700 11.5px/1.5 var(--os-font)}
+.es-cap-bar{height:5px;overflow:hidden;border-radius:5px;background:var(--os-paper)}
+.es-cap-bar i{display:block;height:100%;background:var(--tone)}
+.es-cap.is-busy{--tone:#8f580a}
+.es-cap.is-full{--tone:#ad253c;background:#fffafa}
+
+/* The price list's suggestion above a quote */
+.es-guide{margin:0 0 12px;padding:10px 12px;border:1px dashed #9fcfc6;border-radius:10px;background:#f4fbf9}
+.es-guide p{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.es-guide ul{display:grid;gap:3px;margin:0;padding:0;list-style:none;font-size:13.5px}
+.es-guide li{display:flex;justify-content:space-between;gap:10px;color:var(--os-muted)}
+.es-guide li b{color:var(--os-ink);font-variant-numeric:tabular-nums}
+@media(max-width:700px){.pp-pack-in{grid-template-columns:1fr}.pp-foot{bottom:70px}}

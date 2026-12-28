@@ -834,3 +834,7 @@ body .sx :is(.sx-field input:not([type="checkbox"]),.sx-say input){border:1px so
 .sx-team .sx-btn{grid-column:1/-1;justify-self:start}
 .sx-team.is-sent{grid-template-columns:minmax(0,1fr)}
 @media(max-width:640px){.sx-team{grid-template-columns:minmax(0,1fr)}}
+.sx-team .sx-avail{display:flex;align-items:flex-start;gap:8px;margin:2px 0 4px;font-size:15px;line-height:1.4}
+.sx-team .sx-avail::before{content:"";flex:none;width:9px;height:9px;margin-top:6px;border-radius:50%;background:#3b7a55}
+.sx-team .sx-avail.is-busy::before{background:var(--gold,#b8892f)}
+.sx-team .sx-avail.is-full::before{background:var(--wine,#7a1634)}
