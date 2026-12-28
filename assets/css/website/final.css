@@ -1003,3 +1003,56 @@ body.n3 .restaurant-connect{color:var(--brand-ink)}
 /* Booking rules on the reservation form */
 .rv3-policy{margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--surface-radius,10px);font-size:14.5px;line-height:1.45}
 .rv3-policy ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+
+/* Availability: open, only a few left, fully booked (sample figures in final-reserve.js) */
+.rv3{--open:#3b7a55}
+.rv3-avail{display:flex;align-items:center;gap:4px;margin-top:4px;font:600 12.5px/1.1 var(--f-b);font-style:normal;color:var(--text-muted);white-space:nowrap}
+.rv3-avail::before,.rv3-legend span::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor}
+.rv3-days button.is-free .rv3-avail,.rv3-legend .is-free{color:var(--open)}
+.rv3-days button.is-few .rv3-avail,.rv3-legend .is-few{color:var(--gold)}
+.rv3-days button.is-booked .rv3-avail,.rv3-legend .is-booked{color:var(--wine)}
+.rv3-days button.is-booked{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.rv3-days button.is-booked b{color:var(--text-muted);text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,var(--wine) 60%,transparent)}
+.rv3-days button.is-closed .rv3-avail::before{display:none}
+.rv3-days button[aria-pressed="true"]{background:var(--wine-2);box-shadow:none}
+.rv3-days button[aria-pressed="true"] .rv3-avail{color:var(--champagne)}
+.rv3-days button[aria-pressed="true"] b{color:var(--on-photo);text-decoration:none}
+.rv3-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:15px}
+.rv3-legend span{display:inline-flex;align-items:center;gap:7px}
+.rv3-legend span::before{width:9px;height:9px}
+.rv3-status{display:grid;gap:6px;margin:-4px 0 16px;font-size:17px;line-height:1.45}
+.rv3-status>span{display:block}
+.rv3-alt{display:flex;flex-wrap:wrap;gap:8px}
+.rv3-status b{font-weight:600}
+.rv3-status small{color:var(--text-muted);font-size:14.5px}
+.rv3-status.is-booked{padding:14px 16px;border-radius:var(--radius);background:var(--rose)}
+.rv3-chip{min-height:40px;padding:6px 14px;border:0;border-radius:999px;background:var(--bg-3);box-shadow:inset 0 0 0 1.5px var(--open);color:var(--text);font:600 15.5px/1.1 var(--f-b);font-variant-numeric:tabular-nums}
+.rv3-chip:hover{background:var(--open);color:#fff}
+.rv3-near{display:grid;gap:10px;margin:0 0 18px;padding:14px 16px;border-radius:var(--radius);background:var(--rose);font-size:17px;animation:rv3-in .3s var(--ease,ease)}
+.rv3-near p{margin:0}
+.rv3-near>div{display:flex;flex-wrap:wrap;gap:8px}
+.rv3-near a{display:inline-flex;align-items:center;gap:8px;justify-self:start;color:var(--wine);font-weight:600;text-underline-offset:4px}
+.rv3-near .ico{width:18px;height:18px}
+@keyframes rv3-in{from{opacity:0;translate:0 -6px}}
+.rv3-part button{display:grid;place-content:center;gap:2px}
+.rv3-part button small{font:600 12px/1 var(--f-b);color:var(--gold)}
+.rv3-part .is-few{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--gold) 70%,transparent)}
+.rv3-part .is-booked{background:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent);color:var(--text-muted);cursor:not-allowed}
+.rv3-part .is-booked:hover{background:transparent;color:var(--text-muted)}
+.rv3-part .is-booked small{color:var(--wine);font-weight:500}
+.rv3-part button[aria-pressed="true"] small{color:var(--champagne)}
+.rv3-seats button small{margin-top:-4px;color:var(--open);font:600 15px/1.2 var(--f-b)}
+.rv3-seats .is-size small{color:var(--text-muted);font-weight:500}
+.rv3-seats .is-booked small{color:var(--wine)}
+.rv3-seats :is(.is-size,.is-booked){cursor:not-allowed}
+.rv3-seats :is(.is-size,.is-booked) .rv3-photo img{filter:grayscale(.85);opacity:.55}
+.rv3-seats :is(.is-size,.is-booked):hover .rv3-photo img{scale:1}
+.rv3-seats :is(.is-size,.is-booked) b{color:var(--text-muted)}
+.rv3-card .rv3-ok{display:flex;align-items:center;gap:9px;margin:10px 0 2px!important;color:var(--on-photo)!important}
+.rv3-card .rv3-ok::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#7fd19c}
+.rv3-card .rv3-ok.is-few::before{background:var(--champagne)}
+.rv3-card .rv3-ok.is-booked::before{background:#e58f8f}
+.rv3-full{display:grid;gap:12px;padding:16px;border-radius:var(--radius);background:var(--rose);font-size:17px}
+.rv3-full p{margin:0}
+@media(max-width:640px){.rv3-days button{flex-basis:72px}.rv3-avail{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.rv3-near{animation:none}}

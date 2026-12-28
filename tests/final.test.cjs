@@ -119,3 +119,16 @@ test('the table page offers open times only, and reads a typed table', () => {
   assert.deepEqual({ ...read('book a table for four tonight at 7', branch) }, { people: 4, date: '2026-12-16', minute: 1140 });
   assert.deepEqual({ ...read('are you open on Christmas?', branch) }, {});
 });
+
+/* Sample availability: the same answer every visit, busy when restaurants are busy */
+test('the table page shows which times are free, nearly gone or booked', () => {
+  const page = assistants();
+  vm.runInContext(source('final-reserve.js'), page);
+  const { free, stateOf } = page.finalTable, today = '2026-12-28';
+  assert.equal(free('2027-01-02', 1170, 2, today), free('2027-01-02', 1170, 2, today));   // steady, not random
+  assert.equal(free('2026-12-31', 1200, 2, today), 0);                                     // New Year's Eve dinner sold out
+  assert.equal(free('2027-01-04', 1170, 20, today), 0);                                    // past 12, the party calls
+  const tuesdayLunch = free('2027-01-05', 690, 2, today), saturdayDinner = free('2027-01-02', 1170, 4, today);
+  assert.ok(tuesdayLunch > saturdayDinner, `${tuesdayLunch} > ${saturdayDinner}`);
+  assert.deepEqual([0, 1, 2, 3].map(stateOf), ['booked', 'few', 'few', 'free']);
+});
