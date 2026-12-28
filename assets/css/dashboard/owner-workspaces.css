@@ -425,7 +425,7 @@
 
 /* Number tiles slider (simple-view.js): four at a time, swipe or arrows, snaps to a tile. Replaces "+N more". */
 .os-metric-slider{position:relative;margin-bottom:14px;--per:4}
-.os-metric-slider>.os-metrics.is-slide{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:calc((100% - (var(--per) - 1) * 8px) / var(--per));gap:8px;margin:0;padding:2px 1px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:1px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.os-metric-slider>.os-metrics.is-slide{display:grid;grid-auto-flow:column;grid-template-columns:none!important;grid-auto-columns:calc((100% - (var(--per) - 1) * 8px) / var(--per));gap:8px;margin:0;padding:2px 1px 4px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:1px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .os-metric-slider>.os-metrics.is-slide::-webkit-scrollbar{display:none}
 .os-metric-slider>.os-metrics.is-slide>.os-kpi{scroll-snap-align:start}
 .os-metric-slider>.os-metrics.is-slide:focus-visible{outline:2px solid var(--action,var(--os-purple));outline-offset:3px;border-radius:12px}

@@ -101,11 +101,19 @@
 
   /* ------------------------------------------------------------------ Tables & QR ordering (blueprint 15.3) */
   const STATES = { free: ['Free', 'slate'], seated: ['Seated', 'blue'], ordering: ['Ordering', 'purple'], served: ['Food served', 'green'], bill: ['Bill requested', 'gold'], help: ['Needs a server', 'red'] };
+  const AREAS = ['Main Hall', 'Window', 'Patio', 'Private'];
+  const MEAL = 90; // minutes a table usually takes; past it the time bar turns amber
+  const STEPS = [['seated', 'Seated'], ['ordering', 'Ordered'], ['served', 'Food served'], ['bill', 'Bill']];
+  const FLOOR = [['all', 'All tables'], ['attention', 'Needs you'], ['dining', 'Dining'], ['free', 'Free']];
+  const asking = t => t.state === 'help' || t.state === 'bill' && !t.brought; // waiting on a person
+  const labelOf = t => t.state === 'bill' && t.brought ? ['Bill on table', 'gold'] : STATES[t.state];
+  const since = iso => Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  const duration = min => min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`;
   const qrSeed = () => ({
     tables: Array.from({ length: 20 }, (_, i) => {
       const n = i + 1, pattern = ['free', 'served', 'ordering', 'free', 'bill', 'seated', 'free', 'help', 'served', 'free', 'free', 'ordering', 'free', 'served', 'free', 'free', 'seated', 'free', 'free', 'free'][i];
       return { n, area: n <= 8 ? 'Main Hall' : n <= 12 ? 'Window' : n <= 16 ? 'Patio' : 'Private', seats: n % 5 === 0 ? 6 : n % 3 === 0 ? 2 : 4, state: pattern,
-        guests: pattern === 'free' ? 0 : 2 + (n % 4), since: pattern === 'free' ? null : minutesAgo(12 + n * 3), total: pattern === 'free' || pattern === 'seated' ? 0 : 38 + n * 7.35,
+        guests: pattern === 'free' ? 0 : Math.min(n % 5 === 0 ? 6 : n % 3 === 0 ? 2 : 4, 2 + (n % 4)), since: pattern === 'free' ? null : minutesAgo(12 + n * 3), asked: ['help', 'bill'].includes(pattern) ? minutesAgo(2 + n % 5) : null, sample: true, total: pattern === 'free' || pattern === 'seated' ? 0 : 38 + n * 7.35,
         rounds: pattern === 'free' || pattern === 'seated' ? [] : [['Butter Chicken', 'Garlic Naan ×2', 'Mango Lassi'], ...(n % 2 ? [['Gulab Jamun ×2']] : [])],
         code: 'T' + String(n).padStart(2, '0') + '-' + (4200 + n * 37).toString(36).toUpperCase(), scans: 30 + ((n * 17) % 60), codeStatus: 'Active', created: '2026-11-02' };
     }),
@@ -125,39 +133,89 @@
     const eye = (x, y) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`;
     return `<svg class="plus-qr" viewBox="-1 -1 23 23" width="${size}" height="${size}" role="img" aria-label="QR code ${esc(code)}"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><path fill-rule="evenodd" fill="#13284b" d="${eye(0, 0)}${eye(14, 0)}${eye(0, 14)}${cells.join('')}"/></svg>`;
   }
+  // Sample tables seated days ago in a saved preview are seated again, so times stay believable; nobody sits at more seats than the table has
+  function fresh(d) {
+    for (const t of d.tables) {
+      if (t.state === 'free') continue;
+      t.guests = Math.max(1, Math.min(t.seats, t.guests || 1));
+      if (!t.since || since(t.since) > 300) t.since = minutesAgo(12 + t.n * 3);
+      if (asking(t) && (!t.asked || since(t.asked) > 60)) t.asked = minutesAgo(2 + t.n % 5);
+    }
+    return d;
+  }
+  const inGroup = (t, group) => group === 'all' || (group === 'attention' ? asking(t) : group === 'free' ? t.state === 'free' : t.state !== 'free');
+  function tableCard(t, picked) {
+    const [label, tone] = labelOf(t), busy = t.state !== 'free', min = busy ? since(t.since) : 0;
+    const seats = Array.from({ length: t.seats }, (_, i) => `<i${i < t.guests ? ' class="on"' : ''}></i>`).join('');
+    return `<button type="button" class="plus-table state-${t.state}${min > MEAL ? ' is-long' : ''}" data-suite-action="select" data-value="T${t.n}" aria-pressed="${picked}"
+        aria-label="Table ${t.n}, ${esc(label)}, ${busy ? `${t.guests} of ${t.seats} seats, ${duration(min)}${t.total ? ', bill ' + esc(amount(t.total)) : ''}` : t.seats + ' seats'}">
+        <span class="plus-t-head"><span class="plus-t-num"><small>Table</small>${t.n}</span><span class="plus-t-state tone-${tone}">${esc(label)}</span></span>
+        <span class="plus-t-seats" aria-hidden="true">${seats}<small>${busy ? `${t.guests}/${t.seats}` : t.seats + ' seats'}</small></span>
+        ${busy ? `<span class="plus-t-meta"><span>${icon('clock')}${duration(min)}</span>${t.total ? `<strong>${esc(amount(t.total))}</strong>` : '<em>No order yet</em>'}</span>
+        <span class="plus-t-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(min / MEAL * 100))}%"></i></span>`
+        : `<span class="plus-t-meta"><em>Ready for guests</em></span>`}
+      </button>`;
+  }
+  function tableDetail(t) {
+    const [label, tone] = labelOf(t), busy = t.state !== 'free', step = STEPS.findIndex(([id]) => id === (t.state === 'help' ? 'served' : t.state));
+    const head = pill(label, tone) + action('close-detail', '×', '', { 'aria-label': 'Close table details' });
+    if (!busy) return panel(`Table ${t.n} · ${t.area}`, `<p class="plus-free-line">Free · ${t.seats} seats · code ${esc(t.code)}</p>` +
+      form('table-seat', `<input type="hidden" name="n" value="${t.n}">` + field('guests', 'Guests', String(Math.min(2, t.seats)), Array.from({ length: t.seats }, (_, i) => [String(i + 1), `${i + 1} ${i ? 'guests' : 'guest'}`])), submit('Seat guests')) +
+      `<div class="suite-actions">${action('qr-print', 'Print table code', '', { 'data-value': 'T' + t.n })}<a class="btn" href="order-flow.html?table=${t.n}" target="_blank" rel="noopener">Try it as a guest</a></div>`, head, 'suite-detail plus-detail');
+    const next = { seated: ['table-step', 'Order taken', 'ordering'], ordering: ['table-step', 'Food served', 'served'], served: ['table-step', 'Bring the bill', 'bill'], bill: t.brought ? ['table-close', 'Paid · close table', ''] : ['table-clear', 'Bill brought', ''], help: ['table-clear', 'Server is on the way', ''] }[t.state];
+    const ask = asking(t) ? `<p class="plus-ask tone-${tone}">${icon('bell')}<span><strong>${t.state === 'help' ? 'Asked for a server' : 'Asked for the bill'}</strong> ${duration(since(t.asked))} ago</span></p>` : '';
+    return panel(`Table ${t.n} · ${t.area}`, ask +
+      `<ol class="plus-steps-line" aria-label="Where this table is">${STEPS.map(([, name], i) => `<li class="${i < step ? 'done' : i === step ? 'now' : ''}"${i === step ? ' aria-current="step"' : ''}>${esc(name)}</li>`).join('')}</ol>` +
+      `<dl class="plus-facts"><div><dt>Guests</dt><dd>${t.guests} of ${t.seats} seats</dd></div><div><dt>Seated</dt><dd>${esc(clock(t.since))} · ${duration(since(t.since))}</dd></div><div><dt>Bill so far</dt><dd>${esc(amount(t.total))}</dd></div><div><dt>Table code</dt><dd>${esc(t.code)}</dd></div></dl>` +
+      `<h3 class="adm-sub">Orders from the table</h3>${t.rounds.length ? `<ol class="plus-rounds">${t.rounds.map((r, i) => `<li><strong>Round ${i + 1}</strong> ${esc(r.join(', '))}</li>`).join('')}</ol>` : empty('No orders yet.')}` +
+      `<div class="suite-actions">${action(next[0], next[1], 'os-primary', { 'data-value': t.n + (next[2] ? ':' + next[2] : '') })}${t.state === 'bill' && t.brought ? '' : action('table-close', 'Close table', '', { 'data-value': t.n })}</div>`, head, 'suite-detail plus-detail');
+  }
   function qr() {
-    const d = store('qr', qrSeed), group = tab('sessions');
-    const open = d.tables.filter(t => t.state !== 'free'), asks = d.tables.filter(t => ['bill', 'help'].includes(t.state));
-    const sessions = `<div class="plus-floor">${d.tables.map(t => `<button type="button" class="plus-table state-${t.state}" data-suite-action="table-open" data-value="${t.n}">
-        <span class="plus-table-top"><strong>Table ${t.n}</strong>${pill(STATES[t.state][0], STATES[t.state][1])}</span>
-        <small>${esc(t.area)} · ${t.seats} seats</small>
-        ${t.state === 'free' ? '<small>Ready for guests</small>' : `<small>${t.guests} guests · ${Math.round((Date.now() - Date.parse(t.since)) / 60000)} min${t.total ? ' · ' + amount(t.total) : ''}</small>`}
-      </button>`).join('')}</div>`;
+    const d = fresh(store('qr', qrSeed)), group = tab('sessions');
+    const open = d.tables.filter(t => t.state !== 'free'), asks = d.tables.filter(asking).sort((a, b) => Date.parse(a.asked) - Date.parse(b.asked));
+    const floor = FLOOR.some(([id]) => id === ui().floor) ? ui().floor : 'all';
+    const picked = d.tables.find(t => 'T' + t.n === ui().selected) || null;
+    const count = id => d.tables.filter(t => inGroup(t, id)).length;
+    const chips = `<div class="plus-chips" role="group" aria-label="Show tables">${FLOOR.map(([id, name]) => `<button type="button" class="plus-chip chip-${id}" data-suite-action="qr-floor" data-value="${id}" aria-pressed="${floor === id}">${esc(name)} <b>${count(id)}</b></button>`).join('')}
+      <span class="plus-legend" aria-hidden="true">${['seated', 'ordering', 'served', 'bill', 'help'].map(id => `<span class="tone-${STATES[id][1]}">${id === 'bill' ? 'Bill' : STATES[id][0]}</span>`).join('')}</span></div>`;
+    const now = asks.length ? `<section class="plus-now" aria-label="Tables that need you now"><h3>${icon('bell')} Needs you now</h3><ul>${asks.map(t => `<li class="state-${t.state}">
+        <button type="button" class="plus-now-what" data-suite-action="select" data-value="T${t.n}"><strong>Table ${t.n} <small>· ${t.area}</small></strong><span>${t.state === 'help' ? 'Needs a server' : 'Wants the bill'} · waiting ${duration(since(t.asked))}</span></button>
+        ${action('table-clear', t.state === 'help' ? 'On my way' : 'Bill brought', 'os-small os-primary', { 'data-value': t.n })}</li>`).join('')}</ul></section>` : '';
+    const areas = AREAS.map(area => {
+      const all = d.tables.filter(t => t.area === area), shown = all.filter(t => inGroup(t, floor));
+      if (!shown.length) return '';
+      const guests = all.reduce((n, t) => n + (t.state === 'free' ? 0 : t.guests), 0), free = all.filter(t => t.state === 'free').length;
+      return `<section class="plus-area" aria-label="${esc(area)}"><header><h3>${esc(area)}</h3><span>${free} of ${all.length} free · ${guests} ${guests === 1 ? 'guest' : 'guests'}</span></header>
+        <div class="plus-floor">${shown.map(t => tableCard(t, picked === t)).join('')}</div></section>`;
+    }).join('') || empty(floor === 'attention' ? 'No table needs you right now.' : 'No tables in this view.');
+    const sessions = split(panel('Live Tables', chips + now + areas + `<p class="adm-muted">Tap a table to see its orders and move it along.</p>`), picked ? tableDetail(picked) : '', 'plus-floor-split');
     const codes = table(['QR code', 'Opens', 'Scans (30 days)', 'Status', ''], d.tables.map(t => ({ id: 'T' + t.n, cells: [`<span class="plus-code">${qrArt(t.code, 40)}<span><strong>Table ${t.n}</strong><small>${esc(t.code)}</small></span></span>`, `Table ${t.n} ordering`, String(t.scans), pill(t.codeStatus, t.codeStatus === 'Active' ? 'green' : 'red'),
       `<a class="btn os-small" href="order-flow.html?table=${t.n}" target="_blank" rel="noopener">Try it</a>${action('qr-print', 'Print', 'os-small', { 'data-value': 'T' + t.n })}${action('qr-regenerate', 'New Code', 'os-small', { 'data-value': 'T' + t.n })}${t.codeStatus === 'Active' ? action('qr-revoke', 'Turn Off', 'os-small', { 'data-value': 'T' + t.n }) : action('qr-restore', 'Turn On', 'os-small', { 'data-value': 'T' + t.n })}`] })), { limit: 8 }) +
       panel('Other QR Codes', table(['QR code', 'Opens', 'Scans', 'Status', ''], d.other.map(o => ({ id: o.id, cells: [`<span class="plus-code">${qrArt(o.code, 40)}<span><strong>${esc(o.name)}</strong><small>${esc(o.code)}</small></span></span>`, esc(o.for), String(o.scans), pill(o.status, o.status === 'Active' ? 'green' : 'slate'), action('qr-print', 'Print', 'os-small', { 'data-value': o.id })] })), { paginate: false }), action('qr-new', '+ New QR Code'));
     const S_ = d.settings;
     const settings = panel('Table Ordering Settings', `<ul class="adm-toggles">${[['order', 'Guests can order from their table', 'Scanning the table code opens the menu with the table already chosen'], ['pay', 'Guests can pay at the table', 'Card, Apple Pay or Google Pay from their phone, or pay the server'], ['call', 'Show a “Call a server” button', 'Alerts the floor on this screen and on the manager’s phone'], ['bill', 'Show an “Ask for the bill” button', ''], ['auto', 'Send table orders to the kitchen without a server checking', 'Off: a server confirms the first order at each table'], ['idle', 'Close a table after 3 hours with no orders', 'The code keeps working for the next guests']].map(([key, name, sub]) => `<li><span><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${toggle('qr-setting', key, S_[key], name)}</li>`).join('')}</ul>`) +
       note('A code that is turned off shows guests “Please ask a server” instead of the menu. Making a new code turns the old one off at once.');
+    const guests = open.reduce((n, t) => n + t.guests, 0), seats = d.tables.reduce((n, t) => n + t.seats, 0);
     return page('Table QR Ordering', 'Guests scan the code on their table to see the menu, order and pay. Watch every table here.', 'table',
       action('qr-new', '+ New QR Code', 'os-primary') + `<a class="btn" href="order-flow.html?table=12" target="_blank" rel="noopener">Try table 12 as a guest</a>`,
-      metrics([['Tables in use', `${open.length} of ${d.tables.length}`, 'table', 'blue'], ['Asking for help', String(asks.length), 'bell', asks.length ? 'red' : 'green'], ['Open bills', amount(open.reduce((n, t) => n + t.total, 0)), 'coin', 'orange'], ['Codes turned off', String(d.tables.filter(t => t.codeStatus !== 'Active').length), 'warning', 'slate']]) +
+      metrics([['Tables in use', `${open.length} of ${d.tables.length}`, 'table', 'blue'], ['Asking for help', String(asks.length), 'bell', asks.length ? 'red' : 'green'], ['Guests seated', `${guests} of ${seats} seats`, 'people', 'purple'], ['Open bills', amount(open.reduce((n, t) => n + t.total, 0)), 'coin', 'orange'], ['Codes turned off', String(d.tables.filter(t => t.codeStatus !== 'Active').length), 'warning', 'slate']]) +
       tabs([['sessions', 'Live Tables', 'table'], ['codes', 'QR Codes', 'menu'], ['settings', 'Settings', 'gear']], group) +
-      (group === 'codes' ? panel('Table QR Codes', codes) : group === 'settings' ? settings : panel('Live Tables', sessions + `<p class="adm-muted">Tap a table to see its orders, clear a request or close it.</p>`)));
+      (group === 'codes' ? panel('Table QR Codes', codes) : group === 'settings' ? settings : sessions));
   }
   function qrAct(cmd, value) {
     const d = store('qr', qrSeed);
-    const t = d.tables.find(item => 'T' + item.n === value || String(item.n) === value);
-    if (cmd === 'table-open' && t) {
-      modal(`Table ${t.n} · ${t.area}`, t.state === 'free' ? `<p>Free · ${t.seats} seats. Code ${esc(t.code)}.</p><div class="suite-actions">${action('table-seat', 'Seat Guests', 'os-primary', { 'data-value': t.n })}</div>`
-        : `${list([['Status', STATES[t.state][0], 'bell'], ['Guests', String(t.guests), 'people'], ['Seated', clock(t.since), 'clock'], ['Bill so far', amount(t.total), 'coin']])}
-          <h3 class="adm-sub">Orders from the table</h3>${t.rounds.length ? `<ol class="plus-rounds">${t.rounds.map((r, i) => `<li><strong>Round ${i + 1}</strong> ${esc(r.join(', '))}</li>`).join('')}</ol>` : empty('No orders yet.')}
-          <div class="suite-actions">${['help', 'bill'].includes(t.state) ? action('table-clear', t.state === 'help' ? 'Server Is on the Way' : 'Bill Brought', 'os-primary', { 'data-value': t.n }) : ''}${action('table-close', 'Close Table', '', { 'data-value': t.n })}</div>`);
-      return;
+    const [key, to] = String(value ?? '').split(':');
+    const t = d.tables.find(item => 'T' + item.n === key || String(item.n) === key);
+    if (cmd === 'qr-floor') { ui().floor = value; env().refresh(); return; }
+    if (cmd === 'table-open' && t) { ui().selected = 'T' + t.n; env().refresh(); return; }
+    if (cmd === 'table-step' && t && STATES[to]) {
+      t.state = to;
+      if (to === 'ordering' && !t.rounds.length) { t.rounds = [['Order taken by the server']]; t.total ||= 24 + t.guests * 14.5; }
+      if (to === 'bill') Object.assign(t, { brought: true, asked: null }); // the server brought it without being asked
+      save(`Table ${t.n}: ${STATES[to][0].toLowerCase()}.`);
     }
-    if (cmd === 'table-seat' && t) { Object.assign(t, { state: 'seated', guests: 2, since: new Date().toISOString() }); close(); save(`Table ${t.n} seated.`); }
-    if (cmd === 'table-clear' && t) { t.state = 'served'; close(); save(`Table ${t.n}: request cleared.`); }
-    if (cmd === 'table-close' && t) { Object.assign(t, { state: 'free', guests: 0, since: null, total: 0, rounds: [] }); close(); save(`Table ${t.n} closed.`); }
+    if (cmd === 'table-clear' && t) { const bill = t.state === 'bill'; Object.assign(t, bill ? { brought: true } : { state: 'served' }, { asked: null }); save(bill ? `Table ${t.n}: the bill is on the table.` : `Table ${t.n}: a server is on the way.`); }
+    if (cmd === 'table-close' && t) { Object.assign(t, { state: 'free', guests: 0, since: null, asked: null, total: 0, rounds: [], brought: false }); if (ui().selected === 'T' + t.n) ui().selected = 'none'; save(`Table ${t.n} closed and free for the next guests.`); }
     if (cmd === 'qr-revoke' && t) { t.codeStatus = 'Off'; save(`Table ${t.n} code turned off. Guests see “Please ask a server”.`); }
     if (cmd === 'qr-restore' && t) { t.codeStatus = 'Active'; save(`Table ${t.n} code turned on.`); }
     if (cmd === 'qr-regenerate' && t) { t.code = 'T' + String(t.n).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 6).toUpperCase(); t.codeStatus = 'Active'; t.scans = 0; save(`New code for table ${t.n}. The old code stopped working. Print the new one.`); }
@@ -170,6 +228,10 @@
   }
   function qrSubmit(name, data) {
     const d = store('qr', qrSeed);
+    if (name === 'table-seat') {
+      const t = d.tables.find(item => String(item.n) === data.get('n'));
+      if (t) { Object.assign(t, { state: 'seated', guests: Math.max(1, Math.min(t.seats, Number(data.get('guests')) || 1)), since: new Date().toISOString(), asked: null, total: 0, rounds: [] }); save(`Table ${t.n} seated with ${t.guests} ${t.guests === 1 ? 'guest' : 'guests'}.`); }
+    }
     if (name === 'qr-new') { const v = Object.fromEntries(data); d.other.unshift({ id: uid('QR'), name: v.name, for: { menu: 'Opens the menu', pickup: 'Order ahead for pickup', campaign: 'Campaign: ' + v.name }[v.kind], code: v.name.replace(/[^a-z0-9]/gi, '').slice(0, 8).toUpperCase() || 'NEW', scans: 0, status: 'Active' }); ui().tab = 'codes'; close(); save('QR code created.'); }
   }
   S.register('qr', { title: 'Table QR Ordering', render: qr, act: qrAct, submit: qrSubmit });
