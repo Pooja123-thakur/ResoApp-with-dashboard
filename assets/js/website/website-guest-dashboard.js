@@ -329,7 +329,19 @@
         <div class="gd-row"><label class="sr-only" for="cnt-${e(row.id)}">Final guest count</label><input id="cnt-${e(row.id)}" name="guests" type="number" min="1" max="${c.cap || 2000}" required value="${c.final ?? row.guests}" inputmode="numeric" data-per="${c.perGuest && row.guests ? Math.round(row.total / row.guests) : 0}"><button class="gd-btn gd-small gd-solid" type="submit">${c.final != null ? 'Update count' : 'Confirm count'}</button></div>
         <p class="gd-fine" data-gd-newtotal>${c.perGuest ? 'Food is priced per guest: ' + cents(Math.round(row.total / Math.max(1, row.guests))) + ' each.' : 'Your price stays the same.'}${c.cap ? ' The hall holds ' + c.cap + '.' : ''}</p></form>`
       : `<div class="gd-ev-box"><h4>Final guest count</h4><p class="gd-muted">${c.final != null ? `<b>${c.final}</b> guests, locked ${e(day(c.due, { month: 'short', day: 'numeric' }))}.` : `It was due ${e(day(c.due, { month: 'short', day: 'numeric' }))}; we planned for <b>${row.guests}</b>.`} To change it, call ${e(R.branch?.phoneLabel || '(718) 846-1800')}.</p></div>`;
-    return `<div class="gd-ev-after">${sched}${count}</div>`;
+    return `<div class="gd-ev-after">${sched}${count}${guestList(row)}</div>`;
+  }
+  // The host's guest list for a hall event: names, family or group, meal; the team seats them and the host sees where
+  function guestList(row) {
+    const Seat = window.PalaceSeating;
+    if (!Seat || !row.hall) return '';
+    const plan = Seat.get(row), sum = Seat.summary(row);
+    const seatedAt = plan.tables.filter(t => Seat.seated(plan, t.id).length);
+    return `<form class="gd-ev-box gd-ev-guests" data-gd-guests="${e(row.id)}"><h4>Guest list and seating</h4>
+      <p class="gd-muted">${sum.guests ? `<b>${sum.guests}</b> on your list${sum.guests !== row.guests ? ` (your count is ${row.guests})` : ''}${Object.keys(sum.meals).length ? ' · ' + Object.entries(sum.meals).map(([m, n]) => e(m) + ' ' + n).join(' · ') : ''}. ${sum.seated ? `${sum.seated} seated by our team.` : 'Our team seats everyone and you’ll see the tables here.'}` : 'Add your guests and we’ll plan the seating with you.'}</p>
+      <label class="gd-field gd-wide">One guest per line: name, family or group, meal (chicken, lamb, veg, vegan, jain, kids), any allergy<textarea name="list" rows="5" maxlength="40000" placeholder="Aarav Sharma, Sharma family, chicken&#10;Diya Sharma, Sharma family, veg, nut allergy">${e(Seat.listText(plan))}</textarea></label>
+      <div class="gd-row"><button class="gd-btn gd-small gd-solid" type="submit">Save guest list</button></div>
+      ${seatedAt.length ? `<details class="gd-ev-agree"><summary>See who sits where (${seatedAt.length} tables)</summary><div class="gd-ev-plan-svg">${Seat.svg(row)}</div><ul class="gd-ev-tables">${seatedAt.map(t => `<li><b>${t.shape === 'head' ? 'Head table' : 'Table ' + e(t.n)}</b> ${Seat.seated(plan, t.id).map(g => e(g.name)).join(', ')}</li>`).join('')}</ul></details>` : ''}</form>`;
   }
   function eventCard(row, { past = false, first = false } = {}) {
     const E = EV(), service = E.SERVICES[row.service] || { name: 'Event' }, lead = E.TEAM[row.lead] || { name: 'Our events team', job: '' };
@@ -611,6 +623,14 @@
       if (done.error) { form.elements.guests.setAttribute('aria-invalid', 'true'); form.elements.guests.focus(); toast(`<span>${e(done.error)}</span>`); return; }
       flash = `Final count: ${done.guests} guests. Your total is ${cents(done.total)}.`;
       render(); main.querySelector('#ev-' + CSS.escape(id))?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (form.matches('.gd-ev-guests') && window.PalaceSeating) {
+      event.preventDefault();
+      const row = EV().get(form.dataset.gdGuests); if (!row) return;
+      const plan = window.PalaceSeating.setGuests(row, form.elements.list.value);
+      flash = `${plan.guests.length} guests saved. ${(EV().TEAM[row.lead] || { name: 'Our team' }).name.split(' ')[0]} sees the list and plans the seating.`;
+      render(); main.querySelector('#ev-' + CSS.escape(row.id))?.scrollIntoView({ block: 'center' });
       return;
     }
     if (form.matches('.gd-ev-reply')) {

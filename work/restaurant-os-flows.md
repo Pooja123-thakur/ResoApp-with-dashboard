@@ -309,7 +309,7 @@ flowchart TB
   SHELL -. "narrow screen" .-> PHONE
 ```
 
-**One place to navigate.** The sidebar runs in the order of an owner's day: Overview, Orders, Reservations, Menu, Guests, Events, Marketing, Reports, Website, Settings, Integrations. Clicking an area opens its first page, and the area opens in place to list its other pages. There is no second tab bar across the top, and no page repeats those links inside itself. Views a page already has (Waitlist and floor plan on Reservations, categories and menus on Menu, sales on Reports, tax on Payments, SEO on Pages) are not repeated in the sidebar. The per-dish sections (modifiers, allergens, nutrition, translations) open from the dish. Search and Ask AI still find every one of these by name.
+**One place to navigate.** The sidebar runs in the order of an owner's day: Overview, Orders, Reservations, Menu, Guests, Events, Marketing, Reports, Team & shifts, Website, Settings, Integrations. Clicking an area opens its first page, and the area opens in place to list its other pages. There is no second tab bar across the top, and no page repeats those links inside itself. Views a page already has (Waitlist and floor plan on Reservations, categories and menus on Menu, sales on Reports, tax on Payments, SEO on Pages) are not repeated in the sidebar. The per-dish sections (modifiers, allergens, nutrition, translations) open from the dish. Search and Ask AI still find every one of these by name.
 
 **Plain page heads.** Each page shows its name (the same words as in the sidebar) and its actions, with no icon or description line. A row of more than six tabs shows five, plus **More** for the rest.
 
@@ -327,7 +327,7 @@ flowchart TB
 | Management | **Owner** | Overview | Every area (section 10.1) | Home · Orders |
 | Management | **General manager** | Overview | Every area except Account & billing and AI agents & API | Home · Orders |
 | Management | **Branch manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders |
-| Management | **Shift lead (floor manager)** | Overview | Orders, Reservations, Menu, Guests (guest list, counter redemption, reviews), Reports (reports, forecast), Team | Home · Orders |
+| Management | **Shift lead (floor manager)** | Overview | Orders, Reservations, Menu (with Inventory & food cost), Guests (guest list, counter redemption, reviews), Reports (reports, forecast, Close the day), Team & shifts | Home · Orders |
 | Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Event requests, Ballroom & halls, Packages & pricing | Bookings · Tables |
 | Front of house | **Server** | Table QR ordering | Orders, Table QR ordering, Menu items, Counter redemption | Tables · Orders |
 | Front of house | **Cashier** | Live orders | Orders, Gift cards & meal plans, Counter redemption | Orders · Redeem |
@@ -343,6 +343,8 @@ flowchart TB
 | Office | **Marketing manager** | Offers & promotions | Offers, Campaigns, Festival planner, Social posts, Reviews, Guests, Loyalty, Gift cards, Website, Reports | Offers · Campaigns |
 | Office | **Finance & accounts** | Payments | Payments, Tax & payouts, Ledger, Issues & refunds, Reports | Payments · Refunds |
 | Platform | **Restaurant OS team (Super Admin)** | Restaurants | Restaurants, plans, usage, health, support, security, features, AI agent registry | Restaurants · Health |
+
+Every profile also has **Schedule & time clock** (Team & shifts). Managers see the whole schedule; everyone else sees **My shifts**: clock in and out, their week, time off, swaps and open shifts. **Inventory & food cost** is in the Menu area for the owner, GM, branch manager, shift lead, head chef and finance.
 
 Every phone also has **Ask AI** and **More** tabs. Ask AI can open any page the profile is allowed to see. Managers, the front desk, the head chef, events and marketing can also draft changes with it. Kitchen, counter and delivery staff use it mainly for voice order steps.
 
@@ -673,11 +675,36 @@ Everyone else sees the prices but can't change them.
 
 **Close the day** (Reports → Close the day; owner, GM, branch manager, shift lead and finance; `owner-closeout.js`):
 
-1. **Before you close:** orders still open, refunds waiting and guest reports not answered, each with a link. You can close anyway and carry them to tomorrow; they go into the day's notes.
+1. **Before you close:** orders still open, refunds waiting and guest reports not answered, each with a link. You can close anyway and carry them to tomorrow; they go into the day's notes. Staff still clocked in are listed too, with a link to the time clock.
 2. **Sales today:** sales by channel (online orders from the live board; dine-in, bar and delivery apps are labelled sample POS figures), gross to net (discounts, refunds), tax, tips and delivery fees, and sales by tender.
 3. **Count the drawer:** count by notes and coins. The page shows the expected cash (float + cash sales − paid-outs − cash tips), whether you are over or short (more than $5 needs a note), and the deposit (counted less the $300 float).
-4. **Closing duties:** kitchen, front of house and office checklists, the walk-in temperature, notes for the morning team, and the sample tip-out.
+4. **Closing duties:** kitchen, front of house and office checklists, the walk-in temperature, notes for the morning team, and the tip-out. The tip-out splits the in-house tips between the servers, bartenders, runners and hosts who clocked in today, by hours worked and points (server 1, bartender 0.8, runner 0.5, host 0.3). Before anyone has clocked in it shows a sample split.
 - **Sign off** turns on when all three are ready. A signed day locks the page, can be printed as a **Z report**, appears in **History** (with CSV export), and can be reopened by the owner, GM or manager.
+
+## 12.6 Inventory, staff schedule and seating
+
+**Inventory & food cost** (Menu → Inventory & food cost; `owner-inventory.js`). It works the way MarketMan, Toast Inventory or Restaurant365 do for one branch.
+
+- **Stock:** every item, with its count, par level, unit cost and supplier, filtered by area or status. An item that has run out raises a banner naming the dishes it stops. *Mark those dishes sold out* takes them off the website menu and MenuAssist straight away. Click an item to see the dishes it goes into, how long it lasts at the current rate, adjust the count, log waste, or add it to an order.
+- **Stock-take:** count by storage area. The variance shows in units and dollars, and every count is kept in the history.
+- **Recipes & cost:** the cost of each plate from its recipe, the food cost % and the margin. The menu-engineering chart sorts dishes into Stars, Plowhorses, Puzzles and Dogs using a week of sales. Quantities and prices can be edited, and the page suggests the price that would bring a dish to a 30% food cost.
+- **Waste:** log waste by reason, with a total for the week.
+- **Orders:** a suggested order per supplier (what is below par, rounded up to the pack size). A purchase order goes from Draft to Sent to Received. Receiving it, in full or short, updates the stock and the unit cost.
+
+**Schedule & time clock** (Team & shifts → Schedule & time clock; `owner-staffing.js`). It works the way 7shifts, Homebase or Toast Scheduling do.
+
+- **Schedule:** a week grid by department, with the sales and staff needed each day, labour cost and labour % of forecast sales. Warnings cover overtime past 40 hours, a close followed by an open with less than 10 hours' rest, shifts on approved time off, open shifts and short cover. Managers can add or edit a shift, copy last week, and publish the week (a note covers predictable-scheduling pay for changes after it is published).
+- **Time clock:** today's shifts with clock in, break, end break and clock out. Anyone late is flagged. A person who isn't on the schedule can still be clocked in.
+- **Timesheets:** scheduled hours against worked hours, overtime at 1.5×, wages, punch edits (marked as edited), approve the week, and a payroll CSV.
+- **Requests:** time off, swaps and pick-ups. Approving time off opens up that person's shifts; approving a swap moves the shift.
+- **My shifts** (every profile that isn't a manager): a punch card, this week, upcoming shifts with *Offer a swap*, open shifts to pick up, and a time-off request.
+
+**Seating chart** (Event requests → a booked banquet or ballroom event → Event sheet → *Open seating chart*; `palace-seating.js`, `owner-seating.js`).
+
+- The hall's floor plan shows a head table, rounds of ten, the dance floor, stage, bar and buffet. Tables can be dragged, or focused and moved with the arrow keys (Shift moves them further).
+- **Seat everyone** keeps each party together where it fits; the head table is used last. Tables can be added (round or long), renamed and resized (2 to 20 seats), or removed, which unseats their guests. *Print chart* gives a printable plan with a list of who sits at each table.
+- The guest list is one guest per line: "Name, party, meal, diet". Meals are counted for the kitchen, and dietary notes ("nut allergy", "no shellfish") are kept as notes, not meals. Pasting a new list keeps the tables of guests already seated.
+- The meal counts and the seated count also appear on the Event sheet and its printout. In **My Palace → Events**, the host can paste the guest list and see who sits where.
 
 ---
 
@@ -710,7 +737,8 @@ Everyone else sees the prices but can't change them.
 ## 14. Known gaps in this demo
 
 - **Updates travel through this browser.** The tracking page follows the restaurant's status, driver, refunds and curbside check-in, but only in the same browser, because there is no server yet.
-- **Sample POS figures.** Dine-in, bar, delivery-app sales and the tip-out on Close the day are sample numbers. Only online orders come from the live board.
+- **Sample POS figures.** Dine-in, bar and delivery-app sales on Close the day are sample numbers. Only online orders come from the live board.
+- **Sample stock, recipes and staff.** Inventory starts from sample suppliers, counts and weekly sales, and *Used today* follows the live online orders. The schedule starts from the Team page plus sample staff, and the time clock is seeded so that one person is late.
 - **No real payments.** A sample card is filled in and nothing is charged. "Declined" and "Still checking" are previews of those outcomes.
 - **One browser only.** Orders, event requests, rewards, website changes and festival settings are saved in the browser, not on a server. They are visible only in the browser where they were made.
 - **Moon-dependent dates.** Eid dates are expected dates. Janmashtami, Sankranti and Gurpurab differ by a day between calendars. Confirm them in the Festival planner.
@@ -732,6 +760,9 @@ Everyone else sees the prices but can't change them.
 | After the order | `assets/js/checkout/order-aftercare.js` and `assets/css/checkout/order-aftercare.css` (tracking page), `assets/js/shared/palace-guest-updates.js` (guest → board) |
 | Agreement, payments, final count, event sheet | `assets/js/shared/palace-event-plan.js` |
 | Close the day | `assets/js/dashboard/owner-closeout.js`, `assets/css/dashboard/owner-closeout.css` |
+| Inventory & food cost | `assets/js/dashboard/owner-inventory.js` (`PalaceInventory`), styles in `assets/css/dashboard/owner-ops.css` |
+| Schedule & time clock | `assets/js/dashboard/owner-staffing.js` (`PalaceStaffing`), styles in `owner-ops.css` |
+| Seating chart | `assets/js/shared/palace-seating.js` (`PalaceSeating`, plan and guest list), `assets/js/dashboard/owner-seating.js` (dashboard editor), the guest list in `website-guest-dashboard.js`; tests in `tests/palace-seating.test.cjs` |
 | Events | `assets/js/shared/palace-events.js` (the shared record, team and services), `assets/js/dashboard/owner-events-suite.js` and `assets/css/dashboard/owner-events.css` (Event requests, Ballroom & halls, Packages & pricing), the Events tab in `website-guest-dashboard.js`, the planner's send form in `restaurant-planner.js` |
 | My Palace members on the dashboard | `assets/js/dashboard/owner-palace-members.js` (Loyalty, Gift cards, Counter redemption) |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |
@@ -752,6 +783,8 @@ Everyone else sees the prices but can't change them.
 | `palace-event-requests` | Event requests, and the team's changes to website bookings |
 | `palace-guest-updates`, `palace-guest-update-results`, `palace-guest-sent` | Cancels, check-ins, reports and ratings on their way to the board, and what came of them |
 | `palace-event-plan` | Signed agreements, final counts and event sheets |
+| `palace-event-seating` | Each event's tables, floor plan and guest list |
+| `inventory-<branch>` and `staffing-<branch>` (inside the dashboard's saved state, under `suite`) | Stock, counts, waste, recipes and purchase orders; shifts, punches, requests and approved weeks |
 | `restaurant:royal-india-palace:celebration-bookings` | Bookings made in the celebration builder |
 | `palace-guest-summary` | Each My Palace member's rewards and gift cards, for the dashboard |
 | `palace-counter-use` | Rewards redeemed and gift-card money used at the counter |

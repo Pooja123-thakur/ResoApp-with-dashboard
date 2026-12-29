@@ -434,3 +434,9 @@
 .gd-ok-line .ico{width:18px;height:18px}
 .gd-ev-agree summary{cursor:pointer;color:var(--wine);font-weight:600;font-size:14px}
 .gd-ev-agree .gd-ev-terms{margin-top:8px}
+.gd-ev-guests{grid-column:1/-1}
+.gd-wide{max-width:none}
+.gd-ev-guests textarea{min-height:120px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2,#fff);color:var(--text);font:inherit;font-weight:400;resize:vertical}
+.gd-ev-plan-svg{margin:10px 0;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+.gd-ev-plan-svg svg{display:block;width:100%;height:auto}
+.gd-ev-tables{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:14px}

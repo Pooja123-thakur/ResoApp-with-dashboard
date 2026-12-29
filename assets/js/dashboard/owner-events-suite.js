@@ -39,6 +39,16 @@
     return `<ul class="es-sched">${plan.map(item => `<li><span><b>${esc(item.label)}</b><small>${item.due ? 'Due ' + esc(fmtDay(item.due)) : ''}${item.paid && item.owed ? ' · ' + esc(cash(item.paid)) + ' paid' : ''}</small></span><b>${cash(item.amount)}</b>${pill(item.state === 'paid' ? 'Paid' : item.state === 'late' ? 'Late' : 'Due', STATE_TONE[item.state])}</li>`).join('')}</ul>
       <p class="es-terms">${icon(terms ? 'check' : 'warning')}<span>${terms ? 'Agreement signed by <b>' + esc(terms.name) + '</b> on ' + esc(fmtDay(terms.at.slice(0, 10))) + ' (terms ' + esc(terms.version) + ').' : row.status === 'Quote sent' ? 'The guest signs the agreement when they accept the quote in My Palace.' : 'No signed agreement on file. Ask the guest to sign in My Palace, or keep a paper copy.'}</span></p>`;
   }
+  // Seating and meals, for events in a hall (PalaceSeating)
+  function seatingPart(row) {
+    const Seat = window.PalaceSeating;
+    if (!Seat || !row.hall) return '';
+    const sum = Seat.summary(row), meals = Object.entries(sum.meals);
+    return `<div class="es-seat"><h3 class="adm-sub">Seating and meals</h3>
+      <p>${sum.guests ? `<b>${sum.seated} of ${sum.guests}</b> guests seated at ${sum.tables} tables (${sum.seats} seats).` : 'No guest list yet: the host can add it in My Palace, or you can paste it in the seating chart.'}${sum.guests && sum.guests !== row.guests ? ` The list has ${sum.guests} names; the count is ${row.guests}.` : ''}</p>
+      ${meals.length ? `<p>${meals.map(([m, n]) => pill(m + ' ' + n, 'slate')).join(' ')}</p>` : ''}
+      ${action('seat-open', 'Open seating chart', 'os-primary')}</div>`;
+  }
   // The event sheet (BEO): final count, timeline, room, kitchen and dietary notes, staffing; printed for the team
   function sheetPart(row) {
     if (!EP()) return empty('The event sheet needs palace-event-plan.js.');
@@ -54,6 +64,7 @@
         field('room', 'Room setup', s.room, 'textarea', { maxlength: 400, placeholder: 'Round tables of 10, head table, dance floor, stage left…' }) +
         field('kitchen', 'Kitchen notes', s.kitchen, 'textarea', { maxlength: 400, placeholder: 'Spice level, when the buffet opens, cake from outside…' }),
         submit('Save event sheet', 'save', '') + action('ev-sheet-print', 'Print event sheet', '') + action('ev-sheet-send', s.sentAt ? 'Send again to the team' : 'Send to the kitchen and team', 'os-primary'), row.id)}
+      ${seatingPart(row)}
       <h3 class="adm-sub">Staffing for ${esc(row.guests || 0)} guests</h3>${list(s.staff.map(([role, n]) => [role, String(n), 'people']))}
       ${s.sentAt ? `<p class="adm-muted">Sent to the team ${esc(s.sentAt.replace('T', ' at '))}.</p>` : ''}`;
   }
@@ -197,6 +208,7 @@
   }
   function requestAct(cmd, value, control) {
     const row = E().get(ui().selected);
+    if (cmd.startsWith('seat-')) return window.OwnerSeating?.act(cmd, value, control, row);
     if (cmd === 'ev-stage') { ui().stage = value; ui().page = 1; env().refresh(); }
     if (cmd === 'ev-mine') { ui().mine = control.checked; ui().page = 1; env().refresh(); }
     if (cmd === 'ev-new') newRequest();
@@ -245,6 +257,7 @@
       field('reason', 'Message to the guest', 'We are sorry we can’t host this one. ', 'textarea', { required: true, maxlength: 400 }), submit('Cancel request', 'save', 'os-danger'), row.id));
   }
   function requestSubmit(name, data, mode, element) {
+    if (name.startsWith('seat-')) return window.OwnerSeating?.submit(name, data, E().get(ui().selected), element);
     const values = Object.fromEntries(data), id = element.dataset.id, row = id ? E().get(id) : null;
     if (name === 'ev-new') {
       if (values.hall && values.slot) {
@@ -303,7 +316,7 @@
       close(); return say(row.id + ' cancelled.');
     }
   }
-  S.register('events', { title: 'Event requests', render: requests, act: requestAct, submit: requestSubmit });
+  S.register('events', { title: 'Event requests', render: requests, act: requestAct, submit: requestSubmit, change: control => window.OwnerSeating?.change(control, E().get(ui().selected)) });
 
   /* ------------------------------------------------------------ Ballroom & halls */
   function halls() {

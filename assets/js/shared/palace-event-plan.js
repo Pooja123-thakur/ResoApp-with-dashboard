@@ -144,6 +144,7 @@
       ${sec('Dietary and allergens', s.dietary ? `<p>${esc(s.dietary)}</p>` : '<p>None given.</p>')}
       ${sec('Room setup', s.room ? `<p>${esc(s.room)}</p>` : '')}
       ${sec('Kitchen notes', s.kitchen ? `<p>${esc(s.kitchen)}</p>` : '')}
+      ${(() => { const seat = globalThis.PalaceSeating && row.hall ? globalThis.PalaceSeating.summary(row) : null; return seat && seat.guests ? sec('Meals and seating', `<p>${seat.seated} of ${seat.guests} guests seated at ${seat.tables} tables.</p><table>${Object.entries(seat.meals).map(([m, n]) => `<tr><td>${esc(m)}</td><td class="r">${n}</td></tr>`).join('')}</table>${seat.diets.length ? `<p>${seat.diets.map(esc).join('; ')}</p>` : ''}`) : ''; })()}
       ${sec('Staffing', `<table>${s.staff.map(([role, count]) => `<tr><td>${esc(role)}</td><td class="r">${count}</td></tr>`).join('')}</table>`)}
       ${sec('Billing', `<table>${pay.map(p => `<tr><td>${esc(p.label)}</td><td>${esc(p.due ? day(p.due) : '')}</td><td class="r">${esc(money(p.amount))}</td><td class="r">${p.state === 'paid' ? 'Paid' : p.state === 'late' ? 'Late' : 'Due'}</td></tr>`).join('')}<tr><th>Total</th><td></td><th class="r">${esc(money(row.total))}</th><th class="r">Balance ${esc(money(Math.max(0, row.total - row.paid)))}</th></tr></table>
         <p>${t ? 'Agreement signed by ' + esc(t.name) + ' on ' + esc(t.at.replace('T', ' at ')) + '.' : 'Agreement not signed yet.'}</p>`)}

@@ -20,6 +20,14 @@
   ];
   const ALL_TASKS = TASKS.flatMap(([, items]) => items.map(([id]) => id));
   const STAFF = [['Grace Chen', 'Server', .26], ['Leo Martins', 'Server', .23], ['Isha Nair', 'Server', .21], ['Tom Reyes', 'Bartender', .18], ['Kevin Brooks', 'Runner', .12]];
+  /* Tonight's tip pool: the front-of-house people who actually clocked in, weighted by hours and points (server 1, bartender 0.8, runner or busser 0.5). */
+  const POINTS = { Server: 1, Bartender: .8, Runner: .5, Busser: .5, Host: .3 };
+  function tipPool() {
+    const worked = (globalThis.PalaceStaffing?.today().worked || []).filter(p => POINTS[p.job] && p.minutes > 0);
+    const total = worked.reduce((t, p) => t + p.minutes * POINTS[p.job], 0);
+    if (!total) return { real: false, rows: STAFF };
+    return { real: true, rows: worked.map(p => [p.name, p.job + ' · ' + (p.minutes / 60).toFixed(1) + ' h', p.minutes * POINTS[p.job] / total]).sort((a, b) => b[2] - a[2]) };
+  }
 
   // A steady sample number for a date, so the history and today's POS figures don't jump on every render
   const seed = text => { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 4294967295; };
@@ -101,9 +109,12 @@
       n.pendingRefunds.length && row('coin', 'red', n.pendingRefunds.length + ' refund' + (n.pendingRefunds.length > 1 ? 's' : '') + ' waiting', ids(n.pendingRefunds) + '. Approve or decline before the batch settles.', env().queueUrl('&status=attention'), 'Issues & refunds'),
       n.reports.length && row('warning', 'gold', n.reports.length + ' guest report' + (n.reports.length > 1 ? 's' : '') + ' not answered', ids(n.reports) + '. Guests were promised a reply within 24 hours.', env().queueUrl('&status=attention'), 'Answer'),
     ].filter(Boolean);
-    const body = items.length
+    const onClock = globalThis.PalaceStaffing?.today().stillIn || [];
+    const names = onClock.slice(0, 4).map(p => p.name).join(', ') + (onClock.length > 4 ? ' and ' + (onClock.length - 4) + ' more' : '');
+    const clockRow = onClock.length ? `<ul class="cx-items">${row('people', 'blue', onClock.length + (onClock.length > 1 ? ' people are' : ' person is') + ' still clocked in', names + '. Clock out everyone except the closer, so tonight’s hours are right for payroll.', 'owner-dashboard.html?' + new URLSearchParams({ role: env().role().id, page: 'schedule', view: 'clock' }), 'Time clock')}</ul>` : '';
+    const body = (items.length
       ? `<ul class="cx-items">${items.join('')}</ul>${lock ? '' : form('carry', checkbox('carry', 'Close anyway and carry these to tomorrow’s opening list', t.carry), '')}`
-      : `<p class="cx-clear">${icon('check')} No open orders, refunds or guest reports. ${n.cancelled.length ? n.cancelled.length + ' cancelled today, all settled.' : ''}</p>`;
+      : `<p class="cx-clear">${icon('check')} No open orders, refunds or guest reports. ${n.cancelled.length ? n.cancelled.length + ' cancelled today, all settled.' : ''}</p>`) + clockRow;
     return panel('1 · Before you close', body, pill(items.length ? items.length + ' to check' : 'All clear', items.length ? (t.carry ? 'gold' : 'orange') : 'green'), 'cx-open');
   }
 
@@ -140,7 +151,7 @@
   function tasksPart(n, t, lock) {
     const done = ALL_TASKS.filter(id => t.tasks[id]).length;
     const groups = TASKS.map(([name, items]) => `<fieldset class="cx-tasks"><legend>${esc(name)}</legend>${items.map(([id, label]) => `<label class="os-check"><input type="checkbox" name="task" value="${id}"${t.tasks[id] ? ' checked' : ''}${lock ? ' disabled' : ''}> ${esc(label)}</label>`).join('')}</fieldset>`).join('');
-    const tips = `<div class="cx-tipout"><h3>Tip-out <em>sample</em></h3><ul>${STAFF.map(([name, role, share]) => `<li><span>${esc(name)}<small>${esc(role)}</small></span><b>${money(n.posTips * share)}</b></li>`).join('')}</ul></div>`;
+    const tips = `<div class="cx-tipout"><h3>Tip-out ${tipPool().real ? '<em>by hours worked</em>' : '<em>sample</em>'}</h3><ul>${tipPool().rows.map(([name, role, share]) => `<li><span>${esc(name)}<small>${esc(role)}</small></span><b>${money(n.posTips * share)}</b></li>`).join('')}</ul></div>`;
     return panel('4 · Closing duties', form('tasks', `<div class="cx-taskgrid">${groups}</div>
       <div class="cx-notes">${field('temp', 'Walk-in temperature (°F)', t.temp, 'number', { min: 20, max: 60, step: '0.1', disabled: lock || false })}${field('note', 'Notes for the morning team', t.note, 'textarea', { maxlength: 500, placeholder: 'Low on paneer; table 12 wobbles; refund RH-… paid in cash', disabled: lock || false })}</div>${tips}`,
       lock ? '' : submit('Save duties', 'save')), pill(done + ' of ' + ALL_TASKS.length, done === ALL_TASKS.length ? 'green' : 'gold'), 'cx-taskpanel');
