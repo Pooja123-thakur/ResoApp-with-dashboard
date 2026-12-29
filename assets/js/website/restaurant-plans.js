@@ -55,8 +55,8 @@ Object.assign(globalThis.RestaurantData, {
       { id: 'complete', name: 'Hall, food and décor', price: 'Everything in one plan' }
     ],
     ballroom: [
-      { id: 'none', name: 'No bar', price: 'Soft drinks and ice are included' }, { id: 'beer-wine', name: 'Beer & Wine', price: '$10 per guest, per hour' },
-      { id: 'premium', name: 'Premium Open Bar', price: '$15 per guest, per hour' }, { id: 'royal', name: 'Royal Premium Open Bar', price: '$25 per guest, per hour' }
+      { id: 'none', name: 'No bar', price: 'Soft drinks and ice are included' }, { id: 'beer', name: 'Beer', price: '$20 per guest for 4 hours' },
+      { id: 'premium', name: 'Open Bar', price: '$25 per guest for 4 hours' }, { id: 'royal', name: 'Open Bar + Premium Bottles', price: '$30 per guest for 4 hours' }
     ],
     decor: [
       { id: 'classic', name: 'Classic décor', price: 'Lighting and draping' }, { id: 'royal', name: 'Royal décor', price: 'Adds the stage, thrones and centerpieces' },

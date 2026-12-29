@@ -91,7 +91,7 @@ globalThis.RestaurantEventCart = (() => {
     });
     counted('Décor', decorItems, plan.items, pack?.items);
     counted('Extras', extras, plan.extras, pack?.extras);
-    if (hall && plan.bar) { const bar = byId(C.bars, plan.bar), hours = hoursOf(plan); add('Bar', bar.name + ' bar', bar.rate * guests * hours, `${guests} guests × ${hours} hours`); }
+    if (hall && plan.bar) { const bar = byId(C.bars, plan.bar); add('Bar', bar.name, bar.rate * guests, `${guests} guests · 4-hour package`); }
 
     const sum = test => lines.filter(test).reduce((total, line) => total + line.amount, 0);
     const subtotal = sum(() => true), foodTotal = sum(line => line.group === 'Food'), decorTotal = sum(line => line.group === 'Décor');
@@ -119,6 +119,8 @@ globalThis.RestaurantEventCart = (() => {
   function openSlots(hallId, day, bookings = bookingList(), ignore = '') {
     const hall = byId(C.halls, hallId);
     if (!hall || !day || day <= today()) return [];
+    const calendar = globalThis.PalaceEvents;
+    if (calendar) return C.slots.filter(({ id }) => !calendar.taken(hallId, day, id, ignore)).map(slot => slot.id);
     return C.slots.filter(({ id }) => hall.rooms.every(room => !taken(room, day, id) && !bookings.some(item => item.ref !== ignore && item.status === 'confirmed' && item.plan.place === 'hall' && item.plan.date === day && item.plan.slot === id
       && byId(C.halls, item.plan.hall)?.rooms.includes(room)))).map(slot => slot.id);
   }
@@ -143,6 +145,16 @@ globalThis.RestaurantEventCart = (() => {
       if (!plan.time) need('place', 'Choose a time');
       if (plan.fulfil === 'delivery' && !deliveryOf(plan)) need('place', plan.zip.length === 5 ? 'We’d need to check delivery to ' + plan.zip + '. Choose pickup, or call us.' : 'Enter the delivery ZIP code');
       if (!bill.total) need('food', 'Add some food or décor');
+    }
+    const load = globalThis.PalacePricing?.dayLoad;
+    if (load && plan.date && plan.place) {
+      const away = plan.place === 'away';
+      if (bill.has.food || packOf(plan)?.menu) {
+        const used = load('catering',plan.date,ignore);
+        if (used.guests + plan.guests > used.cap.cateringGuests || (away && used.orders >= used.cap.cateringOrders))
+          need('occasion','The kitchen is at capacity. Choose another date or fewer guests.');
+      }
+      if (plan.decor && load('decor',plan.date,ignore).state === 'full') need('occasion','Décor is fully booked that day.');
     }
     return list;
   }
@@ -208,6 +220,7 @@ globalThis.RestaurantEventCart = (() => {
   const editing = () => R.read('celebration-editing', '') || '';
   const code = () => 'RIP-' + Array.from({ length: 5 }, () => 'ACDEFGHJKMNPQRTUVWXY3479'[Math.floor(Math.random() * 24)]).join('');
   function book() { // a preview booking: nothing is sent or charged
+    if (globalThis.PalaceEvents && issues(plan,{ignore:editing()}).length) return null;
     const bill = price(plan), who = globalThis.PalaceGuest?.current?.(), booking = { ref: code(), status: 'confirmed', plan, total: bill.total, paid: bill.today, made: today(),
       ...(who ? { guest: { name: [who.firstName, who.lastName].filter(Boolean).join(' '), email: who.email || '', phone: who.phone || '' } } : {}) };
     saveBookings([booking, ...bookingList()]);

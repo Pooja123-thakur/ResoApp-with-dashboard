@@ -18,7 +18,7 @@ rgb8 = lambda colour: tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
 
 js = ("const vm=require('vm'),fs=require('fs');const c=vm.createContext({});c.globalThis=c;"
       "vm.runInContext(fs.readFileSync('assets/js/shared/restaurant-data.js','utf8'),c);const d=c.RestaurantData;"
-      "console.log(JSON.stringify({dishes:d.dishes,categories:d.categories,branch:d.branches[0]}))")
+      "console.log(JSON.stringify({dishes:d.dishes.concat(d.barList),categories:d.categories,branch:d.branches[0]}))")
 DATA = json.loads(subprocess.run(['node', '-e', js], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 BRANCH = DATA['branch']
 ADDRESS = f"{BRANCH['street']}, {BRANCH['city']}, {BRANCH['state']} {BRANCH['postalCode']}"
@@ -94,12 +94,15 @@ def section(page, x, y, width, category, words=True, title=None):
         start = x + width_of(item['name'], 'd', 12.4) + 5
         write(page, x, y, item['name'], 'd', 12.4, INK)
         if end - start > 8: page.draw_line((start, y - 1), (end, y - 1), color=rgb('#b08a45'), width=.9, dashes='[.1 3.2] 0', lineCap=1)
+        if not words:
+            y += 17.6
+            continue
         line = item['description'].replace(' The restaurant also lists a chicken option.', ' Also with chicken.') or (', '.join(item['ingredients']) if item['ingredients'] else '')
         if words and line:
-            for part in wrap(line, 'b', 9, width - 46):
-                y += 11.4
+            for part in wrap(line, 'b', 9, width - 8):
+                y += 10.5
                 write(page, x, y, part, 'b', 9, MUTED)
-            y += 17
+            y += 15
         else: y += 17.6
     return y + 9
 
@@ -115,7 +118,7 @@ def paper(doc, title, line, number, art, art_width, art_x, art_y):
     write(page, M + 121, 76, line, 'b', 11.5, '#fff3e2')
     sheet.place(art, art_x, art_y, art_width)
     write(page, M, H - 24, 'Prices and availability may change. Please tell us about allergies before you order.', 'b', 9, MUTED)
-    write(page, W - M, H - 24, f'{number} of 4', 'b', 9, MUTED, 'right')
+    write(page, W - M, H - 24, f'{number} of 5', 'b', 9, MUTED, 'right')
     rule(page, M, W - M, H - 38, GOLD_DEEP, .5)
     return sheet, page
 
@@ -166,6 +169,11 @@ def menu():
     for i, text in enumerate(['Point your phone’s camera at the code.', ADDRESS, f"{BRANCH['phoneLabel']}   ·   royalindiany.com"]):
         write(page, M + 179, top + 108 + i * 16, text, 'b', 11.5, '#fff3e2')
     page.insert_link({'kind': fitz.LINK_URI, 'from': box, 'uri': BRANCH['menuQr']['url']})
+    sheet.finish()
+    sheet, page = paper(doc, 'From the Bar', 'Beer, wine and spirits', 5, dish('menu-bar'), 96, W - 140, 12)
+    y = section(page, M, 145, COL, 'beer', False, 'Beer')
+    section(page, M, y + 18, COL, 'wine', False, 'Wine')
+    section(page, right, 145, COL, 'spirits', False, 'Spirits')
     sheet.finish()
     doc.set_metadata({'title': 'Royal India Palace menu', 'author': 'Royal India Palace', 'subject': ADDRESS})
     return doc

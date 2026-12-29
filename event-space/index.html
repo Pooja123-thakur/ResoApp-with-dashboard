@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en-US"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Royal India Palace Event Spaces| South Richmond Hill</title>
+<meta name="description" content="Compare Galaxy Hall, Skylark Hall, and Royal Cellar at Royal India Palace in South Richmond Hill, NY. Find the right space for your next event.">
+<link rel="canonical" href="https://royalindiany.com/event-space/">
+<meta property="og:title" content="Royal India Palace Event Spaces| South Richmond Hill">
+<meta property="og:description" content="Compare Galaxy Hall, Skylark Hall, and Royal Cellar at Royal India Palace in South Richmond Hill, NY. Find the right space for your next event.">
+<meta property="og:image" content="https://royalindiany.com/resimages/rip/hall-banquet.webp">
+<meta property="og:url" content="https://royalindiany.com/event-space/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Royal India Palace">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Royal India Palace Event Spaces| South Richmond Hill">
+<meta name="twitter:description" content="Compare Galaxy Hall, Skylark Hall, and Royal Cellar at Royal India Palace in South Richmond Hill, NY. Find the right space for your next event.">
+<meta name="twitter:image" content="https://royalindiany.com/resimages/rip/hall-banquet.webp">
+
+<link rel="stylesheet" href="../assets/css/website/restaurant-guide.css"></head>
+<body><header><a href="../"><img src="../resimages/rip/logo.webp" width="112" height="81" alt="Royal India Palace home"></a>
+<p>South Richmond Hill · Queens</p></header>
+<main><h1>Banquets &amp; event spaces</h1><p><a href="../final-pages.html?view=banquets">Explore the halls</a> · <a href="#availability">Check availability</a></p><article><h3>Galaxy Hall 1<span>≈ 200 guests</span></h3><p>Stage · Dance floor · Flexible seating · Buffet setup · Outside catering options</p></article><article><h3>Skylark Hall 2<span>≈ 200 guests</span></h3><p>Private entrance · Stage · Dance floor · Private bar area · Buffet setup</p></article><article><h3>Royal Cellar<span>≈ 100 guests</span></h3><p>Private setting for smaller celebrations and meetings</p></article><article><h3>Galaxy + Skylark<span>≈ 400 guests</span></h3><p>Combined hall access · Large receptions and corporate events</p></article><section id="availability"><h2>Check availability</h2>
+<p>Prepare an email for the venue. Send it from your email app to request a date. The team will confirm availability.</p>
+<form>
+<label>Event date<input name="Event date" type="date" required></label>
+<label>Event type<input name="Event type" required></label>
+<label>Guests<input name="Guests" type="number" min="1" max="400" required></label>
+<label>Preferred space<select name="Space" required><option value="">Choose a space</option><option>Galaxy Hall 1</option><option>Skylark Hall 2</option><option>Royal Cellar</option><option>Galaxy + Skylark</option></select></label>
+<label>Name<input name="Name" autocomplete="name" required></label>
+<label>Phone<input name="Phone" type="tel" autocomplete="tel" required></label>
+<label>Email<input name="Email" type="email" autocomplete="email" required></label>
+<details><summary>Optional preferences and requests</summary>
+<label>Alternate date<input name="Alternate date" type="date"></label>
+<label>Catering preference<input name="Catering"></label>
+<label>Bar preference<input name="Bar"></label>
+<label>How did you hear about us?<input name="Referral"></label>
+<label>Preferred contact method<input name="Contact method"></label>
+<label>Best time to call<input name="Callback time"></label>
+<label>Special requests<textarea name="Requests" maxlength="600"></textarea></label></details>
+<button type="submit" disabled>Prepare email</button></form>
+<script>
+const form = document.querySelector('#availability form');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const body = [...new FormData(form)].filter(([,v]) => v).map(pair => pair.join(': ')).join('\n');
+  location.href = 'mailto:royalindiamgmt@gmail.com?subject=Event%20availability&body=' + encodeURIComponent(body);
+});
+form.querySelector('button').disabled = false;
+</script></section>
+</main>
+<footer>Royal India Palace · 118-06 Atlantic Ave, South Richmond Hill, NY 11419<br>
+Open daily 11:30 AM – 11 PM · <a href="tel:+17188461800">(718) 846-1800</a> · <a href="mailto:royalindiamgmt@gmail.com">royalindiamgmt@gmail.com</a>
+<nav aria-label="Explore Royal India Palace"><a href="../">Home</a> <a href="../food-menu/">Restaurant menu</a> <a href="../drink-menu/">Drink menu</a> <a href="../menus/">Preferred décor vendors</a> <a href="../events/">Upcoming events</a> <a href="../catering/">Indian catering</a> <a href="../party/">Group reservations &amp; private parties</a> <a href="../event-space/">Banquets &amp; event spaces</a> <a href="../ballroom-packages/">Ballroom packages</a> <a href="../accessibility-page-01/">Accessibility statement</a></nav></footer></body></html>

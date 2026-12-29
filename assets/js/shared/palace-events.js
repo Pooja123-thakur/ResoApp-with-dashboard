@@ -124,11 +124,14 @@
     const kept = store();
     const booked = websiteBookings().map(booking => {
       const base = fromBooking(booking), change = kept.changes[booking.ref] || {};
-      return { ...base, ...change, updates: [...(change.updates || [])], tasks: { ...(change.tasks || {}) } };
+      return { ...base, ...change, paid:base.paid, total:base.total, date:base.date, slot:base.slot, hall:base.hall, guests:base.guests,
+        status:base.status==='Cancelled' ? base.status : change.status==='Completed' ? change.status : base.status, updates: [...(change.updates || [])], tasks: { ...(change.tasks || {}) } };
     });
     // Each message says who wrote it (guest or team) and whether the guest sees it (guest: false is a team-only note).
     const who = row => note => ({ ...note, from: note.from || (note.by === row.guest?.name ? 'guest' : 'team') });
-    return [...booked, ...kept.requests].map(row => ({ ...row, lead: row.lead || SERVICES[row.service]?.lead, tasks: row.tasks || {}, updates: (row.updates || []).map(who(row)) }))
+    return [...booked, ...kept.requests].map(row => ({ ...row,
+      ...(row.status==='New request' && row.expires && row.expires <= (globalThis.PalaceDemo?.now() ?? Date.now()) ? {status:'Cancelled'} : {}),
+      lead: row.lead || SERVICES[row.service]?.lead, tasks: row.tasks || {}, updates: (row.updates || []).map(who(row)) }))
       .sort((a, b) => (b.created || '').localeCompare(a.created || '') || b.id.localeCompare(a.id));
   }
   const get = id => all().find(row => row.id === id) || null;
@@ -147,6 +150,7 @@
     const kept = store(), service = SERVICES[input.service] ? input.service : 'catering';
     const guest = { name: text(input.guest?.name, 80) || 'Website guest', email: text(input.guest?.email, 100).toLowerCase(), phone: text(input.guest?.phone, 24) };
     const row = {
+      ...(Number.isFinite(input.expires) ? { expires:input.expires } : {}),
       id: 'EVR-' + kept.next++, service, title: text(input.title, 80) || (text(input.occasion, 40) || SERVICES[service].name) + ' request', occasion: text(input.occasion, 40),
       date: /^\d{4}-\d{2}-\d{2}$/.test(input.date || '') ? input.date : '', slot: ['midday', 'evening'].includes(input.slot) ? input.slot : '', time: /^\d{2}:\d{2}$/.test(input.time || '') ? input.time : '',
       guests: Math.max(0, Math.min(2000, Math.round(Number(input.guests)) || 0)), hall: halls().some(hall => hall.id === input.hall) ? input.hall : '',
@@ -164,6 +168,16 @@
     const kept = store(), row = kept.requests.find(item => item.id === id), booking = websiteBookings().some(item => item.ref === id);
     if (!row && !booking) return null;
     const target = row || (kept.changes[id] ||= {});
+    if (row && change.status && change.status!=='New request') delete row.expires;
+    if (booking) {
+      const list = websiteBookings();
+      const record = list.find(x => x.ref === id);
+      if ('paid' in change) record.paid = change.paid;
+      if ('total' in change) record.total = change.total;
+      if (change.status === 'Cancelled') record.status = 'cancelled';
+      for (const prop of ['hall','date','slot','guests']) if (prop in change) record.plan[prop] = change[prop];
+      write(BOOKINGS,list);
+    }
     const allowed = ['status', 'lead', 'total', 'paid', 'valid', 'deposit', 'tasks', 'date', 'slot', 'hall', 'guests', 'title', 'revisions'];
     for (const key of allowed) if (key in change) target[key] = change[key];
     if (note?.text) { target.updates ||= []; target.updates.push({ at: now(), by: text(note.by, 60) || 'Royal India Palace', text: text(note.text, 600), guest: note.guest !== false, from: note.from === 'guest' ? 'guest' : 'team' }); }

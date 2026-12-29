@@ -119,6 +119,7 @@
     } catch { return blank(); }
   };
   let state = load();
+  if (state.placing) { state.placing=false; state.payment='checking'; }
   const requested = new URLSearchParams(location.search).get('view');
   state.view = requested === 'track' || requested === 'staff' ? requested : 'guest';
   {
@@ -198,6 +199,7 @@
         if (status !== 'received') order.paymentLabel = String(order.paymentLabel || '').replace(/ · awaiting restaurant acceptance$/, '');
         changed = true;
       }
+      if (/refund/i.test(live.payment||'') && order.paymentLabel!==live.payment) { order.paymentLabel=live.payment; changed=true; }
       if (live.driver && order.driver !== live.driver) { order.driver = live.driver; changed = true; }
     }
     if (changed) save();
@@ -236,7 +238,13 @@
   };
   const svg = id => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
   const slotLabel = value => { const [h, m] = value.split(':').map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
-  const slotTime = (value, day) => { const [h, m] = value.split(':').map(Number); const at = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? new Date(day + 'T00:00') : new Date(); at.setHours(h, m, 0, 0); return at.getTime(); };
+  // Evening slots use the restaurant's offset on that date, including DST.
+  const slotTime = (value, day) => {
+    const date = day || PalaceDemo.day(Date.now());
+    const utc = Date.parse(date+'T'+value+':00Z');
+    const local = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hourCycle:'h23'}).format(utc);
+    return utc + (Number(value.slice(0,2))-Number(local))*3600000;
+  };
   const firstName = name => String(name || 'there').trim().split(/\s+/)[0];
 
   /* Palace Rewards. A guest signed in on the website (website-guest.js keeps it on this device) has each order counted
@@ -305,7 +313,7 @@
   const subtotal = lines => lines.reduce((sum, item) => sum + item.unit * item.quantity, 0);
   const branch = () => R?.branch || { name: 'Richmond Hill', street: '118-06 Atlantic Ave', city: 'South Richmond Hill', phoneLabel: '(718) 846-1800' };
   const address = () => [branch().street, branch().city, branch().state, branch().postalCode].filter(Boolean).join(', ');
-  const clock = value => new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const clock = value => new Date(value).toLocaleTimeString('en-US', { timeZone:'America/New_York', hour: 'numeric', minute: '2-digit' });
   const elapsed = value => Math.max(0, Math.round((Date.now() - value) / 60000));
 
   function pricing(lines, method = state.method, choices = state) {
@@ -415,11 +423,11 @@
             <button type="button" class="choice" data-when="asap" aria-pressed="${state.when === 'asap'}">${svg('clock')}<strong>As soon as possible</strong><small>About ${clock(Date.now() + low * 60000)}</small></button>
             <button type="button" class="choice" data-when="later" aria-pressed="${state.when === 'later'}">${svg('clock')}<strong>Schedule for later</strong><small>Pick a time today</small></button>
           </div>
-          ${state.when === 'later' ? `<div class="slots" role="group" aria-label="Choose a time">${[...new Set([...slots, state.slot])].sort().map(value => `<button type="button" class="slot" data-slot-pick="${value}" aria-pressed="${state.slot === value}">${slotLabel(value)}</button>`).join('')}</div>` : ''}
+          ${state.when === 'later' ? `<label class="field">Service date · New York<input type="date" id="serviceDay" min="${PalaceDemo.day(Date.now())}" value="${esc(state.slotDate || PalaceDemo.day(Date.now()))}"></label><div class="slots" role="group" aria-label="Choose a time">${[...new Set([...slots, state.slot])].sort().map(value => `<button type="button" class="slot" data-slot-pick="${value}" aria-pressed="${state.slot === value}">${slotLabel(value)}</button>`).join('')}</div>` : ''}
         </section>
         <section class="panel loc">
           ${svg('store')}
-          <div><strong>${esc(branch().name)}</strong><p>${esc(address())}</p><p class="loc-meta"><span class="chip good">Open now</span> Closes 11:00 PM · <a href="tel:+17188461800">${esc(branch().phoneLabel || '(718) 846-1800')}</a></p></div>
+          <div><strong>${esc(branch().name)}</strong><p>${esc(address())}</p><p class="loc-meta"><span class="chip">${esc(R.status(branch()).label)}</span> · <a href="tel:+17188461800">${esc(branch().phoneLabel || '(718) 846-1800')}</a></p></div>
           <a class="text-btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address())}">Directions</a>
         </section>
         <div class="cta-row"><span></span><button type="button" class="btn brass lg" data-go="bag">Continue to your bag →</button></div>
@@ -497,6 +505,7 @@
         ${state.method === 'delivery' ? `<section class="panel stack">
           <h2 class="sec">${svg('truck')} Delivery address</h2>
           <label class="field">Street address<input name="address" required maxlength="140" value="${esc(g.address)}" autocomplete="street-address"></label>
+          <label class="field">Delivery ZIP · Queens preview<input name="zip" required inputmode="numeric" pattern="(111|113|114|116)[0-9]{2}" title="Demo delivery covers ZIP codes beginning 111, 113, 114 or 116" maxlength="5" autocomplete="postal-code" value="${esc(g.zip || g.address?.match(/\b\d{5}\b/)?.[0] || '')}"></label>
           <div class="cols"><label class="field">Apartment, floor or suite (optional)<input name="apt" maxlength="40" value="${esc(g.apt || '')}"></label>
           <label class="field">Instructions for the driver (optional)<input name="notes" maxlength="180" value="${esc(g.notes)}" placeholder="e.g. Ring the bell, side door"></label></div>
         </section>` : ''}
@@ -597,14 +606,14 @@
       <section class="confirm-hero">
         <span class="big-check" aria-hidden="true">${svg('check')}</span>
         <div><p class="kicker">Order ${esc(order.id)} · ${esc(order.table ? 'Dine-in · Table ' + order.table : methods[method][0])}</p><h1>Thank you, ${esc(firstName(order.guest.name))}! Your order is in.</h1>
-        <p class="lead">We’ll send updates ${esc(how)}. The restaurant will confirm your order in a minute or two.</p></div>
+        <p class="lead">Demo updates ${esc(how)}. Follow the order here as staff accept it. No messages are sent.</p></div>
       </section>
       <div class="layout"><div class="stack">
         <section class="panel stack">
           <div class="eta-row"><div><small>${order.table ? 'At your table around' : method === 'delivery' ? 'Estimated arrival' : 'Ready around'}</small><strong>${esc(clock(order.promise))}</strong></div><span class="chip warn">Waiting for the restaurant</span></div>
           <ol class="mini-track"><li class="done"><span></span>Order placed</li><li><span></span>Accepted</li><li><span></span>Preparing</li><li><span></span>${method === 'delivery' ? 'On the way' : 'Ready'}</li></ol>
           <div class="row"><button type="button" class="btn brass" data-track-open="${esc(order.id)}">Track my order</button><button type="button" class="btn" data-print>Print receipt</button><button type="button" class="btn" data-new-order>Start a new order</button></div>
-          <p class="muted small demo-link">Demo: <a href="owner-dashboard.html?role=manager&amp;panel=orders&amp;order=${esc(queueId(order))}#owner-orders">see this order arrive in the restaurant’s live orders</a></p>
+          <p class="muted small demo-link">Demo: <a href="demo.html#orders">Run this order</a> · <a href="owner-dashboard.html?role=manager&amp;panel=orders&amp;order=${esc(queueId(order))}#owner-orders">see this order arrive in the restaurant’s live orders</a></p>
         </section>
         ${rewardsPanel(order)}
         <section class="panel stack">
@@ -634,7 +643,7 @@
     const steps = ['received', 'confirmed', 'preparing', 'ready', ...(order.method === 'curbside' ? ['arrived', 'bringing', 'collected'] : order.method === 'delivery' ? ['out', 'delivered'] : ['collected'])];
     const current = steps.indexOf(order.status === 'arrived' && order.readyAt == null ? 'preparing' : order.status);
     const early = order.arrivedAt && !order.readyAt;
-    return `${pageHead('Tracking', 'Follow your order', 'Choose a sample order to see the matching status layout.')}
+    return `${pageHead('Tracking', 'Follow your order', 'Choose an order to follow its progress.')}
       <div class="orderswitch">${orders().map(item => `<button type="button" data-track="${item.id}" aria-pressed="${item.id === order.id}"><strong>${esc(item.id)}</strong><small>${esc(item.guest.name)}</small></button>`).join('')}</div>
       <div class="status-hero"><div><p class="kicker">${esc(order.id)} · ${esc(methods[order.method][0])} · ${esc(order.guest.name)}</p><h2>${esc(statusLabel(order))}</h2><p>${order.status === 'received' ? 'The restaurant has the order and has not accepted it yet.' : 'Follow this page for the latest status.'}</p></div><div><span class="chip ${order.status === 'received' ? 'warn' : 'good'}">${esc(order.paymentLabel)}</span><p>Promised ${esc(clock(order.promise))}</p></div></div>
       <div class="layout"><section class="panel stack">
@@ -825,8 +834,8 @@
     const ticket = {
       id: queueId(order), branchId: 'richmond', method: order.method, payment: order.payAtCounter ? 'Pay at pickup' : 'Paid',
       name: guest.name + (order.table ? ' · Table ' + order.table : ''), email: String(guest.email || '').slice(0, 100), table: order.table || null, phone: String(guest.phone || '').replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3'), channel: guest.channel === 'email' ? 'Email' : 'SMS',
-      address: [guest.address, guest.apt].filter(Boolean).join(', '),
-      vehicle: { make: guest.make || '', model: guest.model || '', color: guest.color || '', plate: guest.plate || '', instructions: order.table ? 'Dine-in Table ' + order.table : guest.notes || '' },
+      address: order.method==='delivery' ? [guest.address,guest.apt,!guest.address.includes(guest.zip) && guest.zip].filter(Boolean).join(', ') : '',
+      vehicle: { make: guest.make || '', model: guest.model || '', color: guest.color || '', plate: guest.plate || '', instructions: order.table ? 'Dine-in Table ' + order.table : order.method==='pickup' ? '' : guest.notes || '' },
       items, dishes, spice, cost: { subtotal: order.cost.subtotal - order.cost.discount, tax: order.cost.tax, fee: order.cost.fee, tip: order.cost.tip, total: order.cost.total },
       etaMinutes: minutes, scheduledMinutes: order.when === 'later' ? Math.max(0, minutes - 30) : null
     };
@@ -836,14 +845,36 @@
     } catch { /* The guest confirmation still shows. */ }
   }
 
+  main.addEventListener('change',ev=>{
+    if(ev.target.id==='serviceDay'){
+      state.slotDate=ev.target.value;
+      state.slotDay=state.slotDate;
+      save();render();
+    }
+  });
   function place() {
     const bag = bagLines();
     if (!bag.lines.length) { state.step = 'bag'; save(); render(); return; }
+    const schedule = state.when==='later' && slotTime(state.slot,state.slotDate)<Date.now()+readyIn[state.method][1]*60000;
+    const zip=state.guest.zip || state.guest.address?.match(/\b\d{5}\b/)?.[0];
+    if(state.method==='delivery' && !/^(111|113|114|116)\d{2}$/.test(zip||'')){
+      state.placing=false;state.payment='none';state.step='checkout';save();render();
+      main.querySelector('[name=zip]')?.focus();say('Enter a supported Queens ZIP code.');return;
+    }
+    const problem = schedule ? 'Please select a later time in New York.' : window.PalaceDemo.check(bag.lines);
+    if (problem || !navigator.onLine) {
+      state.placing = false; state.payment = 'none'; state.step = schedule ? 'fulfill' : 'bag'; save(); render();
+      alert(problem || 'Reconnect before placing the order. Your bag is saved.');
+      return;
+    }
     const cost = pricing(bag.lines);
     const counter = state.payMethod === 'counter' && state.method !== 'delivery';
     const promise = state.table ? Date.now() + 25 * 60000 : state.when === 'later' ? slotTime(state.slot, state.slotDate) : Date.now() + readyIn[state.method][1] * 60000;
+    const ids=new Set([...orders(),...PalaceDemo.orders()].map(x=>x.id));
+    let id;
+    do { id='RH-'+(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000); } while(ids.has(id));
     const created = {
-      id: 'RH-' + String(Date.now()).slice(-4),
+      id,
       method: state.method,
       when: state.when,
       table: state.table || 0,
@@ -870,6 +901,7 @@
     };
     created.rewardsFor = countForMember(created);
     state.orders = [created, ...orders().filter(item => item.id !== created.id)];
+    window.PalaceDemo.record(created);
     sendToRestaurant(created);
     if (webMode()) {
       for (const line of R.bag.filter(entry => entry.dishId)) R.update(line.key, 0);
@@ -898,9 +930,13 @@
     });
     if (state.view === 'track') syncFromRestaurant();
     main.innerHTML = state.view === 'staff' ? staff() : state.view === 'track' ? track() : guest();
+    const ticket = window.PalaceDemo.get().tickets[state.trackId];
+    if (ticket && state.view === 'track') main.insertAdjacentHTML('afterbegin',
+      `<p class="notice" role="status">Demo · ${esc(state.trackId)} ${ticket.delay ? ' · Delayed '+ticket.delay+' min' : ''}${ticket.refund ? ' · Refunded '+money(ticket.refund) : ''} <a href="demo.html#guest">Support &amp; feedback</a></p>`);
   }
   // A kitchen or dashboard tab moved the order on: show it straight away.
   addEventListener('storage', event => {
+    if (event.key === window.PalaceDemo.key && state.view === 'track') render();
     if (event.key === RESTAURANT_BOARD && state.view === 'track' && syncFromRestaurant()) render();
   });
 
@@ -914,7 +950,9 @@
     const act = event.target.closest('[data-act]');
     const pick = event.target.closest('[data-select]');
     const trackPick = event.target.closest('[data-track]');
-    if (method) { state.method = method.dataset.method; save(); render(); }
+    if (method) {
+      if (state.method !== method.dataset.method) state.guest.notes = '';
+      state.method = method.dataset.method; save(); render(); }
     if (when) { state.when = when.dataset.when; save(); render(); }
     if (go) { state.step = go.dataset.go; save(); render(); window.scrollTo(0, 0); }
     if (pay) {
@@ -971,7 +1009,7 @@
     const paym = event.target.closest('[data-paym]');
     if (paym && payMethods[paym.dataset.paym]) { state.payMethod = paym.dataset.paym; save(); render(); main.querySelector(`[data-paym="${state.payMethod}"]`)?.focus(); }
     const slot = event.target.closest('[data-slot-pick]');
-    if (slot) { Object.assign(state, { slot: slot.dataset.slotPick, slotDate: "", slotDay: "" }); save(); render(); }
+    if (slot) { Object.assign(state, { slot: slot.dataset.slotPick }); save(); render(); }
     if (event.target.closest('[data-promo-remove]')) { state.promo = ''; state.promoTry = ''; state.promoError = ''; save(); render(); say('Promo code removed.'); }
     if (event.target.closest('[data-reset-bag]')) { state.qty = {}; save(); render(); }
     const trackOpen = event.target.closest('[data-track-open]');

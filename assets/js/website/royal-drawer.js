@@ -90,20 +90,17 @@
       text: 'Both halls together for large receptions, cultural celebrations, corporate events and fundraisers.' },
   ];
 
-  const BAR = [
-    ['Beer & Wine', 10, ''], ['Premium', 15, "Tanqueray, Jack Daniel's, Jameson, Bulleit"],
-    ['Royal Premium', 25, 'Adds Grey Goose and Woodford Reserve'],
-  ];
+  const BAR = [["Beer", 20, "Corona, Taj Mahal, Modelo, Heineken, Stella and Bud Light."], ["Open Bar", 25, "Beer plus Ketel One, Bacardi, Tanqueray, Espolòn, Jack Daniel’s, Jameson, Bulleit Bourbon, Johnnie Walker Black and Baileys."], ["Open Bar + Premium Bottles", 30, "Open bar plus $5 per guest for Grey Goose, Woodford Reserve, Don Julio, Patrón, Hennessy and Casamigos."]];
 
   const EVENTS = [
-    ['Christmas', '2026-12-25'], ["New Year's Eve", '2026-12-31'], ['MLK Day', '2027-01-18'],
-    ['Mardi Gras', '2027-02-09'], ["Valentine's Day", '2027-02-14'], ["International Women's Day", '2027-03-08'],
+    ["New Year's Eve", '2026-12-31'], ['MLK Day', '2027-01-18'],
+    ['Mardi Gras', '2027-02-09'], ["Valentine's Day", '2027-02-14'], ["International Women's Day", '2027-03-08'], ["St. Patrick’s Day", '2027-03-17'],
   ];
 
   const REVIEWS = [
     ['BreakingR', 'The food was delicious and the service was great! Highly recommend if you are in the mood for comfort Indian food'],
-    ['Y. David', 'Best Indian buffet on Atlantic ave. The butter Chicken is amazing!'],
-    ['Mya G', 'The food was amazing and inexpensive! The service was great.'],
+    ['Y. David', 'Best Indian buffet on Atlantic ave. The butter Chicken is amazing! Curry Goat is nice and spicy. Such a great secret spot on Atlantic ave, and Lefferts blvd.'],
+    ['Mya G', 'The food was amazing and inexpensive! The service was great. I have no complaints. I will be back as often as I can. It is definitely worth a try.'],
   ];
 
   /* ---------- helpers ---------- */
@@ -200,10 +197,10 @@
       ${hallCards()}
       <section class="rpx-card rpx-in" id="rpx-packages">
         <h3 class="rpx-h3"><span>Ballroom package</span><small>2-hour minimum</small></h3>
-        <p>Round tables, chairs, white linen, coloured napkins, plates, silverware, glassware, serving utensils, buffet setup and warmers, soft drinks, ice, wait, bar and buffet staff, setup and cleanup.</p>
+        <p>Round tables, chairs, white linen, coloured napkins, plates, silverware, glassware, serving utensils, buffet setup and warmers, soft drinks, ice, setup and cleanup. Ask about wait, bar and buffet staff during your tour.</p>
       </section>
       <section class="rpx-cat rpx-in">
-        <h3 class="rpx-h3"><span>Open bar</span><small>per person, per hour</small></h3>
+        <h3 class="rpx-h3"><span>Open bar</span><small>per person, 4 hours</small></h3>
         <ul class="rpx-list">${BAR.map(([n, p, d]) => `<li><span class="rpx-item"><b>${n}</b>${d ? `<em>${d}</em>` : ''}</span><span class="rpx-dots" aria-hidden="true"></span><span class="rpx-price">$${p}</span></li>`).join('')}</ul>
       </section>
       <section class="rpx-card rpx-in">
@@ -318,9 +315,9 @@
         ])}
         <section class="rpx-card rpx-in">
           <h3 class="rpx-h3">Open bar options</h3>
-          <p class="rpx-fine">Published rates per person, per hour</p>
+          <p class="rpx-fine">Published rates per person, 4 hours</p>
           <ul class="rpx-event-prices">${BAR.map(([name, price, details], i) =>
-            `<li><div><b>${esc(name)}</b><p>${esc(i === 0 ? 'Beer includes Taj Mahal, Corona and Modelo. White wines include Chardonnay, Pinot Grigio and Sauvignon Blanc.' : i === 2 ? 'Includes the other tiers and adds Grey Goose and Woodford Reserve.' : details)}</p></div><strong>${money(price)}</strong></li>`).join('')}</ul>
+            `<li><div><b>${esc(name)}</b><p>${esc(details)}</p></div><strong>${money(price)}</strong></li>`).join('')}</ul>
         </section>`) },
       decor: { tab: null, parent: 'halls', render: () => eventView('decor', 'Décor packages',
         'Coordinate the stage, lighting, draping and table accents with your event colors.', `

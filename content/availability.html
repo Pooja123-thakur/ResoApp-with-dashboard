@@ -1,0 +1,28 @@
+<section id="availability"><h2>Check availability</h2>
+<p>Prepare an email for the venue. Send it from your email app to request a date. The team will confirm availability.</p>
+<form>
+<label>Event date<input name="Event date" type="date" required></label>
+<label>Event type<input name="Event type" required></label>
+<label>Guests<input name="Guests" type="number" min="1" max="400" required></label>
+<label>Preferred space<select name="Space" required><option value="">Choose a space</option><option>Galaxy Hall 1</option><option>Skylark Hall 2</option><option>Royal Cellar</option><option>Galaxy + Skylark</option></select></label>
+<label>Name<input name="Name" autocomplete="name" required></label>
+<label>Phone<input name="Phone" type="tel" autocomplete="tel" required></label>
+<label>Email<input name="Email" type="email" autocomplete="email" required></label>
+<details><summary>Optional preferences and requests</summary>
+<label>Alternate date<input name="Alternate date" type="date"></label>
+<label>Catering preference<input name="Catering"></label>
+<label>Bar preference<input name="Bar"></label>
+<label>How did you hear about us?<input name="Referral"></label>
+<label>Preferred contact method<input name="Contact method"></label>
+<label>Best time to call<input name="Callback time"></label>
+<label>Special requests<textarea name="Requests" maxlength="600"></textarea></label></details>
+<button type="submit" disabled>Prepare email</button></form>
+<script>
+const form = document.querySelector('#availability form');
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  const body = [...new FormData(form)].filter(([,v]) => v).map(pair => pair.join(': ')).join('\n');
+  location.href = 'mailto:royalindiamgmt@gmail.com?subject=Event%20availability&body=' + encodeURIComponent(body);
+});
+form.querySelector('button').disabled = false;
+</script></section>

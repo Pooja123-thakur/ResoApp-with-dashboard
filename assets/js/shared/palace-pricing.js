@@ -199,8 +199,8 @@ globalThis.PalacePricing = (() => {
     return { orders: n, guests: Array.from({ length: n }, (_, i) => 25 + Math.round(steady(date + i) * 70)).reduce((a, b) => a + b, 0) };
   }
   // How much of a day's catering or décor capacity is taken: catering by guests and orders, décor by setups
-  function dayLoad(service, date) {
-    const cap = capacity(), events = (globalThis.PalaceEvents?.all() || []).filter(row => row.date === date && row.status !== 'Cancelled' && row.status !== 'Completed');
+  function dayLoad(service, date, ignore = '') {
+    const cap = capacity(), events = (globalThis.PalaceEvents?.all() || []).filter(row => row.id !== ignore && row.date === date && row.status !== 'Cancelled' && row.status !== 'Completed');
     if (service === 'catering') {
       const rows = events.filter(row => row.service === 'catering' || row.service === 'banquet' && row.food !== 'own');
       const trays = trayOrders(date);

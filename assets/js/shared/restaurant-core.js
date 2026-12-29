@@ -93,7 +93,9 @@
   }
   function menuFor(location = branch) {
     const overrides = location?.menuOverrides || {};
-    return data.dishes.map(dish => ({ ...dish, ...overrides[dish.id], id: dish.id })).filter(dish => dish.available !== false);
+    const rows = data.dishes.map(dish => ({ ...dish, ...overrides[dish.id], id: dish.id }));
+    const menu = globalThis.PalaceDemo && location === branch ? globalThis.PalaceDemo.menu(rows) : rows;
+    return menu.filter(dish => dish.available !== false);
   }
   function combosFor(location = branch, now = new Date()) {
     const dishes = new Map(menuFor(location).map(dish => [dish.id, dish]));

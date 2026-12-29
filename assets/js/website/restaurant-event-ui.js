@@ -121,9 +121,8 @@ globalThis.RestaurantEventUI = (() => {
 
   /* ---------- open bar ---------- */
   function bars(plan) {
-    const hours = Cart.hoursOf(plan);
-    return `<p class="ev-for">For <span class="ev-keep">${stepper('guests', plan.guests, 'Guests', 5)} guests</span> <span class="ev-keep">over ${stepper('hours', hours, 'Hours')} hours</span></p>
-      <ul class="ev-rows">${C.bars.map(bar => `<li><div><h3>${e(bar.name)}</h3><p>${e(bar.line)}</p></div><p class="ev-rate">${money(bar.rate)}<small>per guest, per hour</small></p><b>${money(bar.rate * plan.guests * hours)}</b><button type="button" class="sx-btn" data-set="bar:${bar.id}" data-toggle data-hall-only ${on(plan.bar === bar.id)}>${plan.bar === bar.id ? 'Added' : 'Add'}<span class="rp-sr-only"> the ${e(bar.name)} bar</span></button></li>`).join('')}</ul>`;
+    return `<p class="ev-for">For <span class="ev-keep">${stepper('guests', plan.guests, 'Guests', 5)} guests</span> <span class="ev-keep">for 4 hours</span></p>
+      <ul class="ev-rows">${C.bars.map(bar => `<li><div><h3>${e(bar.name)}</h3><p>${e(bar.line)}</p></div><p class="ev-rate">${money(bar.rate)}<small>per guest / 4 hours</small></p><b>${money(bar.rate * plan.guests)}</b><button type="button" class="sx-btn" data-set="bar:${bar.id}" data-toggle data-hall-only ${on(plan.bar === bar.id)}>${plan.bar === bar.id ? 'Added' : 'Add'}<span class="rp-sr-only"> the ${e(bar.name)} bar</span></button></li>`).join('')}</ul>`;
   }
 
   /* ---------- food ---------- */
@@ -282,11 +281,11 @@ globalThis.RestaurantEventUI = (() => {
   const BODY = {
     banquets: () => band('packages', 'Celebrations, ready to book', 'Each price covers the hall and everything listed. Make changes before you pay.', 'packs')
       + '<section class="sx-wall ev-own" id="own-food" aria-labelledby="ownTitle"><div class="sx-wrap" data-live="own"></div></section>' + hallsBand() + privilege(),
-    ballroom: () => hallsBand() + band('bar', 'Add an open bar', 'Two hours or more, in any hall.', 'bars') + '<section class="sx-wall ev-own" id="own-food" aria-labelledby="ownTitle"><div class="sx-wrap" data-live="own"></div></section>' + privilege(),
+    ballroom: () => hallsBand() + band('bar', 'Add an open bar', 'Four-hour packages. Call for other durations (two-hour minimum).', 'bars') + '<section class="sx-wall ev-own" id="own-food" aria-labelledby="ownTitle"><div class="sx-wrap" data-live="own"></div></section>' + privilege(),
     catering: () => `<section class="sx-band sx-wrap" id="order" aria-labelledby="waysTitle"><header class="sx-head"><h2 id="waysTitle">Four ways to order</h2><p>For pickup, delivery or a Palace hall. Mix them in one order.</p></header>
       <div class="ev-tabs" role="tablist" aria-label="Ways to order">${[['trays', 'By the tray'], ['feasts', 'Ready-made feasts'], ['menus', 'Per guest'], ['service', 'Full service']].map(([id, name], i) => `<button type="button" role="tab" id="way-${id}" aria-controls="panel-${id}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${name}</button>`).join('')}</div>
       ${['trays', 'feasts', 'menus', 'service'].map((id, i) => `<div role="tabpanel" id="panel-${id}" aria-labelledby="way-${id}" tabindex="0"${i ? ' hidden' : ''} class="ev-panel"><div data-live="${id}"></div></div>`).join('')}</section>`,
-    decor: () => band('packages', 'Four looks for the room', 'Every package builds on the one before it.', 'decor') + band('colors', 'Your colors', 'Used for draping, linens and balloons.', 'colors')
+    decor: () => band('packages', 'Four looks for the room', 'Compare the packages or <a href="menus/" data-rpx-pass>browse preferred vendors</a>.', 'decor') + band('colors', 'Your colors', 'Used for draping, linens and balloons.', 'colors')
       + `<section class="sx-band sx-wrap" id="pieces" aria-labelledby="piecesTitle"><header class="sx-head"><h2 id="piecesTitle">Or choose piece by piece</h2><p>For a Palace hall or your own address.</p></header><div class="ev-list" data-live="pieces"></div><div data-live="sign"></div></section>
       <section class="sx-wall ev-custom" aria-labelledby="customTitle"><div class="sx-wrap"><div><h2 id="customTitle">Something nobody else has had</h2><p>Add a picture of what you have in mind. A one-off design gets its own quote before you pay.</p>
         <label class="sx-btn sx-gold">Choose a picture<input type="file" accept="image/*" class="rp-sr-only" data-inspiration></label> <button type="button" class="sx-btn" data-start-chat="decor">Ask the décor agent</button><p class="sx-fine" role="status" data-inspiration-note>Your picture stays on this device in the preview.</p></div><figure><img src="resimages/rip/buffet.webp" alt="A draped stage in red, blue and pink" width="800" height="800" loading="lazy" data-inspiration-view></figure></div></section>`

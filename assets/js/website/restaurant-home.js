@@ -466,7 +466,7 @@
     panel.querySelector('img:not(.brand-mark)').src = qr.image;
     panel.querySelector('a').href = qr.url;
   }
-  const newsletterUrl = /^https:\/\//.test(data.newsletterUrl || '') && safeUrl(data.newsletterUrl);
+  const newsletterUrl = /^(https:\/\/|mailto:)/.test(data.newsletterUrl || '') && safeUrl(data.newsletterUrl);
   if (newsletterUrl) {
     const signup = $('#newsletterSignup');
     signup.href = newsletterUrl;
@@ -476,7 +476,7 @@
   } else if (offersSection.hidden) {
     $('#newsletterEvents').href = route('offers');
   }
-  if (R.branch) {
+  if (R.branch && !$('script[type="application/ld+json"]')) {
     const schema = document.createElement('script');
     schema.type = 'application/ld+json';
     schema.textContent = JSON.stringify({

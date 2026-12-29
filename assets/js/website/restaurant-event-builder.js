@@ -83,6 +83,9 @@
     const box = selector => main.querySelector(selector);
     const at = () => STEPS.findIndex(([id]) => id === now);
     if (matchMedia('(max-width:1000px)').matches) box('.ev-sum details').open = false;
+    addEventListener('storage', event => {
+      if ([window.PalaceEvents?.KEY, window.PalaceEvents?.BOOKINGS, window.PalacePricing?.KEY].includes(event.key) && !dialog.open) refresh();
+    });
     function refresh() {
       const plan = Cart.plan, due = Cart.price(plan), left = Cart.issues(plan, { ignore: Cart.editing() });
       paint(box('[data-live="steps"]'), `<ol>${STEPS.map(([id, name], i) => `<li><button type="button" data-go="${id}"${id === now ? ' aria-current="step"' : ''} class="${left.some(item => item.step === id) ? '' : i < at() ? 'is-done' : ''}">${e(name)}</button></li>`).join('')}</ol>`);
@@ -122,6 +125,7 @@
       else if ('clear' in data) { if (confirm('Clear this plan and start again?')) { Cart.clear(); go('occasion'); } }
       else if ('share' in data) share();
       else if ('save' in data) {
+        if (Cart.issues(Cart.plan,{ignore:Cart.editing()}).length) { refresh(); return; }
         const old = editing(), due = Cart.price(Cart.plan), paid = Math.min(old.paid, due.total);
         Cart.update(old.ref, { plan: Cart.plan, total: due.total, paid });
         Cart.clear();
@@ -149,8 +153,10 @@
       dialog.showModal();
       dialog.addEventListener('close', () => {
         if (dialog.returnValue !== 'done') return;
+        const result = Cart.book();
+        if (!result) { refresh(); alert('Availability changed. Review your date and selections. No payment was taken.'); return; }
         if (minus) R.write('celebration-privilege', { ...R.read('celebration-privilege', {}), used: Cart.today() });
-        location.href = route('my-events', '&booking=' + Cart.book().ref + '&new=1');
+        location.href = route('my-events', '&booking=' + result.ref + '&new=1');
       }, { once: true });
     }
   }
@@ -196,7 +202,7 @@
         let date = Cart.shift(Cart.today(), 52);
         while (!Cart.openSlots('cellar', date).includes('evening')) date = Cart.shift(date, 1);
         Cart.set(Cart.fillMenu({ ...Cart.plan, occasion: 'Birthday', guests: 30, date, slot: 'evening', hall: 'cellar', color: 'Wine and gold' }));
-        shown = Cart.book().ref; Cart.set(before);
+        shown = Cart.book()?.ref || ''; Cart.set(before);
       }
       else if (data.add) plans.guests = Math.max(1, (plans.guests || booking.plan.guests) + Number(data.add.split(':')[1]));
       else if ('keep' in data) plans.guests = 0;

@@ -168,7 +168,7 @@ window.finalLayouts = (() => {
           <a href="mailto:${e(branch.email || 'royalindiamgmt@gmail.com')}" data-branch-email>${e(branch.email || 'royalindiamgmt@gmail.com')}</a>${hours ? `<p class="fo-hours">Today · ${e(hours)}</p>` : ''}</section>
       </div>
       <nav class="fo-links" aria-label="Footer navigation">
-        ${part('Dine', `<li><a href="restaurant.html?view=menu" data-rpx-pass>Menus</a></li>${spot('gallery', 'From the kitchens')}${spot('combo-meals', 'Combo Meals')}${spot('rooms', 'Experiences')}`)}
+        ${part('Dine', `<li><a href="food-menu/" data-rpx-pass>Menus</a></li>${spot('gallery', 'From the kitchens')}${spot('combo-meals', 'Combo Meals')}${spot('rooms', 'Experiences')}`)}
         ${part('Celebrate', page('celebrate', 'Plan an event') + page('banquets', 'Private dining') + page('catering', 'Catering') + page('my-events', 'My Royal Events'))}
         ${part('Offers &amp; gifts', page('offers', 'Offers') + page('events', 'Events') + page('rewards', 'Rewards') + page('gift-cards', 'Gift cards'))}
         ${part('The Palace', page('about', 'Our story') + spot('palace-gallery', 'Photo gallery') + page('locations', 'Find a location') + page('careers', 'Careers'))}
@@ -176,11 +176,11 @@ window.finalLayouts = (() => {
       <div class="fo-extra">
         ${branch.orderUrl && branch.orderQr?.url === branch.orderUrl && branch.orderQr.image ? `<section class="fo-qr"><img src="${e(branch.orderQr.image)}" width="104" height="104" alt="QR code for online ordering" loading="lazy"><div><h2>Scan to order</h2><p>Point your phone’s camera here.</p><a class="fo-way" href="${e(branch.orderUrl)}" ${away}>Or order online ${icon('arrow')}</a></div></section>` : window.RestaurantReview ? `<section class="fo-qr"><div><h2>Ordering demo</h2><a class="fo-way" href="${window.RestaurantReview.menuUrl}" data-rpx-pass>Try a sample order ${icon('arrow')}</a></div></section>` : ''}
         <section class="fo-app"><h2>The Palace app</h2><div class="fo-stores">${store('App Store', 'Coming soon to the')}${store('Google Play', 'Coming soon to')}</div></section>
-        <section class="fo-letters"><h2>Letters from the kitchen</h2><p>News of menus, special offers, and events.</p><a class="fo-way" href="index.html#newsletter" data-rpx-pass aria-label="Sign up for the newsletter">Sign up ${icon('arrow')}</a></section>
+        <section class="fo-letters"><h2>Letters from the kitchen</h2><p>News of menus, special offers, and events.</p><a class="fo-way" href="${e(data.newsletterUrl || 'index.html#newsletter')}" data-rpx-pass aria-label="Sign up for the newsletter">Request by email ${icon('arrow')}</a></section>
       </div>
       <div class="fo-close"><span>© 2026 Royal India Palace</span>
         <section aria-label="Find us on"><ul data-restaurant-social>${$('#pageFooter [data-restaurant-social]')?.innerHTML || ''}</ul></section>
-        <span><a href="restaurant.html?view=help" data-rpx-pass>Help</a></span></div>
+        <span><a href="restaurant.html?view=help" data-rpx-pass>Help</a> · <a href="demo.html" data-rpx-pass>Demo</a> · <a href="accessibility-page-01/" data-rpx-pass>Accessibility</a></span></div>
     </div></footer>`;
   }
   // A footer written after the page has loaded points to this design's own pages
@@ -401,12 +401,14 @@ window.finalLayouts = (() => {
      Beer, wine and spirits as the Palace lists them on royalindiany.com/drink-menu (read Dec 18, 2026). They stand at the top
      of the Bar menu as a list to read: they are served at the table, so there is no order button. Chai, lassi and sodas are
      dishes of the menu and can be ordered below. A search for a drink finds them too. */
-  const BAR = [
-    ['Beer', 7, ['Corona', 'Taj Mahal', 'Stella Artois', 'Modelo', 'Heineken']],
-    ['Wine', 8, ['Pinot Grigio', 'Chardonnay', 'Moscato', 'Rosé', 'Cabernet Sauvignon', 'Merlot']],
-    ['Spirits', 12, ['Jameson', 'Tito’s', 'Grey Goose', 'Jose Cuervo', 'Jack Daniel’s']],
-    ['Spirits', 15, ['Hennessy', 'Casamigos', 'Teremana', 'Black Label', 'Chivas']]
-  ];
+  const BAR = [];
+  for (const drink of window.RestaurantData?.barList || []) {
+    const name = drink.category[0].toUpperCase() + drink.category.slice(1);
+    const price = drink.price / 100;
+    let group = BAR.find(row => row[0] === name && row[1] === price);
+    if (!group) BAR.push(group = [name, price, []]);
+    group[2].push(drink.name);
+  }
   function drinkMenu() {
     const page = $('#bookMenuPage');
     if (!page) return;

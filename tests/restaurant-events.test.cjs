@@ -97,3 +97,12 @@ test('sample dishes never reach the catering menus, and every photo exists', () 
   C.courses.forEach(course => { assert.ok(Cart.courseDishes(course).every(dish => !dish.sample)); assert.ok(course.favorites.every(id => Cart.courseDishes(course).some(dish => dish.id === id)), course.id); });
   [...C.halls, ...C.food, ...C.feasts, ...C.decor, ...Cart.packages].forEach(item => { if (item.image) assert.ok(fs.existsSync(join(root, item.image)), item.image); });
 });
+
+test('four-hour bar packages charge once per guest', () => {
+  const { RestaurantEventCart: Cart } = setup();
+  const plan = { place: 'hall', hall: 'galaxy', guests: 100, hours: 4 };
+  const base = bill(Cart, plan).total;
+  for (const [bar, rate] of [['beer', 20], ['premium', 25], ['royal', 30]]) {
+    assert.equal(bill(Cart, { ...plan, bar }).total - base, rate * 100 * 100);
+  }
+});

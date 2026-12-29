@@ -412,9 +412,9 @@
     return items;
   }
   let SEL = {};
-  const selFor = dish => SEL[dish.id] ||= { qty: 1, pick: [new Set()] };
-  const groupsFor = dish => dish.modifiers?.length ? [{ n: 'Options', many: true, o: dish.modifiers.map(item => [item.label, item.price]) }] : [];
-  const choicesFor = dish => groupsFor(dish).length ? [...selFor(dish).pick[0]].map(index => dish.modifiers[index].id) : [];
+  const selFor = dish => SEL[dish.id] ||= { qty: 1, pick: [dish.spiceChoice ? 0 : new Set()] };
+  const groupsFor = dish => dish.modifiers?.length ? [{ n: dish.spiceChoice ? 'Spice level' : 'Options', many: !dish.spiceChoice, o: dish.modifiers.map(item => [item.label, item.price]) }] : [];
+  const choicesFor = dish => dish.spiceChoice ? [dish.modifiers[selFor(dish).pick[0]].id] : groupsFor(dish).length ? [...selFor(dish).pick[0]].map(index => dish.modifiers[index].id) : [];
   const totalFor = dish => (dish.price + (dish.modifiers || []).filter(item => choicesFor(dish).includes(item.id))
     .reduce((sum, item) => sum + item.price, 0)) * selFor(dish).qty;
 
@@ -866,6 +866,15 @@
     }
     paintSpread(spread, cur, '', info.classList.contains('is-open') && info.hasAttribute('data-chosen'), true);
   }
+  addEventListener('storage', event => {
+    if (event.key !== window.PalaceDemo?.key) return;
+    const next = restaurant.menuFor().map(toBookDish);
+    if (next.length === DISHES.length && next.every((dish,i)=>dish.id===DISHES[i].id && dish.price===DISHES[i].price)) return;
+    DISHES = next;
+    if (cur && !dishById(cur)) { cur = null; showInfo(false); }
+    paintBookChoices();
+    applyMenuView();
+  });
   document.addEventListener('restaurant:branch', () => {
     DISHES = restaurant.menuFor().map(toBookDish);
     SEL = {};

@@ -61,11 +61,11 @@
       facts: [
         ['Tray sizes', 'A half pan serves about 20–35 people. A full pan serves 60 or more.'],
         ['Per-guest menus', 'Choose starters, mains, rice, breads and desserts. Menus start at 25 guests.'],
-        ['Pickup and delivery', 'Collect from the Palace, or enter your ZIP code to see the delivery price.']
+        ['Pickup and delivery', 'The catering inquiry form offers pickup. Call to confirm delivery.']
       ],
       questions: [
         ['Which tray size should I choose?', 'Richmond Hill lists half pans for about 20–35 guests and full pans for 60 or more. Portion sizes vary by dish and how many dishes you serve.', /tray|pan|serv(e|ing)|people|guests|portion/i],
-        ['How do pickup and delivery work?', 'Pick it up, or enter your ZIP code to see the delivery price. Outside our usual area, call us first.', /deliver|pickup|ship|zip|pick up/i],
+        ['How do pickup and delivery work?', 'The catering inquiry form offers pickup. Call to confirm delivery and pricing.', /deliver|pickup|ship|zip|pick up/i],
         ['What does it cost?', 'Every tray, feast and menu shows its price, and your total adds up as you choose.', /price|cost|budget|minim|lead|notice|fee|date|availab/i],
         ['What about dietary needs?', 'Browse the menu, and speak with the restaurant about ingredients and cross-contact before ordering.', /diet|vegetarian|vegan|allerg|halal|gluten|menu/i]
       ]
@@ -89,12 +89,12 @@
       facts: [
         ['Minimum duration', 'Two hours for the published ballroom package.'],
         ['Included setup', 'Round tables, chairs, white linens, colored napkins, tableware, buffet equipment, soft drinks, ice, setup, and cleanup.'],
-        ['Optional bar', 'Beer & Wine $10, Premium $15, and Royal Premium $25 per person per hour.']
+        ['Optional bar', 'Four hours per guest — beer $20, open bar $25, premium bottles add $5. Call for other durations.']
       ],
       questions: [
         ['What comes with the ballroom?', 'The ballroom package includes furniture, linens, tableware, buffet setup and warmers, soda, ice, setup, and cleanup. Servers and bartenders can be added.', /include|staff|table|linen|buffet|clean|setup/i],
-        ['What are the bar packages?', 'Beer & Wine is $10, Premium Open Bar is $15, and Royal Premium Open Bar is $25 per person per hour. Each plan lists its drinks.', /drink|bar|wine|beer|cocktail|spirit|alcohol/i],
-        ['How much does the bar cost?', 'Beer & Wine is $10, Premium Open Bar is $15, and Royal Premium Open Bar is $25 per person per hour. Enter your guests and hours to see the total. The hall, staff and tax are separate.', /price|cost|rate|estimate|fee|budget/i],
+        ['What are the bar packages?', 'Four hours per guest — beer $20, open bar $25, premium bottles add $5. Call for other durations.', /drink|bar|wine|beer|cocktail|spirit|alcohol/i],
+        ['How much does the bar cost?', 'Four hours per guest — beer $20, open bar $25, premium bottles add $5. Call for other durations.', /price|cost|rate|estimate|fee|budget/i],
         ['Is there a minimum or booking calendar?', 'Bookings start at two hours. The calendar shows which days and times are open.', /hour|minim|date|book|availab/i]
       ]
     },

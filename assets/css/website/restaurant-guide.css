@@ -1,0 +1,20 @@
+body { margin:0; background:#fbf6eb; color:#232338; font: 1.05rem/1.55 system-ui,sans-serif; overflow-wrap:anywhere }
+header,footer { text-align:center; background:#101d35; color:#f9ead0; padding:1.5rem 5% }
+header p { margin:0; letter-spacing:.1em; font-size:.85rem }
+main { max-width:48rem; margin:3rem auto; padding:0 6% }
+h1,h2,h3 { font-family:Georgia,serif; font-weight:400; line-height:1.2; color:#731532 }
+h1 { font-size:clamp(2rem,6vw,3.6rem); margin:0 }
+h2 { font-size:2rem; margin:2.5rem 0 1rem }
+article { border-bottom:1px solid #d8c6a7; padding:1.2rem 0 }
+h3 { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; margin:0; font-size:1.4rem }
+article p { margin:.35rem 0 0 }
+a { color:inherit; text-underline-offset:.2em }
+nav { display:flex; justify-content:center; flex-wrap:wrap; gap:.6rem 1.3rem; margin:1.4rem auto; max-width:55rem }
+label,details { display:block; margin:1rem 0 }
+input,select,textarea,button { display:block; width:100%; box-sizing:border-box; padding:.75rem; font:inherit; border:1px solid #957b58; border-radius:.35rem }
+summary,button { cursor:pointer }
+button { background:#731532; color:white }
+.pinboard:not([hidden]) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:1rem }
+.pinboard article { background:white; border:1px solid #d8c6a7; border-radius:.5rem; padding:1rem }
+.days { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; line-height:2.5 }
+.days a { background:#731532; color:white; border-radius:.35rem }

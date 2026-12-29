@@ -290,3 +290,11 @@
 :root:is([data-motion="off"],.book-open,.chat-open) .sleigh{display:none}
 @media (prefers-reduced-motion: reduce){.sleigh{display:none}}
 @media print{.sleigh{display:none}}
+
+/* Inner pages include Home in the utility row. Keep the order button in view. */
+@media (min-width:1100px) and (max-width:1599px) {
+  .rp-page #hdr.hd[data-head="2"] .hdr-fest { display:none }
+}
+@media (min-width:1100px) and (max-width:1199px) {
+  :root.final .rp-page #hdr.hd[data-head="2"] :is(.hd-home,.burger,.hdr-dash,.hdr-order,.hdr-signin,.bag) { padding-inline:6px }
+}

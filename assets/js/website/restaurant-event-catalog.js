@@ -91,11 +91,11 @@ globalThis.RestaurantEventCatalog = (() => {
       { name: 'Music and tech', items: [['dj', 'DJ and dance lights', 45000, 'For the event', 'both', 'one'], ['projector', 'Projector and microphone', 12000, 'For the event', 'hall', 'one']] },
       { name: 'Serving gear for your address', items: [['buffet-kit', 'Buffet setup', 9900, 'For the event', 'away', 'one'], ['warmers', 'Food warmers', 7500, 'For the event', 'away', 'one'], ['tableware', 'Plates and silverware', 300, 'Per guest', 'away', 'guest']] }
     ],
-    // Published by the restaurant: per guest, per hour, two hours or more.
+    // Four-hour packages, in cents per guest.
     bars: [
-      { id: 'beer-wine', name: 'Beer & Wine', rate: 1000, published: true, line: 'Corona, Taj Mahal, Modelo, Heineken, Stella, Bud Light, and three white wines.' },
-      { id: 'premium', name: 'Premium', rate: 1500, published: true, line: 'Tanqueray, Jack Daniel’s, Jameson and Bulleit Bourbon.' },
-      { id: 'royal', name: 'Royal Premium', rate: 2500, published: true, line: 'Both bars, plus Grey Goose and Woodford Reserve.' }
+      { id: 'beer', name: 'Beer', rate: 2000, published: true, line: 'Corona, Taj Mahal, Modelo, Heineken, Stella and Bud Light.' },
+      { id: 'premium', name: 'Open Bar', rate: 2500, published: true, line: 'Beer plus Ketel One, Bacardi, Tanqueray, Espolòn, Jack Daniel’s, Jameson, Bulleit Bourbon, Johnnie Walker Black and Baileys.' },
+      { id: 'royal', name: 'Open Bar + Premium Bottles', rate: 3000, published: true, line: 'Open bar plus $5 per guest for Grey Goose, Woodford Reserve, Don Julio, Patrón, Hennessy and Casamigos.' }
     ],
 
     // Ready-made celebrations. The hall, hours, food, décor and extras named here are covered by the price.

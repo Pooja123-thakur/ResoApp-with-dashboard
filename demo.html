@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Service studio · Royal India Palace</title>
+<link rel="stylesheet" href="assets/css/dashboard/studio.css">
+<script defer src="assets/js/shared/restaurant-data.js"></script>
+<script defer src="assets/js/shared/palace-demo.js"></script>
+<script defer src="assets/js/shared/restaurant-core.js"></script>
+<script defer src="assets/js/shared/restaurant-review.js"></script>
+<script defer src="assets/js/website/restaurant-event-catalog.js"></script>
+<script defer src="assets/js/shared/palace-pricing.js"></script>
+<script defer src="assets/js/shared/palace-events.js"></script>
+<script defer src="assets/js/dashboard/studio.js"></script>
+</head>
+<body>
+<aside><a href="index.html" class="brand"><img src="resimages/rip/logo.webp" alt="Royal India Palace" width="112"></a>
+<nav aria-label="Demo roles"></nav>
+<select id="mobile-role" aria-label="Switch demo role"></select>
+<a class="back" href="owner-dashboard.html">Owner dashboard ↗</a></aside>
+<main>
+<header><div><small>Richmond Hill · Frontend demo</small><h1></h1></div>
+<div class="actions"><a href="index.html#menu-book">Guest menu ↗</a><button id="controls">Demo controls</button></div></header>
+<p id="notice" role="status"></p>
+<div id="workspace"></div>
+<footer>Simulated service · Use fictional details. Shared only across tabs in this browser on the same site. No charges or messages are sent.</footer>
+</main>
+<dialog aria-labelledby="settings"><h2 id="settings">Demo controls</h2>
+<p>Start a ticket, switch roles in the sidebar or open this page in a second tab. Both tabs share one service.</p>
+<div class="actions"><button data-action="seed">New delivery</button><button data-action="rush">Three orders</button><button data-action="lead">Banquet inquiry</button><button data-action="advance">Advance demo clock 15 min</button></div>
+<p>The demo clock affects studio time and shift records. Bookings use the restaurant calendar.</p>
+<button data-action="reset">Clear studio records…</button> <button id="close">Close</button></dialog>
+</body></html>

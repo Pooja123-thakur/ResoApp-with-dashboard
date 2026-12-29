@@ -44,6 +44,11 @@
   function free(date, minute, people, today) {
     const kind = tableFor(people);
     if (!kind) return 0;
+    const studio = globalThis.PalaceDemo;
+    if (studio) {
+      const used = studio.get().tables.filter(row=>row.date===date && ['Reserved','Arrived','Seated','Cleaning'].includes(row.status) && Math.abs(row.minute-minute)<90);
+      if (!studio.seats.some((capacity,table)=>capacity>=people && !used.some(row=>row.table===table))) return 0;
+    }
     const level = demand(date, minute, today), wobble = hash(date + kind.id + minute);
     if (level > 1) return 0;
     if (level === 1) return wobble < .12 ? 1 : 0;
@@ -201,6 +206,7 @@
         ? `<div class="rv3-ready" tabindex="-1" role="status"><p class="rv3-say">“Hello, I’d like a table for ${table.people} on ${e(show(table.date, { weekday: 'long', month: 'long', day: 'numeric' }))} at ${clock(table.minute)}${table.seat ? ', in the ' + e(seatName().toLowerCase()) + ' if you can' : ''}. The name is ${e(person.name)}.”</p>
             ${person.notes ? `<p>Also mention: ${e(person.notes)}</p>` : ''}<a class="sx-btn sx-solid" href="${e(branch.reservationUrl)}">${icon('phone')}Call ${e(branch.phoneLabel)}</a>
             <div class="rv3-two"><button type="button" class="sx-btn" data-copy>Copy the details</button><button type="button" class="sx-btn" data-change>Change something</button></div>
+            <button type="button" class="sx-btn" data-rehearse>Send to demo host</button>
             <p>Your request is ready to discuss by phone. No table has been booked.${status.state === 'closed' ? ' ' + e(status.label) + '.' : ''}</p></div>`
         : `<form class="rv3-form" novalidate><div class="rv3-two"><label><span>Full name</span><input name="name" autocomplete="name" maxlength="100" required value="${e(person.name)}"></label>
             <label><span>Phone</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" required value="${e(person.phone)}"></label></div>
@@ -254,6 +260,12 @@
       else if (name === 'occasion') change({ occasion: value });
     });
     main.addEventListener('input', event => { const { name, value, type, checked } = event.target; if (event.target.closest('.rv3-form') && name in person) person[name] = type === 'checkbox' ? checked : value.trimStart(); });
+    main.addEventListener('click', event => {
+      const button = event.target.closest('[data-rehearse]');
+      if (!button) return;
+      const ref = window.PalaceDemo.reserve({ ...table, name:person.name, notes:person.notes });
+      button.outerHTML = `<a class="sx-btn" href="demo.html#tables">View ${ref} at the demo host stand</a>`;
+    });
     main.addEventListener('submit', event => {
       event.preventDefault();
       const form = event.target, missing = form.querySelector('.rv3-missing');
