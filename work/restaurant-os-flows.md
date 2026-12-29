@@ -309,7 +309,7 @@ flowchart TB
   SHELL -. "narrow screen" .-> PHONE
 ```
 
-**One place to navigate.** The sidebar runs in the order of an owner's day: Overview, Orders, Reservations, Menu, Guests, Events, Marketing, Reports, Team & shifts, Website, Settings, Integrations. Clicking an area opens its first page, and the area opens in place to list its other pages. There is no second tab bar across the top, and no page repeats those links inside itself. Views a page already has (Waitlist and floor plan on Reservations, categories and menus on Menu, sales on Reports, tax on Payments, SEO on Pages) are not repeated in the sidebar. The per-dish sections (modifiers, allergens, nutrition, translations) open from the dish. Search and Ask AI still find every one of these by name.
+**One place to navigate.** The sidebar runs in the order of an owner's day: Overview, Orders, Reservations, Menu, Guests, Events & Catering, Marketing, Reports, Team & shifts, Website, Settings, Integrations. Clicking an area opens its first page, and the area opens in place to list its other pages. There is no second tab bar across the top, and no page repeats those links inside itself. Views a page already has (Waitlist and floor plan on Reservations, categories and menus on Menu, sales on Reports, tax on Payments, SEO on Pages) are not repeated in the sidebar. The per-dish sections (modifiers, allergens, nutrition, translations) open from the dish. Search and Ask AI still find every one of these by name.
 
 **Plain page heads.** Each page shows its name (the same words as in the sidebar) and its actions, with no icon or description line. A row of more than six tabs shows five, plus **More** for the rest.
 
@@ -328,18 +328,18 @@ flowchart TB
 | Management | **General manager** | Overview | Every area except Account & billing and AI agents & API | Home · Orders |
 | Management | **Branch manager** | Overview | The owner's areas, showing only the manager's pages (section 10.2) | Home · Orders |
 | Management | **Shift lead (floor manager)** | Overview | Orders, Reservations, Menu (with Inventory & food cost), Guests (guest list, counter redemption, reviews), Reports (reports, forecast, Close the day), Team & shifts | Home · Orders |
-| Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Event requests, Ballroom & halls, Packages & pricing | Bookings · Tables |
+| Front of house | **Front desk / host** | Reservations | Reservations, Table QR ordering, Guests, Counter redemption, Events & Catering (Banquets, Ballroom, Décor, Catering) | Bookings · Tables |
 | Front of house | **Server** | Table QR ordering | Orders, Table QR ordering, Menu items, Counter redemption | Tables · Orders |
 | Front of house | **Cashier** | Live orders | Orders, Gift cards & meal plans, Counter redemption | Orders · Redeem |
-| Kitchen | **Head chef / kitchen manager** | Kitchen display | Orders and kitchen display, Menu items and versions, Event requests (cooks for catering and banquets), Packages & pricing, Reviews, Forecast & staffing | Kitchen · Menu |
+| Kitchen | **Head chef / kitchen manager** | Kitchen display | Orders and kitchen display, Menu items and versions, Catering and Banquets (the kitchen cooks for both), Reviews, Forecast & staffing | Kitchen · Menu |
 | Kitchen | **Line cook** | Kitchen display | Stations and sold-out items | Queue · Packing |
 | Kitchen | **Expo & packing** | Packing station | Packing, All stations, Pickup & curbside, Delivery | Packing · Handoff |
 | Pickup & delivery | **Counter & curbside runner** | Pickup & curbside | Pickup & curbside, Scheduled pickups | Handoff · Scheduled |
 | Pickup & delivery | **Delivery dispatcher** | Delivery | Delivery dispatch, Scheduled, Catering deliveries, Delivery issues | Delivery · Issues |
 | Pickup & delivery | **Delivery driver** | My deliveries | My deliveries, Delivery issues | Deliveries · Issues |
-| Events & catering | **Catering & events manager** (Sofia Martinez) | Event requests | Event requests, Ballroom & halls, Packages & pricing, Booking rules, Reservations, Guests, Festival planner, Reports | Requests · Halls |
-| Events & catering | **Banquet & ballroom manager** (Rohan Kapoor) | Ballroom & halls | Ballroom & halls, Event requests, Packages & pricing, Booking rules, Reservations, Guests | Halls · Requests |
-| Events & catering | **Décor coordinator** (Ayesha Khan) | Décor requests | Décor requests, Banquets, Hall availability, Décor looks & pieces, Event calendar | Décor · Halls |
+| Events & catering | **Catering & events manager** (Sofia Martinez) | Banquets | Banquets, Ballroom, Décor, Catering, Booking rules, Reservations, Guests, Festival planner, Reports | Banquets · Catering |
+| Events & catering | **Banquet & ballroom manager** (Rohan Kapoor) | Ballroom | Ballroom, Banquets, Décor, Booking rules, Reservations, Guests | Ballroom · Banquets |
+| Events & catering | **Décor coordinator** (Ayesha Khan) | Décor | Décor, Banquets, Ballroom (the same sidebar areas as everyone else) | Décor · Banquets |
 | Office | **Marketing manager** | Offers & promotions | Offers, Campaigns, Festival planner, Social posts, Reviews, Guests, Loyalty, Gift cards, Website, Reports | Offers · Campaigns |
 | Office | **Finance & accounts** | Payments | Payments, Tax & payouts, Ledger, Issues & refunds, Reports | Payments · Refunds |
 | Platform | **Restaurant OS team (Super Admin)** | Restaurants | Restaurants, plans, usage, health, support, security, features, AI agent registry | Restaurants · Health |
@@ -367,7 +367,7 @@ To switch profile, use the account menu (initials, top right) and choose **Switc
 | Reservations | Reservations (Today, Upcoming, Waitlist, Completed, Requests; floor plan below) · Booking rules · Table QR ordering |
 | Menu | Menu items (categories, menus and menu settings on the page; click a dish for its details; **Edit dish** opens one section at a time) · Menu versions |
 | Guests | Guests (segments) · Loyalty & rewards · Gift cards & meal plans · Counter redemption · Reviews & complaints |
-| Events | Event requests (catering, banquets, ballroom, décor, calendar) · Ballroom & halls · Packages & pricing |
+| Events & Catering | Banquets · Ballroom · Décor · Catering (each with Requests, Calendar, Packages & pricing and Event day) |
 | Marketing | Offers & promotions · Campaigns · **Festival planner** · Social posts |
 | Reports | Reports (sales, orders, menu, customers) · Payments & payouts (tax, settlements) · Ledger · Forecast & staffing |
 | Website | Website builder · Theme & branding · Pages & SEO (domains, languages) · Mobile app |
@@ -396,7 +396,7 @@ flowchart TD
 | Reservations | Reservations · Booking rules · Table QR ordering |
 | Menu | Menu items |
 | Guests | Guests · Counter redemption · Reviews & complaints |
-| Events | Event requests · Ballroom & halls · Packages & pricing |
+| Events & Catering | Banquets · Ballroom · Décor · Catering |
 | Marketing | Offers & promotions · Festival planner |
 | Reports | Reports · Forecast & staffing |
 | Settings | Locations & hours · Team & permissions |
@@ -591,9 +591,32 @@ flowchart LR
 
 ---
 
-## 12.4 Events: catering, banquets, ballroom and décor
+## 12.4 Events & Catering: banquets, ballroom, décor and catering
 
 One record per event (`palace-events.js`, `PalaceEvents`), shared by the website, the dashboard and My Palace.
+
+**One page per service.** The sidebar area **Events & Catering** has four pages: **Banquets**, **Ballroom**, **Décor** and **Catering**. Each page shows only its own service, and every page has the same layout:
+
+- **Header:** the service name, who leads it (*Led by …*), one main button (**+ New banquet**, **+ Hold a hall**, **+ New décor request**, **+ New catering order**) and **Export** (this service's requests as CSV).
+- **Numbers** (the usual slider):
+  - Banquets: new requests, quotes waiting, next 30 days, booked value, balance to collect.
+  - Ballroom: new requests, free Friday and Saturday evenings in the next four weeks, hall bookings this week, holds ending in 3 days, security deposits to collect.
+  - Décor: new requests, setups this week, signs to order, take-downs today, booked value.
+  - Catering: new requests, orders this week, guests to feed, how full the kitchen is today, deliveries today.
+- **The same four tabs:**
+
+| Tab | Banquets | Ballroom | Décor | Catering |
+|---|---|---|---|---|
+| **Requests** | Stages, list; the request opens on click (Details, Quote & payment, Event sheet with seating, Team & tasks, Messages) | Hall rentals | Décor requests | Catering orders |
+| **Calendar** | Hall availability · Month | Availability · Halls · What's included | Décor team's next 14 days · Month | Kitchen's next 14 days · Month |
+| **Packages & pricing** | Packages · Offers · Price changes | Halls & terms · Bar & extras · Price changes | Looks & pieces · Price changes | Menus, feasts & trays · Price changes |
+| **Event day** | The next two weeks: final count, event sheet, seating, staff | Count, room, bar, security deposit | Set-up and take-down times, look, colors, signs (banquet packages too) | Pickup or delivery time, food, address, final count (banquets too) |
+
+- Above the list, the lead's checklist for every request of that service is folded into one line.
+- **New on other pages** flags new requests waiting on the other pages the person can open. Sofia leads Banquets and Catering, so a new catering order shows while she is on Banquets.
+- On Décor and Catering, Event day includes the banquet packages the décor team dresses and the kitchen cooks for. Those cards count only that team's checks and link to the banquet on the Banquets page.
+- On the hall grid, the page's own bookings are outlined. A booking from another service opens small, with a link to its own page.
+- Old links (`page=events`, `venues`, `event-packages`, `?request=EVR-…`) are rewritten to the page and tab that replaced them, so bookmarks, the bell, the Overview and Ask AI keep working.
 
 **Who handles what**
 
@@ -606,8 +629,8 @@ One record per event (`palace-events.js`, `PalaceEvents`), shared by the website
 
 **How a request moves**
 
-1. The guest asks on the website (the planner's **Send to the events team**, or the inquiry form in the side panel) or books in the celebration builder. Staff can also add one from the phone (**+ New request**, **Hold a hall**) or from Ask AI.
-2. It lands in **Events → Event requests** with the person who handles that service. The Overview shows "new event requests".
+1. The guest asks on the website (the planner's **Send to the events team**, or the inquiry form in the side panel) or books in the celebration builder. Staff can also add one from the phone (the main button on each page, or a free slot on the hall grid) or from Ask AI.
+2. It lands on its service's page (**Events & Catering → Banquets**, **Ballroom**, **Décor** or **Catering**) with the person who handles that service. The bell and the Overview show "new event requests" and open the request.
 3. Staff send a quote (**Quote & payment**). Each quote is kept as a version, with a link to the guests' group vote.
 4. The guest sees the quote in **My Palace → Events** and taps **Accept & pay** (no card is charged in the preview). An expired quote can't be accepted.
 5. Staff record payments, tick the service's checklist (**Team & tasks**), hand the request to someone else, and confirm. A hall can't be confirmed over another booking at the same time.
@@ -622,25 +645,25 @@ One record per event (`palace-events.js`, `PalaceEvents`), shared by the website
 | Completed | Done |
 | Cancelled | Cancelled |
 
-**Ballroom & halls** shows each hall (Royal Cellar, Skylark Hall 2, Galaxy Hall 1, Galaxy + Skylark) by date, midday and evening. Free slots can be held in one tap; the combined hall blocks both rooms. **Packages & pricing** lists the banquet packages, catering menus, feasts and trays, décor looks and pieces, bar packages, extras and offers that guests see on the website, with **Sample price** where the restaurant hasn't confirmed a price.
+**Hall availability** (Ballroom → Calendar, also on Banquets) shows each hall (Royal Cellar, Skylark Hall 2, Galaxy Hall 1, Galaxy + Skylark) by date, midday and evening. Free slots can be held in one tap, and the new hold opens beside the grid with its quote. The combined hall blocks both rooms. Each page's **Packages & pricing** tab lists the banquet packages, catering menus, feasts and trays, décor looks and pieces, bar packages, extras and offers that guests see on the website, with **Sample price** where the restaurant hasn't confirmed a price.
 
-**Changing prices.** On **Packages & pricing**, **Edit prices** turns every price on the tab into a field. The tabs are Halls & terms, Banquet packages, Catering, Décor, Bar & extras and Offers. Staff can also add an item (a package, menu, feast, décor look or piece, bar package or extra), take one off the website, or delete one they added. Changes are kept in `palace-pricing.js` (`PalacePricing`, storage key `palace-event-pricing`). They are laid over `restaurant-event-catalog.js` as soon as each page loads, so the website, the planner and the dashboard show the new prices at once. A changed price shows **Was $…**. **Price changes** lists who changed what and when, and managers can go back to the original list.
+**Changing prices.** On a page's **Packages & pricing** tab, **Edit prices** turns every price in view into a field. Banquets has Packages and Offers, Ballroom has Halls & terms and Bar & extras, Décor has Looks & pieces, and Catering has Menus, feasts & trays. **Price changes** on each page shows that service's changes. Staff can also add an item (a package, menu, feast, décor look or piece, bar package or extra), take one off the website, or delete one they added. Changes are kept in `palace-pricing.js` (`PalacePricing`, storage key `palace-event-pricing`). They are laid over `restaurant-event-catalog.js` as soon as each page loads, so the website, the planner and the dashboard show the new prices at once. A changed price shows **Was $…**. **Price changes** lists who changed what and when, and managers can go back to the original list.
 
-| Who can change prices | Tabs |
+| Who can change prices | Where |
 |---|---|
 | Owner, general manager, manager | All |
-| Sofia (catering & events) | Banquet packages, Catering, Offers |
-| Rohan (banquet & ballroom) | Halls & terms, Bar & extras |
-| Ayesha (décor) | Décor |
-| Finance | Halls & terms |
+| Sofia (catering & events) | Banquets (packages, offers), Catering |
+| Rohan (banquet & ballroom) | Ballroom (halls & terms, bar & extras) |
+| Ayesha (décor) | Décor (looks & pieces) |
+| Finance | Ballroom halls & terms |
 
 Everyone else sees the prices but can't change them.
 
 **Rates and availability.**
 - **Halls & terms** sets each hall's rental, the booking terms, and three rate rules: Friday and Saturday evenings, midday, and busy-season months. The rules are off until someone sets them. The price guide in a quote uses them; the website shows the standard rental.
-- **Event requests → Catering** shows the kitchen's next 14 days: orders and guests against a daily limit (Open, Busy, Full).
-- **Event requests → Décor** shows the décor team's setups against its daily limit.
-- The limits are set on the Catering and Décor tabs of Packages & pricing. A new catering or décor request over the limit is refused, with the reason.
+- **Catering → Calendar** shows the kitchen's next 14 days: orders and guests against a daily limit (Open, Busy, Full).
+- **Décor → Calendar** shows the décor team's setups against its daily limit.
+- The limits are set on Packages & pricing on the Catering and Décor pages (**Change the daily limit** goes there). A new catering or décor request over the limit is refused, with the reason.
 - In the preview, the kitchen count includes sample tray orders.
 
 **Price guide in quotes.** **Quote & payment** starts from the price list: the package and its extra guests, or the hall at that day's rate plus a menu or décor look. **Use this** fills in the total and the deposit.
@@ -667,7 +690,7 @@ Everyone else sees the prices but can't change them.
 - **Payments:** the deposit, a second payment of half the total for events booked more than 45 days ahead, and the balance (catering 2 days before, banquets and the ballroom 7 days, décor 5 days). *Pay $X now* pays the next one; paying in full confirms the event.
 - **Final guest count:** due 3 days before catering and 7 days before banquets, the ballroom and décor. The guest can change it until then, then it locks. Food is priced per guest, so the total follows the count. A hall or décor price stays the same. The count can't be more than the hall holds.
 
-**Team, before the event** (Event requests → a request):
+**Team, before the event** (a request on its service's page):
 
 - **Quote & payment** shows the payment schedule (paid, due, late) and who signed the agreement, and when.
 - **Event sheet** (the BEO) shows the final count and its deadline. The team can set the count at any time. The sheet also has a timeline you can edit, dietary and allergen notes (picked up from the guest's messages), room setup, kitchen notes, and staffing worked out from the guest count. *Send to the kitchen and team* records that the sheet went out. *Print event sheet* opens a one-page printable sheet with signature lines.
@@ -699,7 +722,7 @@ Everyone else sees the prices but can't change them.
 - **Requests:** time off, swaps and pick-ups. Approving time off opens up that person's shifts; approving a swap moves the shift.
 - **My shifts** (every profile that isn't a manager): a punch card, this week, upcoming shifts with *Offer a swap*, open shifts to pick up, and a time-off request.
 
-**Seating chart** (Event requests → a booked banquet or ballroom event → Event sheet → *Open seating chart*; `palace-seating.js`, `owner-seating.js`).
+**Seating chart** (Banquets or Ballroom → a booked event → Event sheet → *Open seating chart*; `palace-seating.js`, `owner-seating.js`).
 
 - The hall's floor plan shows a head table, rounds of ten, the dance floor, stage, bar and buffet. Tables can be dragged, or focused and moved with the arrow keys (Shift moves them further).
 - **Seat everyone** keeps each party together where it fits; the head table is used last. Tables can be added (round or long), renamed and resized (2 to 20 seats), or removed, which unseats their guests. *Print chart* gives a printable plan with a list of who sits at each table.
@@ -763,7 +786,7 @@ Everyone else sees the prices but can't change them.
 | Inventory & food cost | `assets/js/dashboard/owner-inventory.js` (`PalaceInventory`), styles in `assets/css/dashboard/owner-ops.css` |
 | Schedule & time clock | `assets/js/dashboard/owner-staffing.js` (`PalaceStaffing`), styles in `owner-ops.css` |
 | Seating chart | `assets/js/shared/palace-seating.js` (`PalaceSeating`, plan and guest list), `assets/js/dashboard/owner-seating.js` (dashboard editor), the guest list in `website-guest-dashboard.js`; tests in `tests/palace-seating.test.cjs` |
-| Events | `assets/js/shared/palace-events.js` (the shared record, team and services), `assets/js/dashboard/owner-events-suite.js` and `assets/css/dashboard/owner-events.css` (Event requests, Ballroom & halls, Packages & pricing), the Events tab in `website-guest-dashboard.js`, the planner's send form in `restaurant-planner.js` |
+| Events & Catering | `assets/js/shared/palace-events.js` (the shared record, team and services), `assets/js/dashboard/owner-events-suite.js` and `assets/css/dashboard/owner-events.css` (the Banquets, Ballroom, Décor and Catering pages; old event links are rewritten by `movedEvents` in `owner-dashboard.js`), the Events tab in `website-guest-dashboard.js`, the planner's send form in `restaurant-planner.js` |
 | My Palace members on the dashboard | `assets/js/dashboard/owner-palace-members.js` (Loyalty, Gift cards, Counter redemption) |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |
 | Website Builder | `owner-website-builder.js`, `owner-admin.css` |

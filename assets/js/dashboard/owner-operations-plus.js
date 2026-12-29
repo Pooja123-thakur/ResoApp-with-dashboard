@@ -252,7 +252,7 @@
     const d = store('booking-rules', rulesSeed), t = d.tables, h = d.halls, c = d.catering;
     const guestText = `Tables are held ${t.hold} minutes after the booking time. Parties of ${t.depositFrom} or more pay a $${t.deposit} per guest deposit, taken off the bill. Cancel free up to ${t.freeCancel} hours before; after that, or if nobody comes, the deposit is kept.`;
     return page('Booking Rules', 'How long tables and halls are held, when a deposit is needed, and what happens if a guest cancels.', 'calendar',
-      link(locationUrl('reservations'), 'Reservations') + link(locationUrl('venues'), 'Ballroom & halls'),
+      link(locationUrl('reservations'), 'Reservations') + link(locationUrl('ballroom', 'calendar'), 'Hall availability'),
       metrics([['Holds right now', String(d.holds.length), 'clock', 'blue'], ['Ending within an hour', String(d.holds.filter(x => Date.parse(x.expires) - Date.now() < 3600000).length), 'warning', 'orange'], ['Table deposit from', t.depositFrom + ' guests', 'people', 'purple'], ['Quotes valid for', c.valid + ' days', 'box', 'green']]) +
       panel('Active Holds', table(['Held', 'For', 'Time left', ''], d.holds.map(x => ({ id: x.id, cells: [`<strong>${esc(x.what)}</strong>`, esc(x.who), pill(left(x.expires), Date.parse(x.expires) - Date.now() < 3600000 ? 'red' : 'blue'), action('hold-extend', 'Extend', 'os-small', { 'data-value': x.id }) + action('hold-confirm', 'Confirm Booking', 'os-small os-primary', { 'data-value': x.id }) + action('hold-release', 'Release', 'os-small', { 'data-value': x.id })] })), { paginate: false }) + `<p class="adm-muted">A hold ends by itself when time runs out, and the table or hall is free again.</p>`) +
       split(

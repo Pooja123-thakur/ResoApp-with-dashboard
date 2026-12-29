@@ -48,7 +48,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   const pages = [
     ['overview','Overview'], ['orders','Live orders'], ['kitchen','Kitchen display'], ['reservations','Reservations'],
-    ['events','Event requests'], ['venues','Ballroom & halls'], ['event-packages','Packages & pricing'], ['offers','Create offer'], ['menu','Menu catalog'],
+    ['banquets','Banquets'], ['ballroom','Ballroom'], ['decor','Décor'], ['catering','Catering'], ['offers','Create offer'], ['menu','Menu catalog'],
     ['website','Website builder'], ['branding','Theme & Branding'], ['site-settings','Pages, languages & domains'], ['app','Mobile app'],
     ['customers','Customer Management'], ['loyalty','Loyalty & Rewards'], ['gifts','Gift Cards & Meal Plans'], ['reviews','Reviews & complaints'],
     ['marketing','Campaigns'], ['festivals','Festival planner'], ['social','Social Posts'], ['reports','Reports'], ['finance','Payments & reconciliation'],
@@ -124,8 +124,33 @@
   const save = () => { try { localStorage.setItem(locationKey(), JSON.stringify(state)); } catch { /* The current view still works. */ } };
   const say = text => { live.textContent = text; };
   const paramsNow = () => new URLSearchParams(location.search);
+  // Events & Catering is one page per service. The old pages (Event requests, Ballroom & halls, Packages & pricing)
+  // and links to one request (?request=EVR-…) are rewritten to the page and tab that replaced them.
+  const EVENT_PAGES = { banquet:'banquets', ballroom:'ballroom', decor:'decor', catering:'catering' };
+  const OLD_EVENTS = { events:'requests', venues:'calendar', 'event-packages':'pricing' };
+  const VIEW_SERVICE = { banquet:'banquet', ballroom:'ballroom', decor:'decor', catering:'catering', halls:'ballroom', bar:'ballroom', availability:'ballroom', terms:'ballroom', offers:'banquet' };
+  const VIEW_PART = { halls:'halls', terms:'terms', bar:'bar', offers:'offers', changes:'changes' };
+  const eventsHome = () => ['banquets','ballroom','decor','catering'].find(id => allowedPage(id)) || 'banquets';
+  // The bell's "new event requests" opens the page that has them: the newest one this role can open
+  const newEventsHref = () => {
+    const row = openInquiries().find(item => EVENT_PAGES[item.service] && allowedPage(EVENT_PAGES[item.service]));
+    return row ? pageUrl(EVENT_PAGES[row.service]) + '&request=' + encodeURIComponent(row.id) : pageUrl(eventsHome());
+  };
+  const movedEvents = params => {
+    const old = params.get('page');
+    if (!Object.hasOwn(OLD_EVENTS, old)) return null;
+    const view = params.get('view') || '', request = params.get('request');
+    const service = (request && window.PalaceEvents?.get(request)?.service) || VIEW_SERVICE[view];
+    const next = new URLSearchParams(params);
+    next.set('page', EVENT_PAGES[service] || (old === 'venues' && allowedPage('ballroom') ? 'ballroom' : eventsHome()));
+    next.set('view', request ? 'requests' : old === 'events' && view === 'calendar' ? 'calendar' : OLD_EVENTS[old]);
+    if (VIEW_PART[view] && !request) next.set('part', VIEW_PART[view]); else next.delete('part');
+    return next;
+  };
   const page = () => {
-    const params = paramsNow();
+    let params = paramsNow();
+    const moved = movedEvents(params);
+    if (moved) { history.replaceState(history.state, '', location.pathname + '?' + moved + location.hash); params = moved; }
     const id = params.get('panel') === 'orders' ? 'orders' : params.get('page') || 'overview';
     return pages.some(([key]) => key === id) ? id : 'overview';
   };
@@ -146,7 +171,7 @@
     waiting().length && { href:queueUrl('&status=new'), label:`${waiting().length} ${waiting().length===1?'order':'orders'} waiting to be accepted`, detail:'Review orders', icon:'cart' },
     callbacks().length && { href:pageUrl('reservations')+'&view=requests', label:`${callbacks().length} reservation requests`, detail:'Review requests', icon:'calendar' },
     unreadPayments().length && { href:pageUrl('finance'), label:`${unreadPayments().length} payment to review`, detail:'Reconcile payment', icon:'card' },
-    openInquiries().length && { href:pageUrl('events'), label:`${openInquiries().length} new event ${openInquiries().length===1?'request':'requests'}`, detail:'Send a quote', icon:'people' },
+    openInquiries().length && { href:newEventsHref(), label:`${openInquiries().length} new event ${openInquiries().length===1?'request':'requests'}`, detail:'Send a quote', icon:'people' },
     state.unavailable.length && { href:pageUrl('menu')+'&availability=sold-out', label:`${state.unavailable.length} ${state.unavailable.length===1?'dish':'dishes'} sold out`, detail:'Review availability', icon:'box' },
     ...orderAlerts().slice(0, 3)
   ].filter(item => item && allowedHref(item.href));
@@ -167,7 +192,7 @@
     ['calendar','Reservations',[['Reservations',pageUrl('reservations')],['Booking rules',pageUrl('booking-rules')],['Table QR ordering',pageUrl('qr')]]],
     ['food','Menu',[['Menu items',pageUrl('menu')],['Menu versions',pageUrl('menu-versions')],['Inventory & food cost',pageUrl('inventory')]]],
     ['people','Guests',[['Guests',pageUrl('customers')],['Loyalty & rewards',pageUrl('loyalty')],['Gift cards & meal plans',pageUrl('gifts')],['Counter redemption',pageUrl('redeem')],['Reviews & complaints',pageUrl('reviews')]]],
-    ['cloche','Events',[['Event requests',pageUrl('events')],['Ballroom & halls',pageUrl('venues')],['Packages & pricing',pageUrl('event-packages')]]],
+    ['cloche','Events & Catering',[['Banquets',pageUrl('banquets')],['Ballroom',pageUrl('ballroom')],['Décor',pageUrl('decor')],['Catering',pageUrl('catering')]]],
     ['megaphone','Marketing',[['Offers & promotions',pageUrl('offers')],['Campaigns',pageUrl('marketing')],['Festival planner',pageUrl('festivals')],['Social posts',pageUrl('social')]]],
     ['report','Reports',[['Reports',pageUrl('reports')],['Close the day',pageUrl('closeout')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
     ['people','Team & shifts',[['Schedule & time clock',pageUrl('schedule')],['Team & permissions',pageUrl('team')]]],
@@ -182,16 +207,16 @@
     owner:{ group:'Management', short:'Owner', label:'Owner', person:'Raj Patel', initials:'RP', title:'Restaurant OS', subtitle:'Owner workspace', home:pageUrl('overview'), homeLabel:'Overview', pages:null, ordering:true, assistant:true,
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     gm:{ group:'Management', short:'GM', label:'General manager', person:'Marcus Bell', initials:'MB', title:'Restaurant OS', subtitle:'General manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
-      pages:['overview','orders','kitchen','menu','menu-versions','reservations','booking-rules','qr','events','venues','event-packages','customers','loyalty','gifts','redeem','reviews','offers','marketing','festivals','social','reports','closeout','finance','ledger','forecast','website','branding','site-settings','app','locations','team','settings','setup','privacy','integrations','pos','agents','ai-activity','help','schedule','inventory'],
+      pages:['overview','orders','kitchen','menu','menu-versions','reservations','booking-rules','qr','banquets','ballroom','decor','catering','customers','loyalty','gifts','redeem','reviews','offers','marketing','festivals','social','reports','closeout','finance','ledger','forecast','website','branding','site-settings','app','locations','team','settings','setup','privacy','integrations','pos','agents','ai-activity','help','schedule','inventory'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     manager:{ group:'Management', short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
-      pages:['overview','orders','kitchen','menu','reservations','events','venues','event-packages','customers','reviews','offers','festivals','reports','closeout','locations','team','help','qr','booking-rules','forecast','redeem','schedule','inventory'],
+      pages:['overview','orders','kitchen','menu','reservations','banquets','ballroom','decor','catering','customers','reviews','offers','festivals','reports','closeout','locations','team','help','qr','booking-rules','forecast','redeem','schedule','inventory'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     shiftlead:{ group:'Management', short:'Shift lead', label:'Shift lead (floor manager)', person:'Nora Ahmed', initials:'NA', title:'Restaurant OS', subtitle:'Shift lead workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
       pages:['overview','orders','kitchen','menu','reservations','qr','customers','redeem','reviews','reports','closeout','forecast','team','help','schedule','inventory'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     host:{ group:'Front of house', short:'Front desk', label:'Front desk / host', person:'Daniel Kim', initials:'DK', title:'Front Desk', subtitle:'Front desk workspace', home:pageUrl('reservations'), homeLabel:'Reservations', assistant:true,
-      pages:['reservations','qr','customers','redeem','events','venues','event-packages','help','schedule'],
+      pages:['reservations','qr','customers','redeem','banquets','ballroom','decor','catering','help','schedule'],
       mobile:[['Bookings',pageUrl('reservations'),'calendar'],['Tables',pageUrl('qr'),'table']] },
     server:{ group:'Front of house', short:'Server', label:'Server', person:'Grace Chen', initials:'GC', title:'Tables & Orders', subtitle:'Server workspace', home:pageUrl('qr'), homeLabel:'Tables',
       pages:['qr','orders','menu','redeem','help','schedule'],
@@ -200,7 +225,7 @@
       pages:['orders','redeem','gifts','help','schedule'],
       mobile:[['Orders',orderBoard,'cart'],['Redeem',pageUrl('redeem'),'star']] },
     headchef:{ group:'Kitchen', short:'Head chef', label:'Head chef / kitchen manager', person:'Vikram Rao', initials:'VR', title:'Kitchen', subtitle:'Head chef workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display', assistant:true,
-      pages:['kitchen','orders','menu','menu-versions','events','event-packages','forecast','reviews','help','schedule','inventory'],
+      pages:['kitchen','orders','menu','menu-versions','catering','banquets','forecast','reviews','help','schedule','inventory'],
       mobile:[['Kitchen',stationUrl(''),'monitor'],['Menu',pageUrl('menu'),'food']] },
     kitchen:{ group:'Kitchen', short:'Line cook', label:'Line cook (kitchen staff)', person:'Suresh Kumar', initials:'SK', title:'Kitchen Display', subtitle:'Kitchen workspace', home:pageUrl('kitchen'), homeLabel:'Kitchen display',
       pages:['kitchen','menu','help','schedule'],
@@ -215,23 +240,22 @@
       nav:[['car','Pickup & Curbside',queueUrl('&queue=curbside')],['clock','Scheduled pickups',queueUrl('&queue=scheduled')],['calendar','My shifts',pageUrl('schedule')]],
       mobile:[['Handoff',queueUrl('&queue=curbside'),'car'],['Scheduled',queueUrl('&queue=scheduled'),'clock']] },
     dispatcher:{ group:'Pickup & delivery', short:'Dispatcher', label:'Delivery dispatcher', person:'Fatima Ali', initials:'FA', title:'Delivery', subtitle:'Dispatch workspace', home:queueUrl('&queue=delivery'), homeLabel:'Delivery',
-      pages:['orders','events','help','schedule'],
-      nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['cloche','Catering deliveries',pageUrl('events')+'&view=catering'],['warning','Delivery issues',attentionBoard],['calendar','My shifts',pageUrl('schedule')]],
+      pages:['orders','catering','help','schedule'],
+      nav:[['truck','Delivery dispatch',queueUrl('&queue=delivery')],['clock','Scheduled orders',queueUrl('&queue=scheduled')],['cloche','Catering deliveries',pageUrl('catering')+'&view=day'],['warning','Delivery issues',attentionBoard],['calendar','My shifts',pageUrl('schedule')]],
       mobile:[['Delivery',queueUrl('&queue=delivery'),'truck'],['Issues',attentionBoard,'warning']] },
     driver:{ group:'Pickup & delivery', short:'Driver', label:'Delivery driver', person:'Marco Silva', initials:'MS', title:'Deliveries', subtitle:'Driver workspace', home:queueUrl('&queue=delivery'), homeLabel:'My deliveries',
       pages:['orders','help','schedule'],
       nav:[['truck','My deliveries',queueUrl('&queue=delivery')],['warning','Delivery issues',attentionBoard],['calendar','My shifts',pageUrl('schedule')]],
       mobile:[['Deliveries',queueUrl('&queue=delivery'),'truck'],['Issues',attentionBoard,'warning']] },
-    events:{ group:'Events & catering', short:'Events', label:'Catering & events manager', person:'Sofia Martinez', initials:'SM', title:'Catering & Events', subtitle:'Events workspace', home:pageUrl('events'), homeLabel:'Event requests', assistant:true,
-      pages:['events','venues','event-packages','booking-rules','reservations','customers','festivals','reports','help','schedule'],
-      mobile:[['Requests',pageUrl('events'),'cloche'],['Halls',pageUrl('venues'),'building']] },
-    banquet:{ group:'Events & catering', short:'Banquets', label:'Banquet & ballroom manager', person:'Rohan Kapoor', initials:'RK', title:'Ballroom & Halls', subtitle:'Ballroom workspace', home:pageUrl('venues'), homeLabel:'Ballroom & halls', assistant:true,
-      pages:['venues','events','event-packages','booking-rules','reservations','customers','help','schedule'],
-      mobile:[['Halls',pageUrl('venues'),'building'],['Requests',pageUrl('events')+'&view=ballroom','cloche']] },
-    decor:{ group:'Events & catering', short:'Décor', label:'Décor coordinator', person:'Ayesha Khan', initials:'AK', title:'Décor', subtitle:'Décor workspace', home:pageUrl('events')+'&view=decor', homeLabel:'Décor requests', assistant:true,
-      pages:['events','venues','event-packages','help','schedule'],
-      nav:[['star','Décor requests',pageUrl('events')+'&view=decor'],['people','Banquets',pageUrl('events')+'&view=banquet'],['building','Hall availability',pageUrl('venues')],['box','Décor looks & pieces',pageUrl('event-packages')+'&view=decor'],['calendar','Event calendar',pageUrl('events')+'&view=calendar'],['calendar','My shifts',pageUrl('schedule')]],
-      mobile:[['Décor',pageUrl('events')+'&view=decor','star'],['Halls',pageUrl('venues'),'building']] },
+    events:{ group:'Events & catering', short:'Events', label:'Catering & events manager', person:'Sofia Martinez', initials:'SM', title:'Catering & Events', subtitle:'Events workspace', home:pageUrl('banquets'), homeLabel:'Banquets', assistant:true,
+      pages:['banquets','ballroom','decor','catering','booking-rules','reservations','customers','festivals','reports','help','schedule'],
+      mobile:[['Banquets',pageUrl('banquets'),'people'],['Catering',pageUrl('catering'),'truck']] },
+    banquet:{ group:'Events & catering', short:'Banquets', label:'Banquet & ballroom manager', person:'Rohan Kapoor', initials:'RK', title:'Ballroom & Halls', subtitle:'Ballroom workspace', home:pageUrl('ballroom'), homeLabel:'Ballroom', assistant:true,
+      pages:['banquets','ballroom','decor','booking-rules','reservations','customers','help','schedule'],
+      mobile:[['Ballroom',pageUrl('ballroom'),'building'],['Banquets',pageUrl('banquets'),'people']] },
+    decor:{ group:'Events & catering', short:'Décor', label:'Décor coordinator', person:'Ayesha Khan', initials:'AK', title:'Décor', subtitle:'Décor workspace', home:pageUrl('decor'), homeLabel:'Décor', assistant:true,
+      pages:['banquets','ballroom','decor','help','schedule'],
+      mobile:[['Décor',pageUrl('decor'),'star'],['Banquets',pageUrl('banquets'),'people']] },
     marketing:{ group:'Office', short:'Marketing', label:'Marketing manager', person:'Hannah Lee', initials:'HL', title:'Marketing', subtitle:'Marketing workspace', home:pageUrl('offers'), homeLabel:'Offers & promotions', assistant:true,
       pages:['offers','marketing','festivals','social','reviews','customers','loyalty','gifts','website','branding','site-settings','app','reports','help','schedule'],
       mobile:[['Offers',pageUrl('offers'),'tag'],['Campaigns',pageUrl('marketing'),'megaphone']] },
@@ -394,7 +418,7 @@
       return { kind: 'draft', page: 'offers', draft: { kind: 'offers', title: /weekend/.test(text) ? 'Weekend family meal' : 'Restaurant offer', type: 'Meal deal', terms: 'Add the included dishes, dates, price, and eligibility before publishing.' }, message: 'Review an offer draft and fill in the terms.' };
     }
     if (/\b(event|banquet|catering|new year|venue)\b/.test(text)) {
-      return { kind: 'draft', page: 'events', draft: { kind: 'events', title: /new year/.test(text) ? 'New Year’s Eve at the Palace' : 'Restaurant event or inquiry', type: /cater/.test(text) ? 'Catering' : 'Public event', notes: 'Add the date, guest count, menu, venue or package, and quote.' }, message: 'Review an event draft. Complete the missing details before publishing or confirming.' };
+      return { kind: 'draft', page: /cater/.test(text) ? 'catering' : 'banquets', draft: { kind: 'events', title: /new year/.test(text) ? 'New Year’s Eve at the Palace' : 'Restaurant event or inquiry', type: /cater/.test(text) ? 'Catering' : 'Public event', notes: 'Add the date, guest count, menu, venue or package, and quote.' }, message: 'Review an event draft. Complete the missing details before publishing or confirming.' };
     }
     if (/\b(campaign|marketing|newsletter|social)\b/.test(text)) {
       // A festival campaign takes its words from the festival calendar the website shows.
@@ -413,7 +437,7 @@
       [/theme|branding|website colors/,'branding'],[/seo|website pages/,'site-settings'],
       [/gift cards|meal plans|subscriptions/,'gifts'],[/loyalty|membership tiers/,'loyalty'],
       [/customer management|customer segments/,'customers'],[/social media calendar/,'social'],[/complaint|reviews inbox/,'reviews'],
-      [/reconciliation|settlement/,'finance'],[/close (the |out the )?day|end of (the )?day|z report|cash ?up|count the drawer|closeout/,'closeout'],[/inventory|stock|food cost|recipe cost|purchase order|supplier|waste/,'inventory'],[/schedule|rota|shifts?|time ?clock|clock (in|out)|timesheets?|payroll|time off/,'schedule'],[/event availability/,'events']
+      [/reconciliation|settlement/,'finance'],[/close (the |out the )?day|end of (the )?day|z report|cash ?up|count the drawer|closeout/,'closeout'],[/inventory|stock|food cost|recipe cost|purchase order|supplier|waste/,'inventory'],[/schedule|rota|shifts?|time ?clock|clock (in|out)|timesheets?|payroll|time off/,'schedule'],[/\bcatering\b|trays?\b|kitchen capacity/,'catering'],[/\bd[ée]cor\b|setups?\b|take ?downs?/,'decor'],[/ballroom|hall availability|\bhalls?\b|venue|bar package/,'ballroom'],[/banquets?|events? calendar|event requests?|event availability|events? (and|&) catering|event day/,'banquets']
     ].find(([match])=>match.test(text));
     if(suiteRoute) return {page:suiteRoute[1],message:'Open this workspace for '+branchName()+'.'};
     const route = [
@@ -447,7 +471,7 @@
     { label: 'Sold-out items', href: pageUrl('menu') + '&availability=sold-out' }, { label: 'Overview', href: pageUrl('overview') },
     { label: 'Waitlist', href: pageUrl('reservations') + '&view=waitlist' }, { label: 'Sales reports', href: pageUrl('reports') + '&view=sales' },
     { label: 'Tax & payouts', href: pageUrl('finance') + '&view=settlements' }, { label: 'Membership tiers', href: pageUrl('loyalty') + '&view=tiers' },
-    { label: 'Event calendar', href: pageUrl('events') + '&view=calendar' }, { label: 'SEO & languages', href: pageUrl('site-settings') + '&view=seo' },
+    { label: 'Event calendar', href: pageUrl('banquets') + '&view=calendar&part=month' }, { label: 'Hall availability', href: pageUrl('ballroom') + '&view=calendar' }, { label: 'Event day', href: pageUrl('banquets') + '&view=day' }, { label: 'Kitchen capacity', href: pageUrl('catering') + '&view=calendar' }, { label: 'SEO & languages', href: pageUrl('site-settings') + '&view=seo' },
     { label: 'Categories', href: pageUrl('menu') + '&setting=categories' }, { label: 'Menus', href: pageUrl('menu') + '&setting=menus' },
     { label: 'Floor & tables', href: pageUrl('reservations') + '&view=tables' }, { label: 'Reservation settings', href: pageUrl('reservations') + '&view=settings' },
     { label: 'Import & export', href: pageUrl('setup') + '&view=import' }, { label: 'Customers', href: pageUrl('customers') },
@@ -1032,11 +1056,6 @@
       <div class="event-grid">${Object.entries(scopes).map(([id,name])=>`<article class="panel stack"><h2>${name}</h2><span class="chip">${id==='richmond'?'Commerce pilot':'Sample location'}</span><p>${id==='richmond'?esc(branch.street):'Queens · review fixture'}</p><div><button class="btn ${id===branchId?'brass':''}" type="button" data-branch-select="${id}">${id===branchId?'Current location':'Switch to '+name}</button></div></article>`).join('')}</div>
       <section class="panel stack"><h2>${esc(branchName())} settings</h2><p>Brand defaults apply unless overridden locally in the review workspace.</p><div class="row"><a class="btn" href="${pageUrl('settings')}">Service modes</a><a class="btn" href="${pageUrl('website')}">Hours and branding</a></div></section></div>`;
   }
-  function venuesPage() {
-    head('Venue availability');
-    return `<div class="stack"><p class="lead">Review event dates and prepare an inquiry for a venue. Live capacity and holds require venue scheduling.</p>
-      ${branchId==='richmond'?`<div class="event-grid">${[['Galaxy Hall','galaxy1'],['Skylark Room','skylark1']].map(([name,photo])=>`<article class="panel stack"><img src="resimages/rip/${photo}.webp" alt="${name}" width="500" height="220"><h2>${name}</h2><a class="btn" href="${pageUrl('events')}">Prepare an inquiry</a></article>`).join('')}</div>`:'<p class="notice">No venues are listed for Astoria.</p>'}</div>`;
-  }
   function availabilityPage(title, summary, records, action = '') {
     head(title);
     return `<div class="stack"><p class="lead">${esc(summary)}</p><section class="panel"><ul class="list">${records.map(([name,status,detail])=>`<li><span><strong>${esc(name)}</strong><br><small>${esc(detail)}</small></span><span class="chip">${esc(status)}</span></li>`).join('')}</ul></section>${action}</div>`;
@@ -1087,7 +1106,7 @@
 
   const views = {
     reservations:reservationsPage, menu:menuPage, settings:settingsPage, setup:setupPage, kitchen:kitchenPage,
-    locations:locationsPage, venues:venuesPage, ...readinessViews
+    locations:locationsPage, ...readinessViews
   };
 
   const trayButtons = [document.querySelector('#openNav'), document.querySelector('#mobileMore')];
@@ -1372,7 +1391,10 @@
       website:['Ask about website design or publishing…','Open website builder','Draft website content'],
       branding:['Ask about branding, colors or theme setup…','Open Theme & Branding','Review website colors'],
       'site-settings':['Ask about pages, SEO, domains or languages…','Review SEO settings','Open website pages'],
-      events:['Ask about catering, bookings or menus…','Check event availability','Create catering draft'],
+      banquets:['Ask about banquets, packages or the event sheet…','Show banquets this week','Check hall availability'],
+      ballroom:['Ask about hall bookings, the bar or deposits…','Check hall availability','Show holds ending soon'],
+      decor:['Ask about décor looks, setups or signs…','Show setups this week','Open décor prices'],
+      catering:['Ask about catering orders, trays or the kitchen…','Check kitchen capacity','Create catering draft'],
       customers:['Ask about customers, loyalty or segments…','Open customer management','Review customer segments'],
       loyalty:['Ask about rewards, tiers or points…','Open loyalty program','Review membership tiers'],
       gifts:['Ask about gift cards, meal plans or subscriptions…','Open gift cards and meal plans','Review subscription plans'],
@@ -1491,14 +1513,14 @@
       if (proposal.kind === 'draft' && proposal.draft.kind === 'events' && window.PalaceEvents) {
         const made = window.PalaceEvents.add({ service: proposal.draft.type === 'Catering' ? 'catering' : 'banquet', title: proposal.draft.title, message: proposal.draft.notes, source: 'Ask AI', guest: { name: 'Guest to be added' } });
         window.PalaceEvents.update(made.id, {}, { by: role.person, text: 'Started from Ask AI. ' + proposal.draft.notes, guest: false });
-        proposal.page = 'events'; proposal.request = made.id;
+        proposal.page = EVENT_PAGES[made.service]; proposal.request = made.id;
       } else if (proposal.kind === 'draft') state.drafts.push(proposal.draft);
       if (proposal.kind === 'prices') proposal.prices.forEach(item => { state.prices[item.id] = item.after; });
       if (proposal.kind === 'tomorrow') {
         const {date,opens,closes} = proposal;
         state.tomorrowHours = {date,opens,closes};
       }
-      proposal = proposal.request ? {page:'events',message:`Saved as ${proposal.request} in Event requests. Add the guest and the date, then send a quote.`} : {page:proposal.page,message:'Saved in this location’s review workspace.'};
+      proposal = proposal.request ? {page:proposal.page,message:`Saved as ${proposal.request} in ${proposal.page === 'catering' ? 'Catering' : 'Banquets'}. Add the guest and the date, then send a quote.`} : {page:proposal.page,message:'Saved in this location’s review workspace.'};
       save();
       render();
       openAssistant('', '#assistantResult');

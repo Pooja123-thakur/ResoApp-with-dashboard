@@ -1,9 +1,11 @@
-/* Events: catering, banquets, ballroom and décor in one place, with who handles each.
-   Three pages share one record (PalaceEvents), the same one the website writes and My Palace reads:
-   - Event requests (page=events): every request and booking, the person handling it, the quote, the checklist and the guest messages.
-   - Ballroom & halls (page=venues): which hall is free on which date and time of day, and what each hall includes.
-   - Packages & pricing (page=event-packages): the packages, menus, décor and bar prices guests see on the website.
-   Loaded after the older service and admin suites, so these registrations replace their sample Events pages. */
+/* Events & Catering: one page per service, each run by the person who handles it.
+   - Banquets (page=banquets, Sofia), Ballroom (page=ballroom, Rohan), Décor (page=decor, Ayesha), Catering (page=catering, Sofia with the head chef).
+   - Every page has the same four tabs: Requests (the list, then the request on click: quote, agreement, payments, final count,
+     event sheet, seating, team, messages), Calendar (halls, kitchen or décor team by day), Packages & pricing (what guests see on
+     the website, edited by the lead), and Event day (what has to happen for the next two weeks).
+   All four share one record (PalaceEvents), the same one the website writes and My Palace reads. The old pages (events, venues,
+   event-packages) are rewritten to these by the dashboard, so older links still land in the right place.
+   Loaded after the older service and admin suites. */
 (() => {
   const S = window.OwnerSuite, E = () => window.PalaceEvents, C = () => window.RestaurantEventCatalog;
   if (!S) return;
@@ -18,7 +20,13 @@
   const info = items => `<div class="suite-info-grid">${items.filter(Boolean).map(([key, value]) => `<div><small>${esc(key)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>`;
   const tone = status => ({ 'New request': 'gold', 'Quote sent': 'blue', 'Deposit paid': 'purple', Confirmed: 'green', Completed: 'slate', Cancelled: 'red' })[status] || 'slate';
   const badge = status => pill(status, tone(status));
-  const SERVICE_TABS = [['all', 'All', 'cloche'], ['catering', 'Catering', 'truck'], ['banquet', 'Banquets', 'people'], ['ballroom', 'Ballroom', 'building'], ['decor', 'Décor', 'star'], ['calendar', 'Calendar', 'calendar']];
+  // The page for each service, and the words each page uses
+  const PAGE_OF = { banquet: 'banquets', ballroom: 'ballroom', decor: 'decor', catering: 'catering' };
+  const NOUN = { banquet: 'banquet', ballroom: 'hall booking', decor: 'décor request', catering: 'catering order' };
+  const NEW = { banquet: '+ New banquet', ballroom: '+ Hold a hall', decor: '+ New décor request', catering: '+ New catering order' };
+  const pageHref = (service, extra = '') => locationUrl(PAGE_OF[service]) + extra;
+  const requestHref = row => pageHref(row.service, '&request=' + encodeURIComponent(row.id));
+  let SVC = 'banquet'; // the service whose page is open
   // The person signed in, when they are one of the event team, so "Assigned to me" works for them.
   const ME = { events: 'sofia', banquet: 'rohan', decor: 'ayesha', headchef: 'vikram', dispatcher: 'fatima' };
   const roleId = () => env().role?.().id || 'owner';
@@ -26,8 +34,13 @@
   const signer = () => env().role?.().person || 'Royal India Palace';
   const person = id => E().TEAM[id] || { name: 'Unassigned', job: '' };
   const helpsOn = (row, id) => row.lead === id || E().SERVICES[row.service]?.helpers.includes(id);
-  // The first tab each event role lands on: the services they handle.
-  const homeTab = () => ({ banquet: 'ballroom', decor: 'decor', headchef: 'catering', dispatcher: 'catering' })[roleId()] || 'all';
+  const canOpen = page => { const r = env().role?.() || {}; return !r.pages || r.pages.includes(page); };
+  const startOf = row => row.slot ? (C()?.slots || []).find(slot => slot.id === row.slot)?.from || '' : row.time || '';
+  const shift = (hhmm, hours) => { if (!hhmm) return ''; const [h, m] = hhmm.split(':').map(Number), t = ((h * 60 + m + Math.round(hours * 60)) % 1440 + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const detailOf = (row, pattern) => (row.details || []).find(([label]) => pattern.test(label))?.[1] || '';
+  // A row of small buttons inside a tab (Availability · Halls · What's included); the first one is the default
+  const pick = parts => parts.some(([id]) => id === ui().part) ? ui().part : parts[0][0];
+  const segments = (parts, chosen) => `<div class="es-seg" role="group" aria-label="Show">${parts.map(([id, name]) => `<button type="button" data-suite-action="ev-part" data-value="${esc(id)}" aria-pressed="${id === chosen}">${esc(name)}</button>`).join('')}</div>`;
   const deposit = row => row.deposit || (row.total ? Math.round(row.total * (row.hall ? .2 : .5)) : 0);
   const sample = item => item.published === true ? '' : pill('Sample price', 'slate');
   const EP = () => window.PalaceEventPlan;
@@ -70,20 +83,11 @@
   }
 
   /* ------------------------------------------------------------ who handles it */
-  function owners(only) {
-    const rows = E().all().filter(row => E().open(row));
-    const ids = only ? [only] : Object.keys(E().SERVICES);
-    return `<div class="es-owners${only ? ' is-one' : ''}">${ids.map(id => {
-      const service = E().SERVICES[id], lead = person(service.lead), mine = rows.filter(row => row.service === id);
-      const fresh = mine.filter(row => row.status === 'New request').length;
-      return `<article class="es-owner">
-        <header>${icon(service.icon)}<div><h3>${esc(service.name)}</h3><p>${esc(service.line)}</p></div></header>
-        <div class="es-lead">${avatar(lead.name)}<span><small>Handled by</small><b>${esc(lead.name)}</b><em>${esc(lead.job)}</em></span></div>
-        <p class="es-helpers"><small>With</small> ${service.helpers.map(helper => esc(person(helper).name.split(' ')[0] + ' (' + person(helper).job.toLowerCase() + ')')).join(', ')}</p>
-        <footer><span>${mine.length} open</span>${fresh ? pill(fresh + ' new', 'gold') : ''}${only ? '' : action('tab', 'Open ' + service.name, 'es-link', { 'data-value': id })}</footer>
-        ${only ? `<details class="es-steps"><summary>What ${esc(lead.name.split(' ')[0])}’s team checks for every ${esc(service.name.toLowerCase().replace(/s$/, ''))}</summary><ol>${service.checklist.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>` : ''}
-      </article>`;
-    }).join('')}</div>`;
+  // The lead's checklist for every request of this service, folded under one line
+  function checklist(service) {
+    const s = E().SERVICES[service], lead = person(s.lead);
+    return `<details class="es-steps es-checklist"><summary>${icon('check')}<span>${esc(lead.name.split(' ')[0])}’s checklist for every ${esc(NOUN[service])}<small>Helping: ${esc(s.helpers.map(id => person(id).name.split(' ')[0] + ' (' + person(id).job.toLowerCase() + ')').join(', '))}</small></span></summary>
+      <ol>${s.checklist.map(step => `<li>${esc(step)}</li>`).join('')}</ol></details>`;
   }
 
   /* ------------------------------------------------------------ the guest's tracker, as the guest sees it in My Palace */
@@ -152,50 +156,38 @@
       return `<button type="button" class="es-cap is-${load.state}" data-suite-action="date-new" data-value="${date}" data-service="${service}" aria-label="${esc(fmtDay(date))}: ${esc(words)}. New request on this day">
         <b>${esc(fmtDay(date))}</b><span class="es-cap-bar"><i style="width:${Math.min(100, Math.round(load.share * 100))}%"></i></span><small>${esc(words)}</small><em>${{ open: 'Open', busy: 'Busy', full: 'Full' }[load.state]}</em></button>`;
     }).join('');
-    return panel(service === 'catering' ? 'Kitchen capacity · next 14 days' : 'Décor team · next 14 days', `<div class="es-caps">${cells}</div>` + (service === 'catering' ? '<p class="adm-muted">Counts these requests and tray orders from online catering (sample figures in this preview). Tap a day to take a request for it.</p>' : '<p class="adm-muted">Counts décor requests and banquet packages that include décor. Tap a day to take a request for it.</p>'),
-      link(locationUrl('event-packages') + '&view=' + service, 'Change the daily limit'), 'es-cap-panel');
+    return panel(service === 'catering' ? 'Kitchen capacity · next 14 days' : 'Décor team · next 14 days', `<div class="es-caps">${cells}</div>` + (service === 'catering' ? '<p class="adm-muted">Counts catering orders, banquets the kitchen cooks for, and tray orders from online catering (sample figures in this preview). Tap a day to take an order for it.</p>' : '<p class="adm-muted">Counts décor requests and banquet packages that include décor. Tap a day to take a request for it.</p>'),
+      action('tab', 'Change the daily limit', '', { 'data-value': 'pricing' }), 'es-cap-panel');
   }
-  function requests() {
-    const all = E().all(), group = tab(homeTab()), wanted = env().params().get('request');
-    if (wanted && ui().opened !== wanted) { ui().opened = wanted; ui().selected = wanted; ui().tab = 'all'; return requests(); }
-    const service = E().SERVICES[group] ? group : '';
-    const scope = all.filter(row => !service || row.service === service);
+  function requestsTab(service) {
+    const scope = E().all().filter(row => row.service === service);
     const stage = ui().stage ?? 'open', mine = ui().mine && me();
     const rows = scope.filter(row => matches(row.id, row.title, row.occasion, row.guest.name, row.guest.email, row.guest.phone, E().hallName(row.hall))
       && (stage === 'open' ? E().open(row) : !stage || row.status === stage) && (!mine || helpsOn(row, me())) && (!ui().lead || row.lead === ui().lead));
-    const current = choose(all);
-    const upcoming = scope.filter(row => E().open(row) && row.date && row.date >= E().iso(0) && row.date <= E().iso(30));
-    const head = metrics([
-      ['New requests', scope.filter(row => row.status === 'New request').length, 'bell', 'gold'],
-      ['Waiting on the guest', scope.filter(row => row.status === 'Quote sent').length, 'clock', 'blue'],
-      ['Next 30 days', upcoming.length, 'calendar', 'purple'],
-      ['Booked value', cash(scope.filter(row => ['Deposit paid', 'Confirmed', 'Completed'].includes(row.status)).reduce((total, row) => total + row.total, 0)), 'coin', 'green'],
-      ['Balance to collect', cash(scope.filter(row => E().open(row) && row.status !== 'New request').reduce((total, row) => total + Math.max(0, row.total - row.paid), 0)), 'card', 'orange']
-    ]);
+    const current = choose(scope);
     const stageTabs = tabs([['open', 'Open (' + scope.filter(E().open).length + ')'], ...E().STAGES.map(name => [name, name + ' (' + scope.filter(row => row.status === name).length + ')']), ['', 'Everything']], stage, 'ev-stage');
     const people = Object.entries(E().TEAM).filter(([id]) => scope.some(row => row.lead === id)).map(([id, member]) => [id, member.name]);
-    const listPanel = panel((service ? E().SERVICES[service].name : 'All requests') + ' (' + rows.length + ')', stageTabs +
-      filters('Search guest, event, phone or request #…', [['lead', 'Anyone handling', people]]) +
+    const where = row => row.hall ? E().hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivery' : row.fulfil === 'pickup' ? 'Pickup' : service === 'decor' ? 'Guest’s place' : 'To be agreed';
+    const listPanel = panel(E().SERVICES[service].name + ' (' + rows.length + ')', stageTabs +
+      filters('Search guest, event, phone or request #…', people.length > 1 ? [['lead', 'Anyone handling', people]] : []) +
       (me() ? `<label class="os-check es-mine"><input type="checkbox" data-suite-action="ev-mine"${mine ? ' checked' : ''}> Only requests I handle or help with</label>` : '') +
-      table(['Request', 'Event', 'Service', 'Date', 'Guests', 'Handled by', 'Status', 'Total'], rows.map(row => ({ id: row.id, cells: [
-        open(row.id, row.id), esc(row.title) + (row.guest.name ? `<small class="es-sub">${esc(row.guest.name)}</small>` : ''), esc(E().SERVICES[row.service].name),
-        esc(fmtDay(row.date)) + (row.slot ? `<small class="es-sub">${esc(E().slotName(row.slot)?.name || '')}</small>` : ''), row.guests || '—',
-        esc(person(row.lead).name), badge(row.status), row.total ? cash(row.total) : '<span class="adm-muted">Quote</span>'] })), { limit: 8 }));
-    const detail = current ? requestDetail(current) : '';
-    const month = ui().month || E().iso(0).slice(0, 7);
-    const content = group === 'calendar'
-      ? split(panel('Event calendar', calendar(month, all.filter(row => row.status !== 'Cancelled' && row.date).map(row => ({ id: row.id, date: row.date, title: E().SERVICES[row.service].name + ' · ' + row.title })))) +
-          panel('Coming up', list(all.filter(row => E().open(row) && row.date >= E().iso(0)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
-            .map(row => [fmtDay(row.date) + ' · ' + row.title, person(row.lead).name.split(' ')[0] + ' · ' + row.status, E().SERVICES[row.service].icon]))), detail)
-      : owners(service) + capacityStrip(service) + split(listPanel, detail);
-    return page('Event requests', 'Catering, banquets, ballroom and décor: every request from the website, the phone and walk-ins, and who handles it.', 'cloche',
-      action('ev-new', '+ New request', 'os-primary') + link(locationUrl('venues'), 'Hall availability') + link(locationUrl('event-packages'), 'Packages & pricing') + action('ev-export', 'Export'),
-      tabs(SERVICE_TABS, group) + head + content);
+      table(['Request', 'Event', 'Date', 'Guests', service === 'catering' ? 'Getting it there' : 'Where', 'Handled by', 'Status', 'Total'], rows.map(row => ({ id: row.id, cells: [
+        open(row.id, row.id), esc(row.title) + (row.guest.name ? `<small class="es-sub">${esc(row.guest.name)}</small>` : ''),
+        esc(fmtDay(row.date)) + (row.slot ? `<small class="es-sub">${esc(E().slotName(row.slot)?.name || '')}</small>` : row.time ? `<small class="es-sub">${esc(time12(row.time))}</small>` : ''), row.guests || '—',
+        esc(where(row)), esc(person(row.lead).name), badge(row.status), row.total ? cash(row.total) : '<span class="adm-muted">Quote</span>'] })), { limit: 8 }));
+    return elsewhere(service) + checklist(service) + split(listPanel, current ? requestDetail(current) : '');
+  }
+  // New requests waiting on the other pages this person can open, so a lead of two services sees both
+  function elsewhere(service) {
+    const waiting = Object.keys(PAGE_OF).filter(id => id !== service && canOpen(PAGE_OF[id]))
+      .map(id => [id, E().all().filter(row => row.service === id && row.status === 'New request')]).filter(([, rows]) => rows.length);
+    if (!waiting.length) return '';
+    return `<p class="es-elsewhere">${icon('bell')}<span>New on other pages:</span>${waiting.map(([id, rows]) => `<a href="${esc(pageHref(id, rows.length === 1 ? '&request=' + encodeURIComponent(rows[0].id) : '&view=requests'))}">${esc(E().SERVICES[id].name)} <b>${rows.length}</b></a>`).join('')}</p>`;
   }
   function newRequest(preset = {}) {
     const halls = [['', 'No hall (pickup, delivery or at the guest’s place)'], ...E().halls().map(hall => [hall.id, hall.name + ' · up to ' + hall.capacity])];
-    modal('New event request', form('ev-new',
-      field('service', 'Service', preset.service || (E().SERVICES[tab(homeTab())] ? tab(homeTab()) : 'catering'), Object.entries(E().SERVICES).map(([id, item]) => [id, item.name + ' · handled by ' + person(item.lead).name])) +
+    modal(NEW[preset.service || SVC].replace('+ ', ''), form('ev-new',
+      field('service', 'Service', preset.service || SVC, Object.entries(E().SERVICES).map(([id, item]) => [id, item.name + ' · handled by ' + person(item.lead).name])) +
       field('title', 'Event', preset.title || '', 'text', { required: true, maxlength: 80, placeholder: 'e.g. Sharma engagement party' }) +
       field('occasion', 'Occasion', preset.occasion || 'Birthday', C()?.occasions || ['Birthday', 'Wedding', 'Corporate event', 'Other']) +
       field('date', 'Date', preset.date || E().iso(14), 'date', { required: true, min: E().iso(0) }) +
@@ -205,6 +197,13 @@
       field('name', 'Guest name', '', 'text', { required: true, maxlength: 80 }) + field('phone', 'Phone', '', 'tel', { maxlength: 24 }) + field('email', 'Email', '', 'email', { maxlength: 100 }) +
       field('message', 'What they asked for', '', 'textarea', { maxlength: 600 }) + field('source', 'Came in by', 'Phone', ['Phone', 'Walk-in', 'Email', 'Website request']),
     submit('Save request')));
+  }
+  function printSheet(row) {
+    if (!EP()) return;
+    const win = window.open('', '_blank', 'width=900,height=900');
+    if (!win) return env().say('Allow pop-ups to print the event sheet.');
+    win.document.write(EP().printable(row, { money: cash, day: fmtDay, hall: E().hallName(row.hall), slot: when(row), lead: person(row.lead).name }));
+    win.document.close(); win.focus(); setTimeout(() => win.print(), 250);
   }
   function requestAct(cmd, value, control) {
     const row = E().get(ui().selected);
@@ -221,16 +220,11 @@
       box.elements.total.focus();
       return env().say('Filled in from the price list. Adjust it before you send.');
     }
-    if (cmd === 'ev-export') csv('event-requests', ['Request', 'Service', 'Event', 'Date', 'Time', 'Guests', 'Hall', 'Guest', 'Phone', 'Email', 'Handled by', 'Status', 'Total', 'Paid'],
-      E().all().map(item => [item.id, E().SERVICES[item.service].name, item.title, item.date, when(item), item.guests, E().hallName(item.hall), item.guest.name, item.guest.phone, item.guest.email, person(item.lead).name, item.status, (item.total / 100).toFixed(2), (item.paid / 100).toFixed(2)]));
+    if (cmd === 'ev-day-print') { const target = E().get(value); if (target) printSheet(target); return; }
+    if (cmd === 'ev-export') csv(PAGE_OF[SVC] + '-requests', ['Request', 'Service', 'Event', 'Date', 'Time', 'Guests', 'Hall', 'Guest', 'Phone', 'Email', 'Handled by', 'Status', 'Total', 'Paid'],
+      E().all().filter(item => item.service === SVC).map(item => [item.id, E().SERVICES[item.service].name, item.title, item.date, when(item), item.guests, E().hallName(item.hall), item.guest.name, item.guest.phone, item.guest.email, person(item.lead).name, item.status, (item.total / 100).toFixed(2), (item.paid / 100).toFixed(2)]));
     if (!row) return;
-    if (cmd === 'ev-sheet-print' && EP()) {
-      const win = window.open('', '_blank', 'width=900,height=900');
-      if (!win) return env().say('Allow pop-ups to print the event sheet.');
-      win.document.write(EP().printable(row, { money: cash, day: fmtDay, hall: E().hallName(row.hall), slot: when(row), lead: person(row.lead).name }));
-      win.document.close(); win.focus(); setTimeout(() => win.print(), 250);
-      return;
-    }
+    if (cmd === 'ev-sheet-print') return printSheet(row);
     if (cmd === 'ev-sheet-send' && EP()) {
       EP().markSent(row.id);
       const helpers = E().SERVICES[row.service].helpers.map(id => person(id).name.split(' ')[0]).join(', ');
@@ -273,8 +267,10 @@
         return env().error(`The décor team already has ${load.setups} of ${load.cap.decorSetups} setups on ${fmtDay(values.date)}. Pick another day, or raise the limit in Packages & pricing → Décor.`);
       const made = E().add({ service: values.service, title: values.title, occasion: values.occasion, date: values.date, slot: values.slot, guests: values.guests, hall: values.hall,
         guest: { name: values.name, email: values.email, phone: values.phone }, message: values.message, source: values.source });
-      Object.assign(ui(), { selected: made.id, sub: '', stage: 'open', tab: made.service });
-      close(); return say(made.id + ' saved and given to ' + person(made.lead).name + '.');
+      close();
+      if (made.service !== SVC) return say(made.id + ' saved on the ' + E().SERVICES[made.service].name + ' page and given to ' + person(made.lead).name + '.');
+      Object.assign(ui(), { selected: made.id, sub: '', stage: 'open', tab: 'requests' });
+      return say(made.id + ' saved and given to ' + person(made.lead).name + '.');
     }
     if (!row) return;
     if (name === 'ev-quote') {
@@ -316,36 +312,36 @@
       close(); return say(row.id + ' cancelled.');
     }
   }
-  S.register('events', { title: 'Event requests', render: requests, act: requestAct, submit: requestSubmit, change: control => window.OwnerSeating?.change(control, E().get(ui().selected)) });
 
-  /* ------------------------------------------------------------ Ballroom & halls */
-  function halls() {
-    const group = tab('availability'), all = E().all(), days = Math.min(28, Number(ui().days) || 14);
-    const start = Number(ui().from || 0), dates = Array.from({ length: days }, (_, i) => E().iso(start + i));
-    const live = all.filter(row => row.hall && row.status !== 'Cancelled');
-    const free = dates.reduce((total, date) => total + E().halls().filter(hall => !hall.rooms || hall.rooms.length === 1).filter(hall => !E().taken(hall.id, date, 'evening')).length, 0);
+  /* ------------------------------------------------------------ halls: availability, the halls, what's included */
+  const singleHalls = () => E().halls().filter(hall => (hall.rooms || [hall.id]).length === 1);
+  // A booking from another service, shown small with a way to its own page
+  function otherBooking(row) {
+    const service = E().SERVICES[row.service];
+    return panel(row.id + ' · ' + row.title, tracker(row) + info([['Service', service.name], ['Hall', E().hallName(row.hall)], ['Date', fmtDay(row.date)], ['Time', when(row)], ['Guests', (row.guests || 0) + ' guests'], ['Handled by', person(row.lead).name]]) +
+      (canOpen(PAGE_OF[row.service]) ? `<div class="suite-actions">${link(requestHref(row), 'Open in ' + service.name, 'os-primary')}</div>` : ''), badge(row.status) + action('close-detail', '×', '', { 'aria-label': 'Close details' }), 'suite-detail');
+  }
+  function hallGrid(service) {
+    const days = 14, start = Number(ui().from || 0), dates = Array.from({ length: days }, (_, i) => E().iso(start + i));
+    const live = E().all().filter(row => row.hall && row.status !== 'Cancelled');
     const picked = choose(live);
-    const head = metrics([
-      ['Halls', E().halls().filter(hall => (hall.rooms || [hall.id]).length === 1).length + ' + combined', 'building', 'purple'],
-      ['Booked in these days', live.filter(row => dates.includes(row.date) && ['Deposit paid', 'Confirmed'].includes(row.status)).length, 'calendar', 'green'],
-      ['Held, not paid', live.filter(row => dates.includes(row.date) && ['New request', 'Quote sent'].includes(row.status)).length, 'clock', 'gold'],
-      ['Free evenings', free, 'star', 'blue'],
-      ['Hall bookings value', cash(live.filter(row => row.date >= E().iso(0) && ['Deposit paid', 'Confirmed'].includes(row.status)).reduce((total, row) => total + row.total, 0)), 'coin', 'orange']
-    ]);
     const cell = (hall, date, slot) => {
       const row = E().taken(hall.id, date, slot.id);
       if (!row) return `<button type="button" class="es-slot free" data-suite-action="hall-hold" data-value="${esc(hall.id)}" data-date="${date}" data-slot="${slot.id}" aria-label="${esc(hall.name)}, ${esc(fmtDay(date))}, ${esc(slot.name)}: free. Hold it">${esc(slot.name)}</button>`;
       const held = ['New request', 'Quote sent'].includes(row.status);
-      return `<button type="button" class="es-slot ${held ? 'held' : 'booked'}${row.hall !== hall.id ? ' shared' : ''}" data-suite-action="select" data-value="${esc(row.id)}" title="${esc(row.title + ' · ' + row.status)}">${esc(slot.name)}<small>${esc(held ? 'Held' : row.hall !== hall.id ? 'Combined' : 'Booked')}</small></button>`;
+      return `<button type="button" class="es-slot ${held ? 'held' : 'booked'}${row.hall !== hall.id ? ' shared' : ''}${row.service === service ? ' is-mine' : ''}" data-suite-action="select" data-value="${esc(row.id)}" title="${esc(E().SERVICES[row.service].name + ' · ' + row.title + ' · ' + row.status)}">${esc(slot.name)}<small>${esc(held ? 'Held' : row.hall !== hall.id ? 'Combined' : 'Booked')}</small></button>`;
     };
-    const grid = panel('Availability', `<div class="es-range">${action('hall-days', '‹ Earlier', '', { 'data-value': -days, disabled: start <= 0 })}<strong>${esc(fmtDay(dates[0]))} – ${esc(fmtDay(dates.at(-1)))}</strong>${action('hall-days', 'Later ›', '', { 'data-value': days })}</div>
+    const grid = panel('Hall availability', `<div class="es-range">${action('hall-days', '‹ Earlier', '', { 'data-value': -days, disabled: start <= 0 })}<strong>${esc(fmtDay(dates[0]))} – ${esc(fmtDay(dates.at(-1)))}</strong>${action('hall-days', 'Later ›', '', { 'data-value': days })}</div>
       <div class="os-table-wrap"><table class="os-table es-grid"><thead><tr><th scope="col">Hall</th>${dates.map(date => `<th scope="col">${esc(fmtDay(date)).replace(', ', '<br>')}</th>`).join('')}</tr></thead>
-      <tbody>${E().halls().map(hall => `<tr><th scope="row">${esc(hall.name)}<small>Up to ${hall.capacity}</small></th>${dates.map(date => `<td>${(C()?.slots || []).map(slot => cell(hall, date, slot)).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`,
+      <tbody>${E().halls().map(hall => `<tr><th scope="row">${esc(hall.name)}<small>Up to ${hall.capacity}</small></th>${dates.map(date => `<td>${(C()?.slots || []).map(slot => cell(hall, date, slot)).join('')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      <p class="adm-muted">Tap a free slot to hold it. ${service === 'ballroom' ? 'Banquets and décor use the same halls, so they show here too.' : 'Hall rentals and décor use the same halls, so they show here too.'}</p>`,
       `<span class="adm-legend">${pill('Free', 'green')}${pill('Held', 'gold')}${pill('Booked', 'purple')}</span>`);
-    const detail = picked ? panel(picked.id + ' · ' + picked.title, tracker(picked) + info([['Hall', E().hallName(picked.hall)], ['Date', fmtDay(picked.date)], ['Time', when(picked)], ['Guests', picked.guests + ' guests'],
-      ['Guest', picked.guest.name], ['Handled by', person(picked.lead).name], ['Total', picked.total ? cash(picked.total) : 'Not quoted'], ['Paid', cash(picked.paid)]]) +
-      `<div class="suite-actions">${link(locationUrl('events') + '&request=' + encodeURIComponent(picked.id), 'Open request', 'os-primary')}</div>`, badge(picked.status) + action('close-detail', '×', '', { 'aria-label': 'Close details' }), 'suite-detail') : '';
-    const cards = `<div class="es-halls">${E().halls().map(hall => {
+    const detail = picked ? (picked.service === service ? requestDetail(picked) : otherBooking(picked)) : '';
+    return split(grid, detail);
+  }
+  function hallCards() {
+    const live = E().all().filter(row => row.hall && row.status !== 'Cancelled');
+    return `<div class="es-halls">${E().halls().map(hall => {
       const next = live.filter(row => E().roomsOf(row.hall).some(room => (hall.rooms || [hall.id]).includes(room)) && row.date >= E().iso(0)).sort((a, b) => a.date.localeCompare(b.date))[0];
       return `<article class="adm-card">${hall.image ? `<img src="${esc(hall.image)}" alt="${esc(hall.name)}" loading="lazy">` : '<div class="es-noimg">' + icon('building') + '</div>'}<div class="adm-card-body">
         <div class="adm-row"><h3>${esc(hall.name)}</h3>${sample(hall)}</div><p class="adm-muted">${icon('people')} Up to ${hall.capacity} guests · ${C()?.hallHours || 5} hours</p>
@@ -353,40 +349,40 @@
         <div class="adm-row adm-foot"><span><small>Hall rental</small><b>${cash(hall.rental)}</b></span>${action('hall-hold', 'Hold a date', '', { 'data-value': hall.id })}</div>
         <small class="adm-muted">${next ? 'Next: ' + esc(fmtDay(next.date)) + ' · ' + esc(next.title) : 'Nothing booked yet'}</small></div></article>`;
     }).join('')}</div>`;
+  }
+  function hallTerms() {
     const rules = C()?.payment || {};
-    const terms = `<div class="suite-split equal">${panel('Every hall includes', list((C()?.hallIncludes || []).map(item => [item, '', 'check'])))}
+    return `<div class="suite-split equal">${panel('Every hall includes', list((C()?.hallIncludes || []).map(item => [item, '', 'check'])))}
       ${panel('Booking terms', list([['To hold the date', (rules.hallPercent || 20) + '% of the total', 'coin'], ['Security deposit', cash(rules.security || 30000) + ', returned after the event', 'card'],
         ['Balance due', (rules.balanceDays || 14) + ' days before the event', 'clock'], ['Free cancellation', 'Up to ' + (rules.refundDays || 30) + ' days before', 'calendar'],
-        ['Layouts', (C()?.layouts || []).join(', '), 'table'], ['Times', (C()?.slots || []).map(slot => slot.name + ' ' + slot.label).join(' · '), 'clock']]), link(locationUrl('booking-rules'), 'Booking rules'))}</div>`;
-    const lead = person(E().SERVICES.ballroom.lead);
-    return page('Ballroom & halls', 'Which hall is free, and when. Hall rentals and the bar are run by ' + lead.name + ', ' + lead.job.toLowerCase() + '.', 'building',
-      action('hall-hold', '+ Hold a hall', 'os-primary') + link(locationUrl('events') + '&view=ballroom', 'Ballroom requests') + link(locationUrl('event-packages') + '&view=bar', 'Bar packages'),
-      tabs([['availability', 'Availability', 'calendar'], ['halls', 'Halls', 'building'], ['terms', 'What’s included', 'check']], group) + head +
-      (group === 'halls' ? cards : group === 'terms' ? terms : split(grid, detail)));
+        ['Layouts', (C()?.layouts || []).join(', '), 'table'], ['Times', (C()?.slots || []).map(slot => slot.name + ' ' + slot.label).join(' · '), 'clock']]), canOpen('booking-rules') ? link(locationUrl('booking-rules'), 'Booking rules') : '')}</div>`;
   }
-  S.register('venues', { title: 'Ballroom & halls', render: halls,
-    act(cmd, value, control) {
-      if (cmd === 'hall-days') { ui().from = Math.max(0, Number(ui().from || 0) + Number(value)); env().refresh(); }
-      if (cmd === 'hall-hold') {
-        const halls = E().halls().map(hall => [hall.id, hall.name + ' · up to ' + hall.capacity]);
-        modal('Hold a hall', form('hall-hold', field('hall', 'Hall', value || 'galaxy', halls) + field('date', 'Date', control?.dataset.date || E().iso(14), 'date', { required: true, min: E().iso(0) }) +
-          field('slot', 'Time of day', control?.dataset.slot || 'evening', (C()?.slots || []).map(slot => [slot.id, slot.name + ' · ' + slot.label])) +
-          field('service', 'What they want', 'ballroom', [['ballroom', 'Hall rental (Ballroom · ' + person('rohan').name + ')'], ['banquet', 'A banquet package (Banquets · ' + person('sofia').name + ')'], ['decor', 'Décor only (Décor · ' + person('ayesha').name + ')']]) +
-          field('title', 'Event', '', 'text', { required: true, maxlength: 80 }) + field('occasion', 'Occasion', 'Birthday', C()?.occasions || ['Birthday']) +
-          field('guests', 'Guests', 80, 'number', { required: true, min: 1, max: 400 }) + field('name', 'Guest name', '', 'text', { required: true, maxlength: 80 }) + field('phone', 'Phone', '', 'tel', { maxlength: 24 }) + field('email', 'Email', '', 'email', { maxlength: 100 }),
-        submit('Hold this hall')));
-      }
-    },
-    submit(name, data) {
-      const values = Object.fromEntries(data), hall = E().halls().find(item => item.id === values.hall);
-      if (name !== 'hall-hold' || !hall) return;
-      const clash = E().taken(hall.id, values.date, values.slot);
-      if (clash) return env().error(hall.name + ' is already held for ' + clash.title + ' (' + clash.id + ') then.');
-      if (Number(values.guests) > hall.capacity) return env().error(hall.name + ' holds up to ' + hall.capacity + ' guests.');
-      const made = E().add({ service: values.service, title: values.title, occasion: values.occasion, date: values.date, slot: values.slot, guests: values.guests, hall: hall.id,
-        guest: { name: values.name, email: values.email, phone: values.phone }, source: 'Phone' });
-      ui().selected = made.id; close(); say(hall.name + ' held for ' + made.title + ' (' + made.id + '). Send a quote from Event requests.');
-    } });
+  function hallAct(cmd, value, control) {
+    if (cmd === 'hall-days') { ui().from = Math.max(0, Number(ui().from || 0) + Number(value)); env().refresh(); }
+    if (cmd === 'hall-hold') {
+      const halls = E().halls().map(hall => [hall.id, hall.name + ' · up to ' + hall.capacity]);
+      modal('Hold a hall', form('hall-hold', field('hall', 'Hall', value || 'galaxy', halls) + field('date', 'Date', control?.dataset.date || E().iso(14), 'date', { required: true, min: E().iso(0) }) +
+        field('slot', 'Time of day', control?.dataset.slot || 'evening', (C()?.slots || []).map(slot => [slot.id, slot.name + ' · ' + slot.label])) +
+        field('service', 'What they want', ['banquet', 'decor'].includes(SVC) ? SVC : 'ballroom', [['ballroom', 'Hall rental (Ballroom · ' + person('rohan').name + ')'], ['banquet', 'A banquet package (Banquets · ' + person('sofia').name + ')'], ['decor', 'Décor only (Décor · ' + person('ayesha').name + ')']]) +
+        field('title', 'Event', '', 'text', { required: true, maxlength: 80 }) + field('occasion', 'Occasion', 'Birthday', C()?.occasions || ['Birthday']) +
+        field('guests', 'Guests', 80, 'number', { required: true, min: 1, max: 400 }) + field('name', 'Guest name', '', 'text', { required: true, maxlength: 80 }) + field('phone', 'Phone', '', 'tel', { maxlength: 24 }) + field('email', 'Email', '', 'email', { maxlength: 100 }),
+      submit('Hold this hall')));
+    }
+  }
+  function hallSubmit(name, data) {
+    const values = Object.fromEntries(data), hall = E().halls().find(item => item.id === values.hall);
+    if (name !== 'hall-hold' || !hall) return;
+    const clash = E().taken(hall.id, values.date, values.slot);
+    if (clash) return env().error(hall.name + ' is already held for ' + clash.title + ' (' + clash.id + ') then.');
+    if (Number(values.guests) > hall.capacity) return env().error(hall.name + ' holds up to ' + hall.capacity + ' guests.');
+    const made = E().add({ service: values.service, title: values.title, occasion: values.occasion, date: values.date, slot: values.slot, guests: values.guests, hall: hall.id,
+      guest: { name: values.name, email: values.email, phone: values.phone }, source: 'Phone' });
+    close();
+    if (made.service !== SVC) return say(hall.name + ' held for ' + made.title + ' (' + made.id + '). It is on the ' + E().SERVICES[made.service].name + ' page, with ' + person(made.lead).name + '.');
+    // Held from the hall grid: stay on the calendar with the new hold open beside it; otherwise open it in Requests
+    Object.assign(ui(), { selected: made.id, sub: 'quote' }, tab('requests') === 'calendar' ? {} : { tab: 'requests' });
+    say(hall.name + ' held for ' + made.title + ' (' + made.id + '). Send the quote when you are ready.');
+  }
 
   /* ------------------------------------------------------------ Packages & pricing */
   // Who may change which prices: managers change everything; each lead changes their own service
@@ -395,9 +391,11 @@
   const AREA_LEAD = { halls: 'ballroom', banquet: 'banquet', catering: 'catering', decor: 'decor', bar: 'ballroom', offers: 'banquet' };
   const P = () => window.PalacePricing;
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  function packages() {
-    const group = tab(({ banquet: 'halls', decor: 'decor', headchef: 'catering', finance: 'halls' })[roleId()] || 'banquet');
-    if (!C() || !P()) return page('Packages & pricing', 'The price list did not load.', 'box', '', empty('Reload the page to see the packages.'));
+  // Which price changes belong to which page
+  const CHANGE_KEYS = { banquet: /^(pkg|offer):/, ballroom: /^(hall|pay|privilege|bar|extra|outside):|^rates/, catering: /^(menu|feast|tray|delivery):/, decor: /^(look|piece):/ };
+  const KIND_AREA = { package: 'banquet', menu: 'catering', feast: 'catering', look: 'decor', piece: 'decor', bar: 'bar', extra: 'bar' };
+  function priceBody(group, service) {
+    if (!C() || !P()) return empty('The price list did not load. Reload the page to see the packages.');
     const full = P().compose(undefined, { keepHidden: true }), editing = ui().editing === group && canEdit(group);
     // A price: an input while editing, otherwise the amount with a note if it changed or is still a sample
     const was = key => P().changed(key) ? `<span class="os-badge tone-blue pp-was" title="Was ${esc(cash(P().original(key)))}">Was ${cash(P().original(key))}</span>` : '';
@@ -466,16 +464,14 @@
         <td>${offer.percent != null ? num('offer:' + offer.id + ':percent', offer.percent, '%') : cents('offer:' + offer.id + ':amount', offer.amount)}</td><td>${offer.cap != null ? cents('offer:' + offer.id + ':cap', offer.cap) : '—'}</td><td>${offer.minimum != null ? cents('offer:' + offer.id + ':minimum', offer.minimum) : '—'}</td></tr>`), ['Offer', 'Off', 'At most', 'Minimum spend'])) +
       `<p class="adm-muted">Changing an amount here doesn’t rewrite the offer’s headline. Edit the wording on the website.</p>`;
     if (group === 'changes') {
-      const changes = P().log();
+      const theirs = item => item.key && Object.values(CHANGE_KEYS).some(pattern => pattern.test(item.key));
+      const changes = P().log().filter(item => !theirs(item) || CHANGE_KEYS[service].test(item.key));
       body = panel('Price changes (' + changes.length + ')', changes.length ? table(['When', 'Who', 'What', 'Change'], changes.map((item, i) => ({ id: 'log' + i, cells: [esc(String(item.at).slice(0, 16).replace('T', ' · ')), esc(item.by), esc(item.name),
         item.reset ? 'Back to the original list' : item.rule ? 'Rules updated' : item.added ? 'Added' + (item.to != null ? ' at ' + cash(item.to) : '') : item.removed ? 'Deleted' : item.hidden != null ? (item.hidden ? 'Hidden from the website' : 'Back on the website')
           : /percent|days/i.test(item.key) ? esc(item.from + ' → ' + item.to) : esc(cash(item.from) + ' → ' + cash(item.to))] })), { limit: 10 }) : empty('No prices changed yet. The website shows the original list.'),
         EDITS[roleId()] === '*' && changes.length ? action('pp-reset', 'Back to the original prices', 'os-danger') : '');
     }
-    const content = editing ? `<form data-suite-form="pp-save" class="pp-form" novalidate>${bar}${body}<div class="suite-actions pp-foot">${submit('Save prices')}${action('pp-edit', 'Cancel', '', { 'data-value': '' })}</div></form>` : bar + body;
-    return page('Packages & pricing', 'The hall, banquet, catering, décor and bar prices guests see on the website, and who looks after each.', 'box',
-      link('final-pages.html?view=celebrate', 'Open the celebration planner') + link(locationUrl('venues'), 'Hall availability'),
-      tabs([['halls', 'Halls & terms', 'building'], ['banquet', 'Banquet packages', 'people'], ['catering', 'Catering', 'truck'], ['decor', 'Décor', 'star'], ['bar', 'Bar & extras', 'glass'], ['offers', 'Offers', 'tag'], ['changes', 'Price changes', 'clock']], group) + content);
+    return editing ? `<form data-suite-form="pp-save" class="pp-form" novalidate>${bar}${body}<div class="suite-actions pp-foot">${submit('Save prices')}${action('pp-edit', 'Cancel', '', { 'data-value': '' })}</div></form>` : bar + body;
   }
   // What a new item needs, by kind
   function addForm(kind) {
@@ -497,10 +493,10 @@
     const title = { package: 'Add a banquet package', menu: 'Add a catering menu', feast: 'Add a feast', look: 'Add a décor look', piece: 'Add a décor piece', bar: 'Add a bar package', extra: 'Add an extra' }[kind];
     modal(title, form('pp-add', `<input type="hidden" name="kind" value="${esc(kind)}">` + fields, submit('Add and show on the website')) + `<p class="adm-muted">It shows on the website as soon as you add it. Hide or delete it any time.</p>`);
   }
-  S.register('event-packages', { title: 'Packages & pricing', render: packages,
+  const prices = {
     act(cmd, value) {
       if (cmd === 'pp-edit') { ui().editing = value; env().refresh(); }
-      if (cmd === 'pp-add' && canEdit(tab('banquet'))) addForm(value);
+      if (cmd === 'pp-add' && canEdit(KIND_AREA[value])) addForm(value);
       if (cmd === 'pp-remove') { const [kind, id] = value.split(':'); if (P().remove(kind, id, signer())) say('Deleted. It no longer shows on the website.'); }
       if (cmd === 'pp-reset') modal('Back to the original prices?', `<p>Every price, added item and hidden item goes back to the original list. The history stays.</p><div class="suite-actions">${action('pp-reset-yes', 'Reset every price', 'os-danger')}</div>`);
       if (cmd === 'pp-reset-yes') { P().reset(signer()); close(); say('Every price is back to the original list.'); }
@@ -547,5 +543,166 @@
         if (kind === 'extra') made = P().add('extra', v.group, ['', name, price, { one: 'For the event', hour: 'Each, per hour', guest: 'Per guest' }[v.per], v.where, v.per], signer());
         close(); return say(made ? name + ' added. It shows on the website now.' : 'Could not add it.');
       }
-    } });
+    } };
+
+  /* ------------------------------------------------------------ the numbers at the top of each page */
+  function numbers(service) {
+    const all = E().all(), scope = all.filter(row => row.service === service), today = E().iso(0), week = E().iso(6);
+    const open = scope.filter(E().open), booked = scope.filter(row => ['Deposit paid', 'Confirmed'].includes(row.status));
+    const inWeek = row => row.date >= today && row.date <= week;
+    const fresh = ['New requests', scope.filter(row => row.status === 'New request').length, 'bell', 'gold'];
+    const value = ['Booked value', cash(scope.filter(row => ['Deposit paid', 'Confirmed', 'Completed'].includes(row.status)).reduce((total, row) => total + row.total, 0)), 'coin', 'green'];
+    const due = ['Balance to collect', cash(open.filter(row => row.status !== 'New request').reduce((total, row) => total + Math.max(0, row.total - row.paid), 0)), 'card', 'orange'];
+    const load = (kind, key) => Array.from({ length: 7 }, (_, i) => window.PalacePricing?.dayLoad(kind, E().iso(i))?.[key] || 0).reduce((a, b) => a + b, 0);
+    if (service === 'banquet') return [fresh, ['Quotes waiting on the guest', scope.filter(row => row.status === 'Quote sent').length, 'clock', 'blue'],
+      ['Next 30 days', open.filter(row => row.date && row.date >= today && row.date <= E().iso(30)).length, 'calendar', 'purple'], value, due];
+    if (service === 'ballroom') {
+      // Friday and Saturday evenings in the next four weeks with at least one hall free
+      let free = 0;
+      for (let i = 0; i < 28; i++) {
+        const date = E().iso(i);
+        if (![5, 6].includes(new Date(date + 'T12:00:00').getDay())) continue;
+        if (singleHalls().some(hall => !E().taken(hall.id, date, 'evening'))) free++;
+      }
+      return [fresh, ['Free Fri & Sat evenings, next 4 weeks', free + ' of 8', 'star', 'blue'], ['Hall bookings this week', all.filter(row => row.hall && inWeek(row) && ['Deposit paid', 'Confirmed'].includes(row.status)).length, 'calendar', 'purple'],
+        ['Holds ending in 3 days', scope.filter(row => row.status === 'Quote sent' && row.valid && row.valid <= E().iso(3)).length, 'clock', 'red'],
+        ['Security deposits to collect', booked.filter(row => !row.tasks['Security deposit collected']).length, 'card', 'orange']];
+    }
+    if (service === 'decor') return [fresh, ['Setups this week', load('decor', 'setups'), 'star', 'purple'],
+      ['Signs to order', booked.filter(row => !row.tasks['Personalized signs ordered']).length, 'tag', 'gold'],
+      ['Take-downs today', all.filter(row => ['decor', 'banquet'].includes(row.service) && row.date === today && ['Deposit paid', 'Confirmed'].includes(row.status)).length, 'clock', 'blue'], value];
+    const kitchen = window.PalacePricing?.dayLoad('catering', today);
+    return [fresh, ['Orders this week', load('catering', 'orders'), 'truck', 'purple'], ['Guests to feed this week', load('catering', 'guests'), 'people', 'blue'],
+      ['Kitchen booked today', kitchen ? Math.round(kitchen.share * 100) + '%' : '—', 'chef', 'orange'],
+      ['Deliveries today', scope.filter(row => row.date === today && row.fulfil === 'delivery' && row.status !== 'Cancelled').length, 'car', 'green']];
+  }
+
+  /* ------------------------------------------------------------ Calendar: halls, or the kitchen and décor team by day */
+  function monthView(service) {
+    const rows = E().all().filter(row => row.service === service && row.status !== 'Cancelled' && row.date);
+    const month = ui().month || E().iso(0).slice(0, 7), picked = choose(rows);
+    const coming = rows.filter(row => E().open(row) && row.date >= E().iso(0)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8);
+    return split(panel(E().SERVICES[service].name + ' calendar', calendar(month, rows.map(row => ({ id: row.id, date: row.date, title: (startOf(row) ? time12(startOf(row)) + ' · ' : '') + row.title })))) +
+      panel('Coming up', coming.length ? list(coming.map(row => [fmtDay(row.date) + ' · ' + row.title, person(row.lead).name.split(' ')[0] + ' · ' + row.status, E().SERVICES[service].icon])) : empty('Nothing booked ahead yet.')),
+      picked ? requestDetail(picked) : '');
+  }
+  function calendarTab(service) {
+    const parts = service === 'ballroom' ? [['availability', 'Availability'], ['halls', 'Halls'], ['terms', 'What’s included']]
+      : service === 'banquet' ? [['availability', 'Hall availability'], ['month', 'Month']] : [['days', 'Next 14 days'], ['month', 'Month']];
+    const part = pick(parts);
+    const body = part === 'availability' ? hallGrid(service) : part === 'halls' ? hallCards() : part === 'terms' ? hallTerms()
+      : part === 'days' ? capacityStrip(service) + monthView(service) : monthView(service);
+    return segments(parts, part) + body;
+  }
+
+  /* ------------------------------------------------------------ Packages & pricing, for this service only */
+  const PRICE_PARTS = { banquet: [['banquet', 'Packages'], ['offers', 'Offers'], ['changes', 'Price changes']], ballroom: [['halls', 'Halls & terms'], ['bar', 'Bar & extras'], ['changes', 'Price changes']],
+    decor: [['decor', 'Looks & pieces'], ['changes', 'Price changes']], catering: [['catering', 'Menus, feasts & trays'], ['changes', 'Price changes']] };
+  function pricingTab(service) {
+    const parts = PRICE_PARTS[service], group = pick(parts);
+    if (ui().editing && ui().editing !== group) ui().editing = '';
+    return segments(parts, group) + priceBody(group, service) +
+      `<p class="es-planner adm-muted">Guests see these prices on the website and in the ${link('final-pages.html?view=celebrate', 'celebration planner', 'es-inline')}.</p>`;
+  }
+
+  /* ------------------------------------------------------------ Event day: what has to happen in the next two weeks */
+  // On another team's event, only the steps that are this team's job count (décor for Décor, food for Catering)
+  const MY_STEPS = { decor: /d[ée]cor|look|setup|teardown|floor|sign/i, catering: /menu|kitchen|chef|allergen|tray|pickup|driver/i };
+  const dueWord = date => date === E().iso(0) ? 'today' : date === E().iso(1) ? 'tomorrow' : fmtDay(date);
+  function dayCard(row, service) {
+    const own = E().SERVICES[row.service], theirs = row.service !== service && MY_STEPS[service] ? own.checklist.filter(step => MY_STEPS[service].test(step)) : [];
+    const steps = theirs.length ? theirs : own.checklist, done = steps.filter(step => row.tasks[step]).length, todo = steps.filter(step => !row.tasks[step]);
+    const c = EP()?.countInfo(row), sheet = EP()?.sheet(row), from = startOf(row);
+    const where = row.hall ? E().hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivery' : row.fulfil === 'pickup' ? 'Pickup' : 'At the guest’s place';
+    const facts = [];
+    if (service === 'banquet' || service === 'ballroom') {
+      facts.push(['Final count', c?.final != null ? c.final + ' confirmed' : c?.due ? (c.locked ? 'Overdue since ' : 'Due ') + dueWord(c.due) : 'Not set']);
+      facts.push(['Event sheet', sheet?.sentAt ? 'Sent to the team' : 'Not sent yet']);
+      if (window.PalaceSeating && row.hall) { const seat = window.PalaceSeating.summary(row); facts.push(['Seating', seat.guests ? seat.seated + ' of ' + seat.guests + ' seated' : 'No guest list yet']); }
+      if (sheet?.staff?.length) facts.push(['Staff', sheet.staff.map(([job, n]) => n + ' ' + job.toLowerCase()).join(', ')]);
+      if (service === 'ballroom') {
+        facts.push(['Bar', detailOf(row, /bar/i) || 'No bar package']);
+        facts.push(['Security deposit', row.tasks['Security deposit collected'] ? 'Collected' : 'To collect · ' + cash(C()?.payment?.security || 30000)]);
+      }
+    }
+    if (service === 'decor') {
+      facts.push(['Set up', from ? time12(shift(from, -3)) + ' – ' + time12(from) : 'Agree a time with the hall']);
+      facts.push(['Take down', from ? 'From ' + time12(shift(from, C()?.hallHours || 5)) : 'After the event']);
+      const look = row.package || detailOf(row, /look|décor|decor/i), colors = detailOf(row, /colou?r/i);
+      if (look) facts.push(['Look', look]);
+      if (colors) facts.push(['Colors', colors]);
+      if (row.service === 'decor') facts.push(['Signs', row.tasks['Personalized signs ordered'] ? 'Ordered' : 'To order']);
+    }
+    if (service === 'catering') {
+      facts.push([row.hall ? 'Served in the hall' : row.fulfil === 'delivery' ? 'Delivered at' : 'Picked up at', from ? time12(from) : 'Time to be set']);
+      const food = detailOf(row, /menu|tray|feast|food/i) || row.package, address = detailOf(row, /address/i);
+      if (food) facts.push(['Food', food]);
+      if (address) facts.push(['Address', address]);
+      facts.push(['Final count', c?.final != null ? c.final + ' confirmed' : c?.due ? (c.locked ? 'Overdue since ' : 'Due ') + dueWord(c.due) : (row.guests || 0) + ' asked for']);
+      if (row.service === 'catering') facts.push(['Driver or pickup time', row.tasks['Pickup time or delivery driver set'] ? 'Set' : 'Not set yet']);
+    }
+    const guests = c?.final ?? row.guests ?? 0;
+    const opener = row.service === service ? action('ev-open', 'Open', 'os-small os-primary', { 'data-value': row.id })
+      : canOpen(PAGE_OF[row.service]) ? link(requestHref(row), 'Open in ' + own.name, 'os-small') : '';
+    return `<article class="es-daycard${todo.length ? '' : ' is-ready'}">
+      <header><span class="es-daytime">${esc(from ? time12(from) : 'Time to set')}</span><div><h3>${esc(row.title)}</h3><p>${esc(guests + ' guests · ' + where + ' · ' + person(row.lead).name)}</p></div>
+        <span class="es-daytags">${row.service !== service ? pill(own.name, 'purple') : ''}${badge(row.status)}</span></header>
+      <dl>${facts.map(([key, val]) => `<div><dt>${esc(key)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+      <footer><span class="es-checks">${icon(todo.length ? 'clock' : 'check')}<span>${done} of ${steps.length} ${theirs.length ? (service === 'decor' ? 'décor checks' : 'kitchen checks') : 'checks'} done${todo.length ? `<small>Next: ${esc(todo[0])}</small>` : ''}</span></span>
+        <span class="es-dayacts">${EP() && service !== 'catering' ? action('ev-day-print', 'Print sheet', 'os-small', { 'data-value': row.id }) : ''}${opener}</span></footer></article>`;
+  }
+  function dayTab(service) {
+    const today = E().iso(0), last = E().iso(13);
+    const kinds = { decor: ['decor', 'banquet'], catering: ['catering', 'banquet'] }[service] || [service];
+    const rows = E().all().filter(row => kinds.includes(row.service) && ['Deposit paid', 'Confirmed'].includes(row.status) && row.date >= today && row.date <= last)
+      .sort((a, b) => a.date.localeCompare(b.date) || startOf(a).localeCompare(startOf(b)));
+    const intro = { banquet: 'Banquets booked for the next two weeks: the final count, the event sheet, seating and staff.',
+      ballroom: 'Hall rentals for the next two weeks: the count, the room, the bar and the security deposit.',
+      decor: 'Rooms to dress in the next two weeks, banquet packages included: when to set up and take down, the look and the signs.',
+      catering: 'What the kitchen cooks in the next two weeks, banquets included: guests, food, and pickup or delivery.' }[service];
+    if (!rows.length) return panel('Next two weeks', empty('Nothing booked in the next two weeks. Booked events show here with what still needs doing.'));
+    return `<p class="es-day-intro">${esc(intro)}</p>` + [...new Set(rows.map(row => row.date))].map(date => {
+      const items = rows.filter(row => row.date === date);
+      const name = date === today ? 'Today' : date === E().iso(1) ? 'Tomorrow' : '';
+      const total = items.reduce((sum, row) => sum + (Number(EP()?.countInfo(row).final ?? row.guests) || 0), 0);
+      const sumLine = service === 'catering' ? items.length + (items.length === 1 ? ' order · ' : ' orders · ') + total + ' guests' : items.length + (items.length === 1 ? ' event · ' : ' events · ') + total + ' guests';
+      return panel((name ? name + ' · ' : '') + fmtDay(date), `<div class="es-day">${items.map(row => dayCard(row, service)).join('')}</div>`, `<span class="es-daysum">${esc(sumLine)}</span>`, 'es-day-panel' + (name === 'Today' ? ' is-today' : ''));
+    }).join('');
+  }
+
+  /* ------------------------------------------------------------ the page */
+  const TABS = [['requests', 'Requests', 'cloche'], ['calendar', 'Calendar', 'calendar'], ['pricing', 'Packages & pricing', 'tag'], ['day', 'Event day', 'check']];
+  function servicePage(service) {
+    const s = E().SERVICES[service], lead = person(s.lead), wanted = env().params().get('request');
+    if (ui().part === undefined) ui().part = env().params().get('part') || '';
+    if (wanted && ui().opened !== wanted) { ui().opened = wanted; Object.assign(ui(), { selected: wanted, tab: 'requests', sub: '', stage: '' }); }
+    const group = TABS.some(([id]) => id === tab('requests')) ? tab('requests') : 'requests';
+    const body = group === 'calendar' ? calendarTab(service) : group === 'pricing' ? pricingTab(service) : group === 'day' ? dayTab(service) : requestsTab(service);
+    return page(s.name, s.line, s.icon,
+      `<span class="es-headlead" title="${esc(lead.name + ', ' + lead.job)}">${avatar(lead.name)}<span><small>Led by</small>${esc(lead.name)}</span></span>` + action('ev-new', NEW[service], 'os-primary') + action('ev-export', 'Export'),
+      metrics(numbers(service)) + tabs(TABS, group) + body);
+  }
+  function handlers(service) {
+    return {
+      title: { banquet: 'Banquets', ballroom: 'Ballroom', decor: 'Décor', catering: 'Catering' }[service],
+      render() { SVC = service; return servicePage(service); },
+      act(cmd, value, control) {
+        SVC = service;
+        if (cmd === 'ev-part') { Object.assign(ui(), { part: value, page: 1, selected: 'none' }); return env().refresh(); }
+        if (cmd === 'ev-open') { Object.assign(ui(), { tab: 'requests', selected: value, sub: '' }); env().refresh(); return document.querySelector('.es-detail')?.scrollIntoView({ block: 'nearest' }); }
+        if (cmd === 'ev-new' && service === 'ballroom') return hallAct('hall-hold', '', control);
+        if (cmd.startsWith('hall-')) return hallAct(cmd, value, control);
+        if (cmd.startsWith('pp-')) return prices.act(cmd, value, control);
+        return requestAct(cmd, value, control);
+      },
+      submit(name, data, mode, element) {
+        SVC = service;
+        if (name === 'hall-hold') return hallSubmit(name, data);
+        if (name.startsWith('pp-')) return prices.submit(name, data);
+        return requestSubmit(name, data, mode, element);
+      },
+      change: control => window.OwnerSeating?.change(control, E().get(ui().selected))
+    };
+  }
+  for (const service of Object.keys(PAGE_OF)) S.register(PAGE_OF[service], handlers(service));
 })();

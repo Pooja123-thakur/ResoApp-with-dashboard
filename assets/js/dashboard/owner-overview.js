@@ -76,7 +76,10 @@
   // Events in the next week (today first): what the floor and kitchen must get ready, and what is still missing
   function eventsAhead(pageUrl, can) {
     const E = window.PalaceEvents, P = window.PalaceEventPlan;
-    if (!E || !can('events')) return '';
+    const PAGES = ['banquets', 'ballroom', 'decor', 'catering'];
+    if (!E || !PAGES.some(can)) return '';
+    // Each event opens on its own service's page; one this role can't open goes to the first events page it can
+    const hrefOf = row => can(E.SERVICES[row.service].page) ? pageUrl(E.SERVICES[row.service].page) + '&request=' + encodeURIComponent(row.id) : pageUrl(PAGES.find(can)) + '&view=day';
     const today = E.iso(0), week = E.iso(7);
     const rows = E.all().filter(row => ['Deposit paid', 'Confirmed'].includes(row.status) && row.date >= today && row.date <= week).sort((a, b) => a.date.localeCompare(b.date) || (a.slot || a.time || '').localeCompare(b.slot || b.time || '')).slice(0, 4);
     if (!rows.length) return '';
@@ -89,11 +92,11 @@
         P && !sent ? ['slate', 'Event sheet not sent'] : null
       ].filter(Boolean);
       const where = row.hall ? E.hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivery' : 'Pickup';
-      return `<li><a href="${esc(pageUrl('events') + '&view=' + row.service)}"><span class="od-ev-day${row.date === today ? ' is-today' : ''}">${esc(dayName(row.date))}<small>${esc(row.slot ? E.slotName(row.slot)?.name || '' : row.time ? new Date('2000-01-01T' + row.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')}</small></span>
+      return `<li><a href="${esc(hrefOf(row))}"><span class="od-ev-day${row.date === today ? ' is-today' : ''}">${esc(dayName(row.date))}<small>${esc(row.slot ? E.slotName(row.slot)?.name || '' : row.time ? new Date('2000-01-01T' + row.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')}</small></span>
         <strong>${esc(row.title)}</strong><small>${esc((row.guests || 0) + ' guests · ' + where + ' · ' + (E.TEAM[row.lead]?.name || ''))}</small>
         <span class="od-ev-flags">${flags.map(([tone, label]) => `<em class="tone-${tone}">${esc(label)}</em>`).join('')}</span></a></li>`;
     }).join('');
-    return card('od-events-card', title('Events this week') + link(pageUrl('events'), 'All events'), `<ul class="od-ev-list">${tiles}</ul>`);
+    return card('od-events-card', title('Events this week') + link(pageUrl(PAGES.find(can)) + '&view=day', 'Event day'), `<ul class="od-ev-list">${tiles}</ul>`);
   }
   let money0 = cents => '$' + Math.round(cents / 100);
   function render(context) {

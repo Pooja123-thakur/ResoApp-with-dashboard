@@ -104,7 +104,7 @@
   function eventView(guest=false) {
     return (guest?'':panel('Temporary hall hold',form('hold','',select('hall','Room',C.halls.map(x=>[x.id,x.name]))+
       input('date','Date',nextDay(),'type="date" min="'+D.day()+'"')+select('slot','Time',[['midday','Midday'],['evening','Evening']])+number('guests','Guests',50,1,400),'Hold 15 minutes')))+
-      tools(link('owner-dashboard.html?page=venues','Hall calendar'),link('final-pages.html?view=celebrate','Planner'),link('owner-dashboard.html?page=events','Team inbox'),btn('lead','New inquiry'))+
+      tools(link('owner-dashboard.html?page=ballroom&view=calendar','Hall calendar'),link('final-pages.html?view=celebrate','Planner'),link('owner-dashboard.html?page=banquets','Team inbox'),btn('lead','New inquiry'))+
       panel(guest?'Events & quotations':'Event pipeline',events.map(x=>{
         const t=s.events[x.id]||{},work=[];
         const signed=t.signature && t.signedAmount===x.total;

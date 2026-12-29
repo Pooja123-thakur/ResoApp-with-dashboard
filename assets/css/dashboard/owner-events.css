@@ -174,3 +174,62 @@ tr.pp-off th,tr.pp-off td:not(:last-child){opacity:.55}
 .od-ev-flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .od-ev-flags em{font-style:normal;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:99px;color:var(--os-tone);background:var(--os-tint)}
 @media (prefers-reduced-motion:reduce){.od-ev-list a{transition:none}}
+
+/* ---------- Events & Catering: one page per service (Banquets, Ballroom, Décor, Catering) ---------- */
+/* Who leads this service, beside the main button */
+.es-headlead{display:inline-flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border:1px solid var(--os-rule,#e2e8ee);border-radius:999px;background:#fff;font-size:14px;font-weight:700;color:var(--ink,#1f2a37);white-space:nowrap}
+.es-headlead small{display:block;font-size:11px;font-weight:500;color:var(--muted,#64748b);line-height:1.1}
+.es-headlead>span:last-child{line-height:1.15}
+.es-headlead .suite-avatar{width:30px;height:30px;font-size:12px}
+/* Small buttons inside a tab: Availability · Halls · What's included */
+.es-seg{display:inline-flex;flex-wrap:wrap;gap:2px;margin:0 0 12px;padding:3px;border-radius:11px;background:#eef2f5}
+.es-seg button{padding:7px 14px;border:0;border-radius:9px;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#475569;cursor:pointer}
+.es-seg button[aria-pressed="true"]{background:#fff;color:var(--action-dark,#115e59);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+.es-seg button:focus-visible{outline:2px solid var(--action,#0f766e);outline-offset:1px}
+/* The lead's checklist, folded into one line above the list */
+.es-checklist{margin:0 0 10px;padding:9px 14px;border:1px solid var(--os-rule,#e2e8ee);border-radius:12px;background:#fff}
+.es-checklist summary{display:flex;align-items:center;gap:9px;list-style:none}
+.es-checklist summary::-webkit-details-marker{display:none}
+.es-checklist summary svg{flex:none;width:18px;height:18px;color:var(--action,#0f766e)}
+.es-checklist summary small{display:block;font-weight:500;color:var(--muted,#64748b);font-size:12.5px}
+.es-checklist summary::after{content:'Show';margin-left:auto;font-size:12.5px;font-weight:700;color:var(--action,#0f766e)}
+.es-checklist[open] summary::after{content:'Hide'}
+.es-checklist ol{margin-top:8px}
+/* Hall grid: bookings of this page's service stand out */
+.es-slot.is-mine{box-shadow:inset 0 0 0 2px var(--action,#0f766e)}
+/* Event day */
+.es-day-intro{margin:0 0 10px;color:var(--muted,#64748b);font-size:14px}
+.es-day-panel.is-today{border-color:var(--action,#0f766e);box-shadow:0 0 0 1px var(--action,#0f766e) inset}
+.es-daysum{font-size:13px;font-weight:700;color:var(--muted,#64748b)}
+.es-day{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.es-daycard{display:grid;gap:10px;align-content:start;padding:13px 14px;border:1px solid var(--os-rule,#e2e8ee);border-left:4px solid #e3b23c;border-radius:12px;background:#fff}
+.es-daycard.is-ready{border-left-color:var(--action,#0f766e)}
+.es-daycard header{display:flex;gap:11px;align-items:flex-start}
+.es-daycard header>div{flex:1;min-width:0}
+.es-daycard h3{margin:0;font-size:16px;line-height:1.25}
+.es-daycard header p{margin:2px 0 0;color:var(--muted,#64748b);font-size:13px}
+.es-daytime{flex:none;min-width:66px;padding:5px 8px;border-radius:9px;background:#f1f5f9;font-size:13px;font-weight:800;text-align:center;color:#1f2a37}
+.es-daytags{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.es-daycard dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin:0}
+.es-daycard dl div{min-width:0}
+.es-daycard dt{font-size:11.5px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--muted,#64748b)}
+.es-daycard dd{margin:1px 0 0;font-size:14px;font-weight:600;color:#1f2a37;overflow-wrap:anywhere}
+.es-daycard footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-top:9px;border-top:1px solid #eef2f5}
+.es-checks{display:flex;gap:7px;align-items:flex-start;font-size:13px;font-weight:700;color:#334155}
+.es-checks svg{flex:none;width:17px;height:17px;color:#b7791f}
+.es-daycard.is-ready .es-checks svg{color:var(--action,#0f766e)}
+.es-checks small{display:block;font-weight:500;color:var(--muted,#64748b)}
+.es-dayacts{display:flex;gap:6px}
+.es-planner{margin-top:10px}
+.es-inline{display:inline;padding:0;border:0;background:none;min-height:0;color:var(--action,#0f766e);font-weight:700;text-decoration:underline}
+@media (max-width:640px){
+  .es-headlead>span:last-child small{display:none}
+  .es-day{grid-template-columns:1fr}
+  .es-daycard dl{grid-template-columns:1fr 1fr}
+}
+/* New requests waiting on the other Events & Catering pages */
+.es-elsewhere{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 12px;border-radius:11px;background:#fff8e6;border:1px solid #f1dfa9;font-size:14px;color:#6b4e0e}
+.es-elsewhere svg{width:17px;height:17px;flex:none}
+.es-elsewhere a{padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #ecd9a0;color:#6b4e0e;font-weight:700;text-decoration:none}
+.es-elsewhere a b{margin-left:3px;color:#b45309}
+.es-elsewhere a:hover{border-color:#b45309}
