@@ -7,7 +7,18 @@
   const shades=['purple','blue','green','gold','orange','red','purple'];
   const kpis=(values)=>metrics(values.map(([name,value,icon],i)=>[name,value,icon,shades[i%shades.length]]));
   const samplePhoto='sample-butter-chicken';
-  const reviewData=()=>store('feedback',()=>({
+  // Ratings guests leave on the tracking page after collection or delivery arrive here as 'Online order' reviews.
+  const withOrders=data=>{
+    const rated=globalThis.PalaceGuestUpdates?.ratings?.()||[];
+    rated.forEach(r=>{
+      if(data.reviews.some(row=>row.orderId===r.id))return;
+      const text=[r.note,(r.tags||[]).join(', ')].filter(Boolean).join(' — ')||'Rated the order '+r.stars+' of 5.';
+      data.reviews.unshift({id:'RV-'+r.id,orderId:r.id,name:r.name||'Online guest',rating:Math.max(1,Math.min(5,Number(r.stars)||0)),text,source:'Online order',status:r.stars<=3?'Needs Action':'Pending',date:day(),response:''});
+    });
+    return data;
+  };
+  const reviewData=()=>withOrders(feedbackData());
+  const feedbackData=()=>store('feedback',()=>({
     reviews:(S.env().branchId()==='richmond'?[
       ['Amit Sharma',5,'Amazing food and great service. The butter chicken and garlic naan were delicious.','Google','Responded'],
       ['Priya Mehta',5,'Our family loved the buffet and the warm welcome.','Google','Pending'],
@@ -23,7 +34,7 @@
       ['Rohit Singh','Guest requested allergen clarification','Critical','Meera Desai','Open']
     ]:[]).map(([name,issue,severity,owner,status],i)=>({id:'CMP-'+(1048-i),name,issue,severity,owner,status,date:day(-i),due:day(i+1)})),
     templates:['Thank you for dining with us. We hope to welcome you back soon.','Thank you for the feedback. Please contact the restaurant so we can look into your experience.']}));
-  const sources=['Google','Website','Tripadvisor','Yelp','Internal'];
+  const sources=['Google','Website','Online order','Tripadvisor','Yelp','Internal'];
   function reviews(){
     const data=reviewData(),group=tab(),records=data.reviews.filter(row=>matches(row.name,row.text,row.id)&&(!ui().source||row.source===ui().source)&&(!ui().status||row.status===ui().status));
     const selected=choose(records),cases=data.cases.filter(row=>matches(row.name,row.issue,row.id)&&(!ui().severity||row.severity===ui().severity)&&(!ui().caseStatus||row.status===ui().caseStatus));
@@ -35,7 +46,7 @@
       action('case-edit','Update Case')+action('case-select','×','',{'data-value':'','aria-label':'Close details'}),badge(incident.status)):'';
     const caseTable=panel('Complaints & Cases ('+cases.length+')',filters('Search by case ID, customer or issue…',[['severity','All Severity',['Low','Medium','High','Critical']],['caseStatus','All Cases',['Open','In Progress','Resolved']]])+
       table(['Case ID','Customer','Issue / Complaint','Severity','Assigned To','SLA','Status'],cases.map(row=>({id:row.id,cells:[action('case-select',row.id,'suite-row-link',{'data-value':row.id}),esc(row.name),esc(row.issue),badge(row.severity),esc(row.owner),esc(row.due||'—'),badge(row.status)]})),{limit:5}),action('case-new','+ Create Case','os-primary'));
-    const integrations=panel('Integrations Status',list(sources.filter(source=>source!=='Internal').map(source=>[source+' Reviews','Disconnected','link']))+'<p class="os-subtle">Sources on sample reviews are labels for design review.</p>');
+    const integrations=panel('Integrations Status',list(sources.filter(source=>!['Internal','Online order'].includes(source)).map(source=>[source+' Reviews','Disconnected','link']))+'<p class="os-subtle">Sources on sample reviews are labels for design review.</p>');
     const inbox=panel('Reviews Inbox ('+records.length+')',filters('Search reviews by customer, keyword…',[['source','All Sources',sources],['status','All Status',['Responded','Pending','Needs Action','Resolved']]])+
       table(['Customer','Rating','Review (Preview)','Source','Date','Status'],records.map(row=>({id:row.id,cells:[avatar(row.name)+open(row.id,row.name),`<span class="suite-stars" aria-label="${row.rating} out of 5">${'★'.repeat(row.rating)}${'☆'.repeat(5-row.rating)}</span>`,esc(row.text.slice(0,65)),esc(row.source),esc(row.date),badge(row.status)]})),{limit:5}));
     const selectedPanel=selected?detail('Review Details – '+selected.name,

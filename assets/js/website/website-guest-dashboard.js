@@ -303,14 +303,43 @@
     row.slot ? EV().slotName(row.slot)?.label : row.time ? new Date('2000-01-01T' + row.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' · ');
   const evDeposit = row => row.deposit || Math.round(row.total * (row.hall ? .2 : .5));
   const initials = name => String(name).split(/\s+/).slice(0, 2).map(part => part[0] || '').join('');
+  const EP = () => window.PalaceEventPlan;
+  let signing = ''; // the event whose agreement is open
+  // Accepting a quote: read the agreement, tick, type your name, pay the deposit
+  function agreement(row, lead) {
+    const terms = EP().TERMS(row), plan = EP().schedule({ ...row, paid: 0 }), acct = account();
+    return `<form class="gd-ev-sign" data-gd-sign="${e(row.id)}" aria-labelledby="sign-${e(row.id)}">
+      <h4 id="sign-${e(row.id)}">Your agreement with Royal India Palace</h4>
+      <ol class="gd-ev-terms">${terms.map(([title, words]) => `<li><b>${e(title)}</b> ${e(words)}</li>`).join('')}</ol>
+      <ul class="gd-ev-sched">${plan.map(item => `<li><span>${e(item.label)}<small>${item.id === 'deposit' ? 'Today' : 'Due ' + e(day(item.due, { month: 'short', day: 'numeric' }))}</small></span><b>${cents(item.amount)}</b></li>`).join('')}</ul>
+      <label class="gd-check"><input type="checkbox" name="agree" required> I have read and agree to these terms.</label>
+      <label class="gd-field">Type your full name to sign<input name="name" autocomplete="name" maxlength="80" required value="${e([acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '))}"></label>
+      <div class="gd-row"><button class="gd-btn gd-solid" type="submit">Sign and pay ${cents(evDeposit(row))}</button><button type="button" class="gd-btn" data-gd-sign-cancel>Not yet</button></div>
+      <p class="gd-fine">Preview: no card is charged. A question first? Write to ${e(lead.name.split(' ')[0])} below.</p></form>`;
+  }
+  // After the deposit: what is paid and due, the next payment, and the final guest count
+  function booked(row) {
+    if (!EP() || !row.total || !['Deposit paid', 'Confirmed'].includes(row.status)) return '';
+    const plan = EP().schedule(row), next = EP().nextDue(row), c = EP().countInfo(row), terms = EP().signed(row.id);
+    const sched = `<div class="gd-ev-box"><h4>Payments</h4><ul class="gd-ev-sched">${plan.map(item => `<li class="is-${item.state}"><span>${e(item.label)}<small>${item.state === 'paid' ? 'Paid' : (item.state === 'late' ? 'Overdue since ' : 'Due ') + e(day(item.due, { month: 'short', day: 'numeric' }))}</small></span><b>${cents(item.amount)}</b></li>`).join('')}</ul>
+      ${next ? `<button type="button" class="gd-btn gd-small gd-solid" data-gd-pay="${e(row.id)}">Pay ${cents(next.owed)} now</button>` : `<p class="gd-ok-line">${icon('check')} Paid in full. Thank you.</p>`}
+      <details class="gd-ev-agree"><summary>${terms ? 'Agreement signed ' + e(day(terms.at.slice(0, 10), { month: 'short', day: 'numeric' })) + ' by ' + e(terms.name) : 'Your agreement'}</summary><ol class="gd-ev-terms">${EP().TERMS(row).map(([title, words]) => `<li><b>${e(title)}</b> ${e(words)}</li>`).join('')}</ol></details></div>`;
+    const count = !c.due ? '' : c.open ? `<form class="gd-ev-box gd-ev-count" data-gd-count="${e(row.id)}"><h4>Final guest count</h4>
+        <p class="gd-muted">${c.final != null ? `Confirmed: <b>${c.final}</b>. You can still change it` : 'Please confirm it'} until <b>${e(day(c.due, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>.</p>
+        <div class="gd-row"><label class="sr-only" for="cnt-${e(row.id)}">Final guest count</label><input id="cnt-${e(row.id)}" name="guests" type="number" min="1" max="${c.cap || 2000}" required value="${c.final ?? row.guests}" inputmode="numeric" data-per="${c.perGuest && row.guests ? Math.round(row.total / row.guests) : 0}"><button class="gd-btn gd-small gd-solid" type="submit">${c.final != null ? 'Update count' : 'Confirm count'}</button></div>
+        <p class="gd-fine" data-gd-newtotal>${c.perGuest ? 'Food is priced per guest: ' + cents(Math.round(row.total / Math.max(1, row.guests))) + ' each.' : 'Your price stays the same.'}${c.cap ? ' The hall holds ' + c.cap + '.' : ''}</p></form>`
+      : `<div class="gd-ev-box"><h4>Final guest count</h4><p class="gd-muted">${c.final != null ? `<b>${c.final}</b> guests, locked ${e(day(c.due, { month: 'short', day: 'numeric' }))}.` : `It was due ${e(day(c.due, { month: 'short', day: 'numeric' }))}; we planned for <b>${row.guests}</b>.`} To change it, call ${e(R.branch?.phoneLabel || '(718) 846-1800')}.</p></div>`;
+    return `<div class="gd-ev-after">${sched}${count}</div>`;
+  }
   function eventCard(row, { past = false, first = false } = {}) {
     const E = EV(), service = E.SERVICES[row.service] || { name: 'Event' }, lead = E.TEAM[row.lead] || { name: 'Our events team', job: '' };
     const at = E.step(row), notes = row.updates.filter(note => note.guest !== false), balanceDue = Math.max(0, row.total - row.paid);
     const where = row.hall ? E.hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivered to you' : row.fulfil === 'pickup' ? 'Pickup at the Palace' : '';
     const quote = row.status === 'Quote sent' && row.total ? `<div class="gd-ev-quote"><p><b>Your quote is ready: ${cents(row.total)}</b>
         ${row.valid ? `<span>Valid until ${day(row.valid, { month: 'long', day: 'numeric' })}.</span>` : ''} Pay ${cents(evDeposit(row))} now to hold your date; the rest is due before the event.</p>
-        ${row.valid && row.valid < today() ? `<p class="gd-error">This quote has expired. Ask ${e(lead.name.split(' ')[0])} below for a fresh one.</p>` : `<button type="button" class="gd-btn gd-solid" data-gd-accept="${e(row.id)}">Accept & pay ${cents(evDeposit(row))}</button>`}
-        <p class="gd-fine">Preview: no card is charged. A question first? Write to ${e(lead.name.split(' ')[0])} below.</p></div>` : '';
+        ${row.valid && row.valid < today() ? `<p class="gd-error">This quote has expired. Ask ${e(lead.name.split(' ')[0])} below for a fresh one.</p>`
+          : signing === row.id && EP() ? agreement(row, lead) : `<button type="button" class="gd-btn gd-solid" data-gd-accept="${e(row.id)}">${EP() ? 'Review and accept' : 'Accept & pay ' + cents(evDeposit(row))}</button>`}
+        ${signing === row.id && EP() ? '' : `<p class="gd-fine">Preview: no card is charged. A question first? Write to ${e(lead.name.split(' ')[0])} below.</p>`}</div>` : '';
     return `<article class="gd-ev${past ? ' is-past' : ''}" id="ev-${e(row.id)}" aria-labelledby="ev-${e(row.id)}-t">
       <header class="gd-ev-head"><span class="gd-ev-kind">${e(service.name)}</span><span class="gd-badge${E.open(row) ? ' is-live' : ''}">${e(E.GUEST[row.status] || row.status)}</span><small>${e(row.id)}</small></header>
       <h3 id="ev-${e(row.id)}-t">${e(row.title)}</h3>
@@ -322,6 +351,7 @@
           : `<p class="gd-muted gd-ev-wait">${E.open(row) ? 'Your quote is on its way, usually within one business day.' : ''}</p>`}
       </div>
       ${quote}
+      ${booked(row)}
       ${row.details?.length ? `<ul class="gd-ev-details">${row.details.map(([label, value]) => `<li><span>${e(label)}</span><b>${e(value)}</b></li>`).join('')}</ul>` : ''}
       <details class="gd-ev-msgs"${first && notes.length && notes.at(-1).from === 'team' ? ' open' : ''}><summary>${icon('gd-bell')}Messages${notes.length ? ' (' + notes.length + ')' : ''}</summary>
         ${notes.length ? `<ul>${notes.map(note => `<li class="${note.from === 'guest' ? 'is-me' : ''}"><p><b>${note.from === 'guest' ? 'You' : e(note.by)}</b><small>${e(day(String(note.at).slice(0, 10), { month: 'short', day: 'numeric' }))}</small></p><p>${e(note.text)}</p></li>`).join('')}</ul>` : '<p class="gd-muted">No messages yet.</p>'}
@@ -501,6 +531,22 @@
       return;
     }
     const accept = target.closest('[data-gd-accept]');
+    if (accept && EV().get && EP()) {
+      signing = accept.dataset.gdAccept; render();
+      main.querySelector('.gd-ev-sign')?.scrollIntoView({ block: 'center' }); main.querySelector('.gd-ev-sign input[name="agree"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (target.closest('[data-gd-sign-cancel]')) { const id = signing; signing = ''; render(); main.querySelector('#ev-' + CSS.escape(id) + ' [data-gd-accept]')?.focus(); return; }
+    const pay = target.closest('[data-gd-pay]');
+    if (pay && EP()) {
+      const row = EV().get(pay.dataset.gdPay), next = row && EP().nextDue(row), acct = account();
+      if (!next) return;
+      const paid = Math.min(row.total, row.paid + next.owed);
+      EV().update(row.id, { paid, ...(paid >= row.total && row.status === 'Deposit paid' ? { status: 'Confirmed' } : {}) }, { by: [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), text: `I paid ${cents(next.owed)} (${next.label.toLowerCase()}).` + (paid >= row.total ? ' Paid in full.' : ''), from: 'guest' });
+      flash = paid >= row.total ? 'Paid in full. Your event is confirmed.' : `Paid ${cents(next.owed)}. Next: ${cents(row.total - paid)} before the event.`;
+      render(); main.querySelector('#ev-' + CSS.escape(row.id))?.scrollIntoView({ block: 'center' });
+      return;
+    }
     if (accept && EV().get) {
       const row = EV().get(accept.dataset.gdAccept), acct = account();
       if (!row || row.status !== 'Quote sent' || (row.valid && row.valid < today())) return;
@@ -545,6 +591,27 @@
       document.dispatchEvent(new CustomEvent('palace:guest', { detail: G.current() }));
       render('Your details are saved.');
       main.querySelector('.gd-ok')?.scrollIntoView({ block: 'center' });
+    }
+    if (form.matches('.gd-ev-sign') && EP()) {
+      event.preventDefault();
+      const values = new FormData(form), row = EV().get(form.dataset.gdSign), acct = account();
+      if (!row || row.status !== 'Quote sent' || (row.valid && row.valid < today())) { signing = ''; render(); return; }
+      if (!values.get('agree')) { form.elements.agree.setAttribute('aria-invalid', 'true'); form.elements.agree.focus(); toast(`<span>Tick the box to agree to the terms.</span>`); return; }
+      const done = EP().sign(row.id, values.get('name'));
+      if (done.error) { form.elements.name.setAttribute('aria-invalid', 'true'); form.elements.name.focus(); toast(`<span>${e(done.error)}</span>`); return; }
+      EV().update(row.id, { status: 'Deposit paid', paid: Math.max(row.paid, evDeposit(row)) }, { by: [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), text: `I signed the agreement, accepted the quote and paid the ${cents(evDeposit(row))} deposit.`, from: 'guest' });
+      signing = '';
+      flash = `Signed and accepted. Your date is held, and ${(EV().TEAM[row.lead] || { name: 'our team' }).name} will confirm the details with you.`;
+      render(); main.querySelector('#ev-' + CSS.escape(row.id))?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    if (form.matches('.gd-ev-count') && EP()) {
+      event.preventDefault();
+      const acct = account(), id = form.dataset.gdCount, done = EP().confirmCount(id, form.elements.guests.value, [acct.guest.firstName, acct.guest.lastName].filter(Boolean).join(' '), 'guest');
+      if (done.error) { form.elements.guests.setAttribute('aria-invalid', 'true'); form.elements.guests.focus(); toast(`<span>${e(done.error)}</span>`); return; }
+      flash = `Final count: ${done.guests} guests. Your total is ${cents(done.total)}.`;
+      render(); main.querySelector('#ev-' + CSS.escape(id))?.scrollIntoView({ block: 'center' });
+      return;
     }
     if (form.matches('.gd-ev-reply')) {
       event.preventDefault();
@@ -602,7 +669,11 @@
     if (!G.current() && (ask === 'join' || ask === 'in')) setTimeout(() => G.open(tab, { join: ask === 'join', here: true }), 300);
     main.addEventListener('click', click);
     main.addEventListener('submit', submit);
-    main.addEventListener('input', event => event.target.removeAttribute?.('aria-invalid'));
+    main.addEventListener('input', event => {
+      event.target.removeAttribute?.('aria-invalid');
+      const count = event.target.closest('.gd-ev-count input[name="guests"]'), per = Number(count?.dataset.per);
+      if (count && per && Number(count.value) > 0) count.form.querySelector('[data-gd-newtotal]').textContent = `${count.value} guests × ${cents(per)} = ${cents(per * Number(count.value))} new total.`;
+    });
     window.addEventListener('popstate', () => show(new URLSearchParams(location.search).get('tab') || 'dashboard', { push: false, focus: false }));
     document.addEventListener('palace:guest', () => { settle(); if (!main.contains(document.activeElement) || !G.current()) render(); });
     // The team replied or confirmed in the dashboard (another tab): show it, unless the guest is typing.

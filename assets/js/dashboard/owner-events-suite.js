@@ -30,6 +30,33 @@
   const homeTab = () => ({ banquet: 'ballroom', decor: 'decor', headchef: 'catering', dispatcher: 'catering' })[roleId()] || 'all';
   const deposit = row => row.deposit || (row.total ? Math.round(row.total * (row.hall ? .2 : .5)) : 0);
   const sample = item => item.published === true ? '' : pill('Sample price', 'slate');
+  const EP = () => window.PalaceEventPlan;
+  const STATE_TONE = { paid: 'green', due: 'gold', late: 'red' };
+  // The payment schedule and the signed agreement, under the money on Quote & payment
+  function schedulePart(row) {
+    if (!EP() || !row.total) return '';
+    const plan = EP().schedule(row), terms = EP().signed(row.id);
+    return `<ul class="es-sched">${plan.map(item => `<li><span><b>${esc(item.label)}</b><small>${item.due ? 'Due ' + esc(fmtDay(item.due)) : ''}${item.paid && item.owed ? ' · ' + esc(cash(item.paid)) + ' paid' : ''}</small></span><b>${cash(item.amount)}</b>${pill(item.state === 'paid' ? 'Paid' : item.state === 'late' ? 'Late' : 'Due', STATE_TONE[item.state])}</li>`).join('')}</ul>
+      <p class="es-terms">${icon(terms ? 'check' : 'warning')}<span>${terms ? 'Agreement signed by <b>' + esc(terms.name) + '</b> on ' + esc(fmtDay(terms.at.slice(0, 10))) + ' (terms ' + esc(terms.version) + ').' : row.status === 'Quote sent' ? 'The guest signs the agreement when they accept the quote in My Palace.' : 'No signed agreement on file. Ask the guest to sign in My Palace, or keep a paper copy.'}</span></p>`;
+  }
+  // The event sheet (BEO): final count, timeline, room, kitchen and dietary notes, staffing; printed for the team
+  function sheetPart(row) {
+    if (!EP()) return empty('The event sheet needs palace-event-plan.js.');
+    const s = EP().sheet(row), c = EP().countInfo(row);
+    const countLine = c.final != null ? `Final count <b>${c.final}</b>, confirmed ${esc(fmtDay(c.at.slice(0, 10)))}${c.by ? ' by ' + esc(c.by) : ''}${c.from !== c.final ? ' (first asked for ' + esc(c.from) + ')' : ''}.`
+      : c.due ? `Final count due <b>${esc(fmtDay(c.due))}</b>${c.locked ? ' — overdue: call the host' : ''}. The host can confirm it in My Palace until then.` : 'Set the event date to work out when the final count is due.';
+    const rows = [...s.run, ['', ''], ['', '']];
+    return `<p class="es-count ${c.final != null ? 'is-final' : c.locked ? 'is-late' : ''}">${icon(c.final != null ? 'check' : 'people')}<span>${countLine}</span></p>
+      ${['Completed', 'Cancelled'].includes(row.status) ? '' : form('ev-count', field('guests', 'Final guest count', c.final ?? row.guests ?? '', 'number', { required: true, min: 1, max: c.cap || 2000 }) +
+        `<p class="adm-muted">${c.perGuest && row.total ? 'Food is priced per guest, so the total follows the count (' + esc(cash(row.total / Math.max(1, row.guests))) + ' a guest).' : 'The price stays the same for this service.'}${c.cap ? ' The hall holds ' + c.cap + '.' : ''}</p>`, submit('Set final count', 'save', ''), row.id)}
+      ${form('ev-sheet', `<fieldset class="es-run"><legend>Timeline</legend>${rows.map(([time, what], i) => `<div><input name="t${i}" type="time" value="${esc(time)}" aria-label="Time ${i + 1}"><input name="w${i}" value="${esc(what)}" maxlength="120" placeholder="${i >= s.run.length ? 'Add a step' : ''}" aria-label="What happens ${i + 1}"></div>`).join('')}</fieldset>` +
+        field('dietary', 'Dietary and allergens', s.dietary, 'textarea', { maxlength: 400, placeholder: 'Vegan guests, nut allergy at table 4, Jain meals…' }) +
+        field('room', 'Room setup', s.room, 'textarea', { maxlength: 400, placeholder: 'Round tables of 10, head table, dance floor, stage left…' }) +
+        field('kitchen', 'Kitchen notes', s.kitchen, 'textarea', { maxlength: 400, placeholder: 'Spice level, when the buffet opens, cake from outside…' }),
+        submit('Save event sheet', 'save', '') + action('ev-sheet-print', 'Print event sheet', '') + action('ev-sheet-send', s.sentAt ? 'Send again to the team' : 'Send to the kitchen and team', 'os-primary'), row.id)}
+      <h3 class="adm-sub">Staffing for ${esc(row.guests || 0)} guests</h3>${list(s.staff.map(([role, n]) => [role, String(n), 'people']))}
+      ${s.sentAt ? `<p class="adm-muted">Sent to the team ${esc(s.sentAt.replace('T', ' at '))}.</p>` : ''}`;
+  }
 
   /* ------------------------------------------------------------ who handles it */
   function owners(only) {
@@ -61,7 +88,7 @@
     const balance = Math.max(0, row.total - row.paid);
     let body = '';
     if (section === 'quote') {
-      body = `<dl class="es-money"><div><dt>Event total</dt><dd>${row.total ? cash(row.total) : 'Not quoted'}</dd></div><div><dt>Deposit</dt><dd>${row.total ? cash(deposit(row)) : '—'}</dd></div><div><dt>Paid</dt><dd>${cash(row.paid)}</dd></div><div class="due"><dt>Balance</dt><dd>${cash(balance)}</dd></div></dl>` +
+      body = `<dl class="es-money"><div><dt>Event total</dt><dd>${row.total ? cash(row.total) : 'Not quoted'}</dd></div><div><dt>Deposit</dt><dd>${row.total ? cash(deposit(row)) : '—'}</dd></div><div><dt>Paid</dt><dd>${cash(row.paid)}</dd></div><div class="due"><dt>Balance</dt><dd>${cash(balance)}</dd></div></dl>` + schedulePart(row) +
         (['Completed', 'Cancelled'].includes(row.status) ? '' :
           (() => { const guide = window.PalacePricing?.suggest(row); return guide ? `<div class="es-guide"><p><b>From the price list: ${cash(guide.total)}</b>${action('ev-guide', 'Use this', 'os-small', { 'data-value': guide.total })}</p><ul>${guide.lines.map(([label, cents]) => `<li><span>${esc(label)}</span><b>${cash(cents)}</b></li>`).join('')}</ul></div>` : ''; })() +
           form('ev-quote', field('total', 'Event total ($)', row.total ? row.total / 100 : '', 'number', { required: true, min: 1, step: '.01' }) +
@@ -74,6 +101,8 @@
         `<p class="adm-muted">${row.valid ? 'The quote is valid until ' + esc(fmtDay(row.valid)) + (row.valid < E().iso(0) ? ' (expired: send a revised quote before the guest can accept)' : '') + '. ' : ''}The guest sees the total, the deposit and every payment in My Palace → Events.</p>` +
         `<div class="suite-split equal">${panel('Quote versions', (row.revisions || []).length ? list(row.revisions.slice().reverse().map(item => ['Version ' + item.v + ' · ' + cash(item.total), 'Sent ' + fmtDay(item.at) + ' · valid until ' + fmtDay(item.valid), 'box'])) : empty('No quote sent yet. Each quote you send is kept here as a version.'))}
           ${panel('Group vote', `<p class="adm-muted">Let the host’s guests vote on the package and the date before you quote.</p>`, `<a class="btn" href="group-vote.html?event=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">Open the vote page</a>`)}</div>`;
+    } else if (section === 'sheet') {
+      body = sheetPart(row);
     } else if (section === 'team') {
       body = `<div class="es-lead big">${avatar(lead.name)}<span><small>Handled by</small><b>${esc(lead.name)}</b><em>${esc(lead.job)}</em></span></div>` +
         form('ev-lead', field('lead', 'Who handles this request', row.lead, Object.entries(E().TEAM).map(([id, member]) => [id, member.name + ' · ' + member.job])), submit('Hand over', 'save', ''), row.id) +
@@ -100,7 +129,7 @@
       Confirmed: action('ev-status', 'Mark completed', 'os-primary', { 'data-value': 'Completed' })
     }[row.status] || '';
     const actions = `<div class="suite-actions">${next}${section === 'messages' ? '' : action('sub', 'Message guest', '', { 'data-value': 'messages' })}${E().open(row) ? action('ev-cancel', 'Cancel request', '') : ''}${row.status === 'Cancelled' ? action('ev-status', 'Reopen', '', { 'data-value': 'New request' }) : ''}</div>`;
-    return panel(row.id + ' · ' + row.title, tabs([['details', 'Details'], ['quote', 'Quote & payment'], ['team', 'Team & tasks'], ['messages', 'Messages' + (row.updates.length ? ' (' + row.updates.length + ')' : '')]], section, 'sub') + body + actions,
+    return panel(row.id + ' · ' + row.title, tabs([['details', 'Details'], ['quote', 'Quote & payment'], ['sheet', 'Event sheet'], ['team', 'Team & tasks'], ['messages', 'Messages' + (row.updates.length ? ' (' + row.updates.length + ')' : '')]], section, 'sub') + body + actions,
       badge(row.status) + action('close-detail', '×', '', { 'aria-label': 'Close details' }), 'suite-detail es-detail');
   }
   // How full the kitchen or the décor team is on each of the next 14 days. A day opens a new request.
@@ -183,6 +212,19 @@
     if (cmd === 'ev-export') csv('event-requests', ['Request', 'Service', 'Event', 'Date', 'Time', 'Guests', 'Hall', 'Guest', 'Phone', 'Email', 'Handled by', 'Status', 'Total', 'Paid'],
       E().all().map(item => [item.id, E().SERVICES[item.service].name, item.title, item.date, when(item), item.guests, E().hallName(item.hall), item.guest.name, item.guest.phone, item.guest.email, person(item.lead).name, item.status, (item.total / 100).toFixed(2), (item.paid / 100).toFixed(2)]));
     if (!row) return;
+    if (cmd === 'ev-sheet-print' && EP()) {
+      const win = window.open('', '_blank', 'width=900,height=900');
+      if (!win) return env().say('Allow pop-ups to print the event sheet.');
+      win.document.write(EP().printable(row, { money: cash, day: fmtDay, hall: E().hallName(row.hall), slot: when(row), lead: person(row.lead).name }));
+      win.document.close(); win.focus(); setTimeout(() => win.print(), 250);
+      return;
+    }
+    if (cmd === 'ev-sheet-send' && EP()) {
+      EP().markSent(row.id);
+      const helpers = E().SERVICES[row.service].helpers.map(id => person(id).name.split(' ')[0]).join(', ');
+      E().update(row.id, {}, { by: signer(), text: 'Event sheet sent to ' + helpers + ' and the kitchen.', guest: false });
+      return say('Event sheet sent to ' + helpers + '.');
+    }
     if (cmd === 'ev-task') {
       const step = E().SERVICES[row.service].checklist[Number(value)], tasks = { ...row.tasks, [step]: !row.tasks[step] };
       E().update(row.id, { tasks }, tasks[step] ? { by: signer(), text: 'Done: ' + step, guest: false } : null);
@@ -235,6 +277,17 @@
       const status = paid >= row.total && ['Deposit paid', 'Confirmed'].includes(row.status) ? 'Confirmed' : paid >= deposit(row) && ['New request', 'Quote sent'].includes(row.status) ? 'Deposit paid' : row.status;
       E().update(row.id, { paid, status }, { by: signer(), text: 'Payment received: ' + cash(paid - row.paid) + ' by ' + values.method.toLowerCase() + '. ' + (paid >= row.total ? 'Paid in full.' : 'Balance ' + cash(row.total - paid) + '.'), guest: true });
       return say('Payment recorded on ' + row.id + '.');
+    }
+    if (name === 'ev-count' && EP()) {
+      const done = EP().confirmCount(row.id, values.guests, signer(), 'team');
+      if (done.error) return env().error(done.error);
+      ui().sub = 'sheet'; return say('Final count set to ' + done.guests + '.' + (done.total !== row.total ? ' New total ' + cash(done.total) + '.' : ''));
+    }
+    if (name === 'ev-sheet' && EP()) {
+      const run = Array.from({ length: 24 }, (_, i) => [values['t' + i] || '', values['w' + i] || '']).filter(([t, w]) => t || w);
+      if (run.some(([t, w]) => !t || !w.trim())) return env().error('Give every timeline step both a time and what happens.');
+      EP().saveSheet(row.id, { run, dietary: values.dietary, room: values.room, kitchen: values.kitchen });
+      ui().sub = 'sheet'; return say('Event sheet saved.');
     }
     if (name === 'ev-lead') {
       if (values.lead === row.lead) return say('No change.');

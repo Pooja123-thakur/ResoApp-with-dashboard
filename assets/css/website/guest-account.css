@@ -405,3 +405,32 @@
   .gd-ev-plan{grid-template-columns:minmax(0,1fr)}
   .gd-ev-reply{flex-direction:column;align-items:stretch}
 }
+
+/* Events after the quote: agreement, payments, final guest count (palace-event-plan.js) */
+.gd-ev-sign{display:grid;gap:12px;width:100%;padding:16px 18px;border-radius:16px;background:var(--bg-2,#fff);box-shadow:inset 0 0 0 1px var(--line)}
+.gd-ev-sign h4,.gd-ev-box h4{margin:0;font:400 20px/1.15 var(--f-d);color:var(--brand-ink,var(--wine-2))}
+.gd-ev-terms{display:grid;gap:6px;margin:0;padding-left:20px;font-size:14px;line-height:1.45;max-height:260px;overflow:auto}
+.gd-ev-terms b{color:var(--ink)}
+.gd-ev-sched{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.gd-ev-sched li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--champagne) 12%,var(--bg-3));box-shadow:inset 0 0 0 1px var(--line);font-size:14.5px}
+.gd-ev-sched li span{display:grid}
+.gd-ev-sched small{color:var(--text-muted);font-size:12.5px}
+.gd-ev-sched li.is-paid{opacity:.75}
+.gd-ev-sched li.is-paid small{color:var(--ok,#2f6b45);font-weight:700}
+.gd-ev-sched li.is-late small{color:var(--wine);font-weight:700}
+.gd-check{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4;cursor:pointer}
+.gd-check input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--action-bg);flex:none}
+.gd-check input[aria-invalid="true"]{outline:2px solid var(--wine);outline-offset:2px}
+.gd-field{display:grid;gap:6px;font-size:14px;font-weight:600;max-width:420px}
+.gd-field input,.gd-ev-count input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg-2,#fff);color:var(--text);font:inherit;font-weight:400}
+.gd-ev-count input{width:120px}
+.gd-field input:focus-visible,.gd-ev-count input:focus-visible{outline:2px solid var(--action-bg);outline-offset:1px}
+.gd-field input[aria-invalid="true"],.gd-ev-count input[aria-invalid="true"]{border-color:var(--wine)}
+.gd-ev-after{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.gd-ev-box{display:grid;gap:10px;align-content:start;padding:14px 16px;border-radius:16px;background:var(--bg-2,#fff);box-shadow:inset 0 0 0 1px var(--line)}
+.gd-ev-box p{margin:0}
+.gd-ev-box>.gd-btn{justify-self:start}
+.gd-ok-line{display:flex;gap:6px;align-items:center;color:var(--ok,#2f6b45);font-weight:700}
+.gd-ok-line .ico{width:18px;height:18px}
+.gd-ev-agree summary{cursor:pointer;color:var(--wine);font-weight:600;font-size:14px}
+.gd-ev-agree .gd-ev-terms{margin-top:8px}

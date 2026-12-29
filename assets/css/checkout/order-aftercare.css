@@ -1,0 +1,30 @@
+/* After the order, on the tracking page: cancel, rate, report a problem, order again (order-aftercare.js) */
+.ac{display:grid;gap:14px;margin:14px 0}
+.ac:empty{display:none}
+.ac-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:stretch}
+.ac-card{display:grid;gap:12px;align-content:space-between}
+.ac-card .sec{margin:0 0 2px}
+.ac-card p{margin:0}
+.ac-note small{display:block;margin-top:4px;color:var(--muted)}
+.ac-stars{display:flex;align-items:center;gap:4px}
+.ac-stars button{width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:#cfc4ae;font-size:30px;line-height:1;cursor:pointer;transition:transform .15s,color .15s}
+.ac-stars button.on{color:var(--brass-2,#b8892f)}
+.ac-stars button:hover{transform:scale(1.12)}
+.ac-stars button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+.ac-stars .muted{margin-left:8px;font-weight:600}
+.ac-stars-show{color:var(--brass-2,#b8892f);font-size:20px;letter-spacing:2px}
+.ac-tags{display:flex;flex-wrap:wrap;gap:8px}
+.ac-tag{position:relative;cursor:pointer}
+.ac-tag input{position:absolute;opacity:0;inset:0}
+.ac-tag span{display:inline-flex;align-items:center;min-height:36px;padding:0 13px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600}
+.ac-tag input:checked+span{border-color:var(--navy);background:var(--navy);color:#f6f1e6}
+.ac-tag input:focus-visible+span{outline:2px solid var(--navy);outline-offset:2px}
+.ac-set{display:grid;gap:6px;margin:0;padding:0;border:0}
+.ac-set legend{margin-bottom:6px;font-weight:700;font-size:14px}
+.ac-opt{display:flex;align-items:center;gap:9px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14.5px}
+.ac-opt:has(input:checked){border-color:var(--navy);background:#f3efe6}
+.ac-opt input{width:18px;height:18px;margin:0;accent-color:var(--navy)}
+.ac-done{background:#fbf8f1}
+.ac textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}
+@media print{.ac{display:none}}
+@media(prefers-reduced-motion:reduce){.ac-stars button{transition:none}.ac-stars button:hover{transform:none}}

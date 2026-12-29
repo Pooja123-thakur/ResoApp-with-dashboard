@@ -73,8 +73,32 @@
   const statusTone = order => order.tone === 'warn' ? 'red' : ['Ready','Checked in','Acknowledged'].includes(order.status) ? 'green' : 'blue';
   // A number links to its page only when this role may open that page.
   const stat = (label,value,detail,glyph,tone,url) => `<${url?'a':'div'} class="od-stat tone-${tone}"${url?` href="${esc(url)}"`:''}><span class="od-stat-icon">${icon(glyph)}</span><span><small>${label}</small><strong>${value}</strong><em>${detail}</em></span></${url?'a':'div'}>`;
+  // Events in the next week (today first): what the floor and kitchen must get ready, and what is still missing
+  function eventsAhead(pageUrl, can) {
+    const E = window.PalaceEvents, P = window.PalaceEventPlan;
+    if (!E || !can('events')) return '';
+    const today = E.iso(0), week = E.iso(7);
+    const rows = E.all().filter(row => ['Deposit paid', 'Confirmed'].includes(row.status) && row.date >= today && row.date <= week).sort((a, b) => a.date.localeCompare(b.date) || (a.slot || a.time || '').localeCompare(b.slot || b.time || '')).slice(0, 4);
+    if (!rows.length) return '';
+    const dayName = date => date === today ? 'Today' : date === E.iso(1) ? 'Tomorrow' : new Date(date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const tiles = rows.map(row => {
+      const c = P?.countInfo(row), next = P?.nextDue(row), sent = P?.sheet(row).sentAt;
+      const flags = [
+        c && c.final == null && c.due ? [c.locked ? 'red' : 'gold', c.locked ? 'Final count overdue' : 'Final count due ' + dayName(c.due)] : null,
+        next ? [next.state === 'late' ? 'red' : 'gold', (next.state === 'late' ? 'Overdue ' : 'Due ') + money0(next.owed)] : ['green', 'Paid in full'],
+        P && !sent ? ['slate', 'Event sheet not sent'] : null
+      ].filter(Boolean);
+      const where = row.hall ? E.hallName(row.hall) : row.fulfil === 'delivery' ? 'Delivery' : 'Pickup';
+      return `<li><a href="${esc(pageUrl('events') + '&view=' + row.service)}"><span class="od-ev-day${row.date === today ? ' is-today' : ''}">${esc(dayName(row.date))}<small>${esc(row.slot ? E.slotName(row.slot)?.name || '' : row.time ? new Date('2000-01-01T' + row.time).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')}</small></span>
+        <strong>${esc(row.title)}</strong><small>${esc((row.guests || 0) + ' guests · ' + where + ' · ' + (E.TEAM[row.lead]?.name || ''))}</small>
+        <span class="od-ev-flags">${flags.map(([tone, label]) => `<em class="tone-${tone}">${esc(label)}</em>`).join('')}</span></a></li>`;
+    }).join('');
+    return card('od-events-card', title('Events this week') + link(pageUrl('events'), 'All events'), `<ul class="od-ev-list">${tiles}</ul>`);
+  }
+  let money0 = cents => '$' + Math.round(cents / 100);
   function render(context) {
     const { branchId, branchName, person, orders, alerts, sampleMode, locations, range, pending, money, pageUrl, queueUrl, openingHours, paused, stages, insightsOpen } = context;
+    money0 = cents => money(cents).replace(/\.00$/, '');
     const snapshot = sample[branchId];
     const total = snapshot?.sales || 0;
     const count = snapshot?.orders || 0;
@@ -130,6 +154,7 @@
           ${card('od-next-card',title('Next reservations')+link(pageUrl('reservations'),'All reservations'),
             next.length ? `<ul class="od-next-list">${next.map(item=>`<li><a href="${esc(pageUrl('reservations')+'&res='+encodeURIComponent(item.id))}"><time>${esc(item.time)}</time><strong>${esc(item.name)}</strong><small>${esc(item.party)} guests${item.table ? ' · ' + esc(item.table) : ''}</small><span class="od-status tone-${esc(item.tone)}">${esc(item.status)}</span></a></li>`).join('')}</ul>` : '<p class="od-empty">No more reservations today.</p>')}
         </div>
+        ${eventsAhead(pageUrl, can)}
         <div class="od-grid-primary">
           ${card('od-orders-card',title('Live orders',sampleMode ? '(Demo shift)' : '(Review session)')+link(queueUrl(),'All orders'),
             `${orders.length ? `<ul class="od-board-rows">${orders.slice(0,4).map(order=>`<li><a href="${esc(queueUrl('&order='+encodeURIComponent(order.id)))}"><span><strong>#${esc(order.id)}</strong><small>${esc(order.created)}</small></span><span class="od-order-guest">${icon(methodIcon[order.method])}<b>${esc(order.guest)}</b></span><span class="od-order-method">${esc(order.method)}</span><strong>${money(order.amount)}</strong><span class="od-status tone-${statusTone(order)}">${esc(order.status)}${order.timer ? `<small>${esc(order.timer)}</small>` : ''}</span>${icon('next')}</a></li>`).join('')}</ul>` : '<p class="od-empty">No orders in progress.</p>'}`)}

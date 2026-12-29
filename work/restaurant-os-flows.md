@@ -649,6 +649,38 @@ Everyone else sees the prices but can't change them.
 
 ---
 
+## 12.5 After the order, after the quote, and closing the day
+
+**Guest, after placing an order** (tracking page, `order-aftercare.js`):
+
+- **Cancel.** Until the restaurant accepts the order, the guest can cancel it and gets the full amount back. Once the kitchen has started, the page says so and gives the phone number instead.
+- **"I'm here" at the curb.** The check-in goes to the restaurant: the order turns *Checked in* with the parking spot, and the runner sees it.
+- **Once collected or delivered:** rate the order (stars, quick tags, a note), report a problem (missing, wrong, cold or late, which items, refund or credit), and *Order this again*, which puts the same dishes back in the bag. A rating of 3 or lower opens the report straight away.
+- What the restaurant decides shows back on the page: *Refunded $X*, *Refund approved* or *Resolved by the restaurant*.
+- On the dashboard, reports land on **Issues & refunds** and ratings in **Reviews & complaints** with the source *Online order* (`palace-guest-updates.js`).
+
+**Guest, after a quote** (My Palace → Events, `palace-event-plan.js`):
+
+- **Review and accept** opens the agreement: payments, final guest count, the cancellation policy, food and drink, service charge and the hall rules. The guest ticks *I agree*, types their full name to sign, and pays the deposit.
+- **Payments:** the deposit, a second payment of half the total for events booked more than 45 days ahead, and the balance (catering 2 days before, banquets and the ballroom 7 days, décor 5 days). *Pay $X now* pays the next one; paying in full confirms the event.
+- **Final guest count:** due 3 days before catering and 7 days before banquets, the ballroom and décor. The guest can change it until then, then it locks. Food is priced per guest, so the total follows the count. A hall or décor price stays the same. The count can't be more than the hall holds.
+
+**Team, before the event** (Event requests → a request):
+
+- **Quote & payment** shows the payment schedule (paid, due, late) and who signed the agreement, and when.
+- **Event sheet** (the BEO) shows the final count and its deadline. The team can set the count at any time. The sheet also has a timeline you can edit, dietary and allergen notes (picked up from the guest's messages), room setup, kitchen notes, and staffing worked out from the guest count. *Send to the kitchen and team* records that the sheet went out. *Print event sheet* opens a one-page printable sheet with signature lines.
+- **Overview → Events this week** lists the next seven days of booked events. Each one is flagged when the final count is due or overdue, when a payment is due, or when the sheet hasn't been sent.
+
+**Close the day** (Reports → Close the day; owner, GM, branch manager, shift lead and finance; `owner-closeout.js`):
+
+1. **Before you close:** orders still open, refunds waiting and guest reports not answered, each with a link. You can close anyway and carry them to tomorrow; they go into the day's notes.
+2. **Sales today:** sales by channel (online orders from the live board; dine-in, bar and delivery apps are labelled sample POS figures), gross to net (discounts, refunds), tax, tips and delivery fees, and sales by tender.
+3. **Count the drawer:** count by notes and coins. The page shows the expected cash (float + cash sales − paid-outs − cash tips), whether you are over or short (more than $5 needs a note), and the deposit (counted less the $300 float).
+4. **Closing duties:** kitchen, front of house and office checklists, the walk-in temperature, notes for the morning team, and the sample tip-out.
+- **Sign off** turns on when all three are ready. A signed day locks the page, can be printed as a **Z report**, appears in **History** (with CSV export), and can be reopened by the owner, GM or manager.
+
+---
+
 ## 13. Statuses: what staff see and what guests see
 
 | Staff status | Guest message | Next action, and who does it |
@@ -677,7 +709,8 @@ Everyone else sees the prices but can't change them.
 
 ## 14. Known gaps in this demo
 
-- **Tracking does not update when staff act yet.** When staff accept or mark an order ready, the guest's Track order page doesn't change. The curbside "I'm here" on the tracking page doesn't reach the Runner queue either. A shared order service would fix both.
+- **Updates travel through this browser.** The tracking page follows the restaurant's status, driver, refunds and curbside check-in, but only in the same browser, because there is no server yet.
+- **Sample POS figures.** Dine-in, bar, delivery-app sales and the tip-out on Close the day are sample numbers. Only online orders come from the live board.
 - **No real payments.** A sample card is filled in and nothing is charged. "Declined" and "Still checking" are previews of those outcomes.
 - **One browser only.** Orders, event requests, rewards, website changes and festival settings are saved in the browser, not on a server. They are visible only in the browser where they were made.
 - **Moon-dependent dates.** Eid dates are expected dates. Janmashtami, Sankranti and Gurpurab differ by a day between calendars. Confirm them in the Festival planner.
@@ -695,7 +728,10 @@ Everyone else sees the prices but can't change them.
 | Festivals | `festivals.js` (dates and rules), `website-festivals.js` and `.css` (homepage calendar), `owner-festivals.js` (planner) |
 | Dashboard shell, roles, Ask AI | `owner-dashboard.html`, `owner-dashboard.js` (roles, `navGroups` sidebar areas, `runCommand`, inbox, dish details), `owner-dashboard.css`, `assets/css/dashboard/dashboard-light.css` (light theme, sidebar areas, dish card) |
 | Voice and the simple view | `assets/js/dashboard/staff-voice.js` (microphone, spoken replies), `voiceCommand` in `restaurant-ordering-mockups.js` (what each phrase does), `assets/js/dashboard/simple-view.js` (number slider, Filters, More) |
-| Overview | `owner-overview.js` |
+| Overview | `owner-overview.js` (Events this week styles in `owner-events.css`) |
+| After the order | `assets/js/checkout/order-aftercare.js` and `assets/css/checkout/order-aftercare.css` (tracking page), `assets/js/shared/palace-guest-updates.js` (guest → board) |
+| Agreement, payments, final count, event sheet | `assets/js/shared/palace-event-plan.js` |
+| Close the day | `assets/js/dashboard/owner-closeout.js`, `assets/css/dashboard/owner-closeout.css` |
 | Events | `assets/js/shared/palace-events.js` (the shared record, team and services), `assets/js/dashboard/owner-events-suite.js` and `assets/css/dashboard/owner-events.css` (Event requests, Ballroom & halls, Packages & pricing), the Events tab in `website-guest-dashboard.js`, the planner's send form in `restaurant-planner.js` |
 | My Palace members on the dashboard | `assets/js/dashboard/owner-palace-members.js` (Loyalty, Gift cards, Counter redemption) |
 | Live orders, kitchen, handoff | `assets/js/dashboard/restaurant-ordering-mockups.js`, `assets/js/dashboard/os-operations.js` (stations) |
@@ -714,6 +750,8 @@ Everyone else sees the prices but can't change them.
 | `royal-india-festival-decor` | `off` when the owner turns the Christmas and New Year snowfall off (on by default) |
 | `palace-role` | The dashboard profile in use |
 | `palace-event-requests` | Event requests, and the team's changes to website bookings |
+| `palace-guest-updates`, `palace-guest-update-results`, `palace-guest-sent` | Cancels, check-ins, reports and ratings on their way to the board, and what came of them |
+| `palace-event-plan` | Signed agreements, final counts and event sheets |
 | `restaurant:royal-india-palace:celebration-bookings` | Bookings made in the celebration builder |
 | `palace-guest-summary` | Each My Palace member's rewards and gift cards, for the dashboard |
 | `palace-counter-use` | Rewards redeemed and gift-card money used at the counter |

@@ -92,7 +92,7 @@
     ['platform','Account & billing'], ['help','Help & support'],
     ['pos','POS & kitchen connection'], ['qr','Tables & QR ordering'], ['booking-rules','Booking & deposit rules'], ['menu-versions','Menu versions'],
     ['privacy','Privacy requests'], ['forecast','Forecast & staffing'], ['ledger','Ledger'], ['ai-activity','AI activity log'],
-    ['agent-access','AI agents & API'], ['redeem','Counter redemption'],
+    ['agent-access','AI agents & API'], ['redeem','Counter redemption'], ['closeout','Close the day'],
     ['tenants','Restaurants'], ['plans','Plans & billing'], ['usage','Usage & cost'], ['health','System health'], ['support','Support access'],
     ['security','Security & audit'], ['flags','Features & maintenance'], ['agent-registry','AI agent registry']
   ];
@@ -204,7 +204,7 @@
     ['people','Guests',[['Guests',pageUrl('customers')],['Loyalty & rewards',pageUrl('loyalty')],['Gift cards & meal plans',pageUrl('gifts')],['Counter redemption',pageUrl('redeem')],['Reviews & complaints',pageUrl('reviews')]]],
     ['cloche','Events',[['Event requests',pageUrl('events')],['Ballroom & halls',pageUrl('venues')],['Packages & pricing',pageUrl('event-packages')]]],
     ['megaphone','Marketing',[['Offers & promotions',pageUrl('offers')],['Campaigns',pageUrl('marketing')],['Festival planner',pageUrl('festivals')],['Social posts',pageUrl('social')]]],
-    ['report','Reports',[['Reports',pageUrl('reports')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
+    ['report','Reports',[['Reports',pageUrl('reports')],['Close the day',pageUrl('closeout')],['Payments & payouts',pageUrl('finance')],['Ledger',pageUrl('ledger')],['Forecast & staffing',pageUrl('forecast')]]],
     ['monitor','Website',[['Website builder',pageUrl('website')],['Theme & branding',pageUrl('branding')],['Pages & SEO',pageUrl('site-settings')],['Mobile app',pageUrl('app')]]],
     ['building','Settings',[['Locations & hours',pageUrl('locations')],['Team & permissions',pageUrl('team')],['Business settings',pageUrl('settings')],['Setup guide',pageUrl('setup')],['Account & billing',pageUrl('platform')],['Privacy requests',pageUrl('privacy')]]],
     ['link','Integrations',[['Connected apps',pageUrl('integrations')],['POS & kitchen',pageUrl('pos')],['Automations',pageUrl('agents')],['AI agents & API',pageUrl('agent-access')],['AI activity',pageUrl('ai-activity')]]]
@@ -216,13 +216,13 @@
     owner:{ group:'Management', short:'Owner', label:'Owner', person:'Raj Patel', initials:'RP', title:'Restaurant OS', subtitle:'Owner workspace', home:pageUrl('overview'), homeLabel:'Overview', pages:null, ordering:true, assistant:true,
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     gm:{ group:'Management', short:'GM', label:'General manager', person:'Marcus Bell', initials:'MB', title:'Restaurant OS', subtitle:'General manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
-      pages:['overview','orders','kitchen','menu','menu-versions','reservations','booking-rules','qr','events','venues','event-packages','customers','loyalty','gifts','redeem','reviews','offers','marketing','festivals','social','reports','finance','ledger','forecast','website','branding','site-settings','app','locations','team','settings','setup','privacy','integrations','pos','agents','ai-activity','help'],
+      pages:['overview','orders','kitchen','menu','menu-versions','reservations','booking-rules','qr','events','venues','event-packages','customers','loyalty','gifts','redeem','reviews','offers','marketing','festivals','social','reports','closeout','finance','ledger','forecast','website','branding','site-settings','app','locations','team','settings','setup','privacy','integrations','pos','agents','ai-activity','help'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     manager:{ group:'Management', short:'Manager', label:'Branch manager', person:'Alex Rivera', initials:'AR', title:'Restaurant OS', subtitle:'Manager workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
-      pages:['overview','orders','kitchen','menu','reservations','events','venues','event-packages','customers','reviews','offers','festivals','reports','locations','team','help','qr','booking-rules','forecast','redeem'],
+      pages:['overview','orders','kitchen','menu','reservations','events','venues','event-packages','customers','reviews','offers','festivals','reports','closeout','locations','team','help','qr','booking-rules','forecast','redeem'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     shiftlead:{ group:'Management', short:'Shift lead', label:'Shift lead (floor manager)', person:'Nora Ahmed', initials:'NA', title:'Restaurant OS', subtitle:'Shift lead workspace', home:pageUrl('overview'), homeLabel:'Overview', ordering:true, assistant:true,
-      pages:['overview','orders','kitchen','menu','reservations','qr','customers','redeem','reviews','reports','forecast','team','help'],
+      pages:['overview','orders','kitchen','menu','reservations','qr','customers','redeem','reviews','reports','closeout','forecast','team','help'],
       mobile:[['Home',pageUrl('overview'),'home'],['Orders',orderBoard,'cart']] },
     host:{ group:'Front of house', short:'Front desk', label:'Front desk / host', person:'Daniel Kim', initials:'DK', title:'Front Desk', subtitle:'Front desk workspace', home:pageUrl('reservations'), homeLabel:'Reservations', assistant:true,
       pages:['reservations','qr','customers','redeem','events','venues','event-packages','help'],
@@ -270,8 +270,8 @@
       pages:['offers','marketing','festivals','social','reviews','customers','loyalty','gifts','website','branding','site-settings','app','reports','help'],
       mobile:[['Offers',pageUrl('offers'),'tag'],['Campaigns',pageUrl('marketing'),'megaphone']] },
     finance:{ group:'Office', short:'Finance', label:'Finance & accounts', person:'Anita Desai', initials:'AD', title:'Finance', subtitle:'Finance workspace', home:pageUrl('finance'), homeLabel:'Payments',
-      pages:['finance','reports','orders','help','ledger'],
-      nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['report','Ledger',pageUrl('ledger')],['warning','Issues & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
+      pages:['finance','reports','orders','help','ledger','closeout'],
+      nav:[['card','Payments & reconciliation',pageUrl('finance')],['coin','Tax & payouts',pageUrl('finance')+'&view=settlements'],['report','Ledger',pageUrl('ledger')],['coin','Close the day',pageUrl('closeout')],['warning','Issues & refunds',attentionBoard],['report','Reports',[['Reports & Analytics',pageUrl('reports')],['Sales Reports',pageUrl('reports')+'&view=sales'],['Order Reports',pageUrl('reports')+'&view=orders']]]],
       mobile:[['Payments',pageUrl('finance'),'card'],['Refunds',attentionBoard,'warning']] },
     superadmin:{ group:'Platform', short:'Super Admin', label:'Restaurant OS team (Super Admin)', person:'Platform Admin', initials:'PA', title:'Restaurant OS', subtitle:'Platform admin', home:pageUrl('tenants'), homeLabel:'Restaurants',
       pages:[...platformOnly,'help'],
@@ -447,7 +447,7 @@
       [/theme|branding|website colors/,'branding'],[/seo|website pages/,'site-settings'],
       [/gift cards|meal plans|subscriptions/,'gifts'],[/loyalty|membership tiers/,'loyalty'],
       [/customer management|customer segments/,'customers'],[/social media calendar/,'social'],[/complaint|reviews inbox/,'reviews'],
-      [/reconciliation|settlement/,'finance'],[/event availability/,'events']
+      [/reconciliation|settlement/,'finance'],[/close (the |out the )?day|end of (the )?day|z report|cash ?up|count the drawer|closeout/,'closeout'],[/event availability/,'events']
     ].find(([match])=>match.test(text));
     if(suiteRoute) return {page:suiteRoute[1],message:'Open this workspace for '+branchName()+'.'};
     const route = [
